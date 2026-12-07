@@ -30,8 +30,6 @@ import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/fin"
 import "chip_firing"
-import "triangle" | renaming . tri
-import "triangle_cokernel" | renaming . tri
 
 {` A difference p - m of two configurations can topple at k when it holds
 at least degree k grains there, that is degree k + m k ≤ p k; it is
@@ -547,44 +545,9 @@ def odometer_le_from_stabilising (n : Nat) (G : Graph n)
       .snd v s
 
 {` Every vertex of a complete graph has an edge to the sink, so every
-configuration on it has a stabilisation. On the triangle it is the
-closed-form stabiliser of triangle_cokernel.ny. `}
+configuration on it has a stabilisation. `}
 def complete_graph_reachable (n : Nat) : SinkReachable n (complete_graph n)
   ≔ x ↦ (nil., ())
-
-def triangle_reachable : SinkReachable 2 triangle_graph
-  ≔ complete_graph_reachable 2
-
-def stab_triangle (c : tri.Config)
-  : Id (Config 2) (stab 2 triangle_graph triangle_reachable (chips_of c))
-      (chips_of (tri.stab c))
-  ≔
-  let w : tri.Word ≔ tri.stab_word c in
-  let l : Legal 2 triangle_graph (chips_of c) (tri_word w)
-    ≔ legal_from_tri_legal c w (tri.legal_stab_word c) in
-  let e
-    : Id (Config 2) (endpoint 2 triangle_graph (chips_of c) (tri_word w))
-        (chips_of (tri.endpoint c w))
-    ≔ endpoint_from_tri_legal c w (tri.legal_stab_word c) in
-  let h
-    : Stable 2 triangle_graph
-        (endpoint 2 triangle_graph (chips_of c) (tri_word w))
-    ≔ tr (Config 2) (Stable 2 triangle_graph) (chips_of (tri.endpoint c w))
-        (endpoint 2 triangle_graph (chips_of c) (tri_word w))
-        (inv (Config 2)
-           (endpoint 2 triangle_graph (chips_of c) (tri_word w))
-           (chips_of (tri.endpoint c w)) e)
-        (stable_from_tri_stable (tri.endpoint c w)
-           (tri.stable_endpoint_stab_word c)) in
-  calc
-    stab 2 triangle_graph triangle_reachable (chips_of c)
-    = endpoint 2 triangle_graph (chips_of c) (tri_word w)
-        by ← stab_from_legal_stable 2 triangle_graph triangle_reachable
-               (chips_of c) (tri_word w) l h
-    = chips_of (tri.endpoint c w)
-        by e
-    = chips_of (tri.stab c)
-        by ap chips_of (tri.endpoint_stab_word c) ∎
 
 {` A path v0 - v1 - v2 with the sink attached to v0 only, so that v2 is
 two edges away from the vertex next to the sink. Three grains at v2
