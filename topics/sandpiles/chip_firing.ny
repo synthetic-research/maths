@@ -18,7 +18,9 @@ sequences from c that end in stable configurations topple each vertex
 equally often and end at the same configuration, while no legal sequence
 from c topples any vertex more often than they do. Whether a stabilising
 sequence exists depends on the graph and is not proved here. At the end,
-the triangle of triangle.ny and triangle_cokernel.ny is an instance.
+the triangle of triangle.ny and triangle_cokernel.ny is an instance, and
+for it the quotient is constructed: ℤ/3 with the residue has the
+universal property of the quotient by the relation.
 
 Configurations are vectors Fin n → Nat, so their identifications are
 identifications at every vertex: function extensionality is part of Id,
@@ -30,6 +32,7 @@ import "../../lib/id"
 import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/fin"
+import "../../lib/hlevel"
 import "triangle" | renaming . tri
 import "triangle_cokernel" | renaming . tri
 
@@ -393,7 +396,11 @@ configurations lie in the same class when c - d = Δ(u - v) for some
 u, v : ℕⁿ, that is c + A·u + D·v = d + D·u + A·v, so c - d lies in the
 image Δℤⁿ. Narya 900e3a0 has no quotient types or higher inductive types,
 so the critical group ℤⁿ/Δℤⁿ is not formed as a type: what is formed is
-this equivalence relation on configurations, a setoid. `}
+this equivalence relation on configurations. It is proof-relevant: a
+witness is a pair (u, v), and (u + w, v + w) witnesses the same pair of
+configurations, so SameClass c d is not a proposition. With the
+configurations it is a setoid, a presentation of the quotient rather
+than the quotient itself. `}
 def lattice (n : Nat) (G : Graph n) (u v : Fin n → Nat) : Config n
   ≔ vadd n (adj_apply n G u) (deg_apply n G v)
 
@@ -1208,3 +1215,94 @@ def class_residue_from_same_class (x y : Config 2)
             (same_class_from_id 2 triangle_graph y (chips_of (pile_of y))
                (inv (Config 2) (chips_of (pile_of y)) y
                   (chips_of_pile_of y)))))
+
+{` The triangle's quotient, constructed. For a general graph the critical
+group is the quotient of configurations by SameClass, which cannot be
+formed here: Narya has no quotient types. For the triangle it can be
+built from representatives. class_residue is a surjection onto ℤ/3 whose
+fibres are exactly the classes, and ℤ/3 with class_residue has the
+universal property of the quotient: every map that respects SameClass
+factors through class_residue, the factor is unique, and it preserves
+addition when the map does. Into a set, the type of factorisations is
+contractible, which is the universal property in its homotopy-theoretic
+form. This constructs one particular quotient; it does not provide
+quotient types in general. `}
+def Respects (X : Type) (f : Config 2 → X) : Type
+  ≔ (x y : Config 2) → SameClass 2 triangle_graph x y → Id X (f x) (f y)
+
+def quotient_lift (X : Type) (f : Config 2 → X) (t : tri.Z3) : X
+  ≔ f (rep_of t)
+
+def quotient_lift_factor (X : Type) (f : Config 2 → X) (h : Respects X f)
+  (x : Config 2)
+  : Id X (f x) (quotient_lift X f (class_residue x))
+  ≔ h x (rep_of (class_residue x))
+      (same_class_from_class_residue x (rep_of (class_residue x))
+         (inv tri.Z3 (class_residue (rep_of (class_residue x)))
+            (class_residue x) (class_residue_rep (class_residue x))))
+
+def quotient_lift_unique (X : Type) (f : Config 2 → X) (g : tri.Z3 → X)
+  (k : (x : Config 2) → Id X (f x) (g (class_residue x))) (t : tri.Z3)
+  : Id X (g t) (quotient_lift X f t)
+  ≔ cat X (g t) (g (class_residue (rep_of t))) (f (rep_of t))
+      (ap g (inv tri.Z3 (class_residue (rep_of t)) t (class_residue_rep t)))
+      (inv X (f (rep_of t)) (g (class_residue (rep_of t))) (k (rep_of t)))
+
+def quotient_lift_add (X : Type) (add : X → X → X) (f : Config 2 → X)
+  (h : Respects X f)
+  (m : (x y : Config 2) → Id X (f (vadd 2 x y)) (add (f x) (f y)))
+  (t u : tri.Z3)
+  : Id X (quotient_lift X f (tri.z3_add t u))
+      (add (quotient_lift X f t) (quotient_lift X f u))
+  ≔
+  let sum
+    : Id tri.Z3 (class_residue (vadd 2 (rep_of t) (rep_of u)))
+        (tri.z3_add t u)
+    ≔ cat tri.Z3 (class_residue (vadd 2 (rep_of t) (rep_of u)))
+        (tri.z3_add (class_residue (rep_of t)) (class_residue (rep_of u)))
+        (tri.z3_add t u) (class_residue_add (rep_of t) (rep_of u))
+        (refl tri.z3_add (class_residue_rep t) (class_residue_rep u)) in
+  calc
+    f (rep_of (tri.z3_add t u))
+    = f (rep_of (class_residue (vadd 2 (rep_of t) (rep_of u))))
+        by ← ap (z ↦ f (rep_of z)) sum
+    = f (vadd 2 (rep_of t) (rep_of u))
+        by ← quotient_lift_factor X f h (vadd 2 (rep_of t) (rep_of u))
+    = add (f (rep_of t)) (f (rep_of u))
+        by m (rep_of t) (rep_of u) ∎
+
+def Factorisation (X : Type) (f : Config 2 → X) : Type
+  ≔ Pair (tri.Z3 → X)
+      (g ↦ (x : Config 2) → Id X (f x) (g (class_residue x)))
+
+def quotient_universal (X : Type) (s : IsSet X) (f : Config 2 → X)
+  (h : Respects X f)
+  : Contr (Factorisation X f)
+  ≔ (
+  centre ≔ (quotient_lift X f, quotient_lift_factor X f h),
+  contract ≔ v ↦
+    let e : Id (tri.Z3 → X) (v .fst) (quotient_lift X f)
+      ≔ funext tri.Z3 X (v .fst) (quotient_lift X f)
+          (quotient_lift_unique X f (v .fst) (v .snd)) in
+    (e,
+     x ⤇
+       is_set_square X s (f x.0) (f x.1) (v .fst (class_residue x.0))
+         (quotient_lift X f (class_residue x.1)) (refl f x.2)
+         (e (refl class_residue x.2)) (v .snd x.0)
+         (quotient_lift_factor X f h x.1)))
+
+{` For example, the residue read in the library's ℤ/3 respects the
+classes, so it factors uniquely through the quotient, and the factor is
+z3_fin. `}
+def residue_fin_respects
+  : Respects (Fin 3) (x ↦ tri.z3_fin (class_residue x))
+  ≔ x y s ↦ ap tri.z3_fin (class_residue_from_same_class x y s)
+
+def residue_fin_universal
+  : Contr (Factorisation (Fin 3) (x ↦ tri.z3_fin (class_residue x)))
+  ≔ quotient_universal (Fin 3) (fin_is_set 3)
+      (x ↦ tri.z3_fin (class_residue x)) residue_fin_respects
+
+def residue_fin_factor (t : tri.Z3)
+  : Id (Fin 3) (residue_fin_universal .centre .fst t) (tri.z3_fin t)
+  ≔ match t [ z0. ↦ refl _ | z1. ↦ refl _ | z2. ↦ refl _ ]
