@@ -29,6 +29,7 @@ import "../../lib/id"
 import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/fin"
+import "../../lib/hlevel"
 import "chip_firing"
 
 {` A difference p - m of two configurations can topple at k when it holds
@@ -543,6 +544,102 @@ def odometer_le_from_stabilising (n : Nat) (G : Graph n)
   ≔ least_stabilising_from_stabilisation n G c
         (stabilisation_from_reachable n G r c)
       .snd v s
+
+{` Uniqueness. The legal sequences that stabilise c do not form a
+proposition: different orders of toppling give different sequences, as
+no_stabilisation_is_prop in triangle_graph.ny shows. Their toppling
+counts do, once they are characterised as the least stabilising vector.
+A vector that stabilises c and is at most every vector that does is
+unique: two such vectors are each at most the other, and the proofs that
+a vector stabilises and is least carry no information. So the type
+Odometer c of such vectors is a proposition, with maps to and from the
+stabilisations of c, and when the sink is global it is contractible,
+with centre odometer c: unique existence as homotopy type theory states
+it, with no truncation. Hence odometer does not depend on the paths to
+the sink from which its bound was computed, and neither does stab, since
+every stabilisation ends there. `}
+def stabilising_is_prop (n : Nat) (G : Graph n) (c : Config n)
+  (v : Fin n → Nat)
+  : IsProp (StabilisingVector n G c v)
+  ≔ s t ↦ k ⤇ h ⤇ match s k.0 h.0 [ ]
+
+def LeastStabilising (n : Nat) (G : Graph n) (c : Config n)
+  (v : Fin n → Nat)
+  : Type
+  ≔ Prod (StabilisingVector n G c v)
+      ((v' : Fin n → Nat) → StabilisingVector n G c v' → (k : Fin n)
+       → Le (v k) (v' k))
+
+def least_stabilising_is_prop (n : Nat) (G : Graph n) (c : Config n)
+  (v : Fin n → Nat)
+  : IsProp (LeastStabilising n G c v)
+  ≔ x y ↦ (
+  stabilising_is_prop n G c v (x .fst) (y .fst),
+  v' ⤇ s ⤇ k ⤇
+    le_is_prop_over (v k.0) (v k.1) (refl v k.2) (v'.0 k.0) (v'.1 k.1)
+      (v'.2 k.2) (x .snd v'.0 s.0 k.0) (y .snd v'.1 s.1 k.1))
+
+def Odometer (n : Nat) (G : Graph n) (c : Config n) : Type
+  ≔ Pair (Fin n → Nat) (LeastStabilising n G c)
+
+def odometer_is_prop (n : Nat) (G : Graph n) (c : Config n)
+  : IsProp (Odometer n G c)
+  ≔ x y ↦
+  let v2 : Id (Fin n → Nat) (x .fst) (y .fst)
+    ≔ funext (Fin n) Nat (x .fst) (y .fst)
+        (k ↦
+         le_antisym (x .fst k) (y .fst k)
+           (x .snd .snd (y .fst) (y .snd .fst) k)
+           (y .snd .snd (x .fst) (x .snd .fst) k)) in
+  (v2,
+   is_prop_over (Fin n → Nat) (LeastStabilising n G c)
+     (least_stabilising_is_prop n G c) (x .fst) (y .fst) v2 (x .snd)
+     (y .snd))
+
+def le_from_vec_le (n : Nat) (u v : Fin n → Nat) (h : VecLe n u v)
+  (k : Fin n)
+  : Le (u k) (v k)
+  ≔ le_from_id_upper (u k) (nat_add (u k) (h .fst k)) (v k)
+      (inv Nat (v k) (nat_add (u k) (h .fst k)) (h .snd (refl k)))
+      (le_add_right (u k) (u k) (h .fst k) (le_refl (u k)))
+
+def odometer_from_stabilisation (n : Nat) (G : Graph n) (c : Config n)
+  (st : Stabilisation n G c)
+  : Odometer n G c
+  ≔ (
+  count_vector n (st .fst),
+  (least_stabilising_from_stabilisation n G c st .fst,
+   v s k ↦
+     le_from_vec_le n (count_vector n (st .fst)) v
+       (least_stabilising_from_stabilisation n G c st .snd v s) k))
+
+def stabilisation_from_odometer (n : Nat) (G : Graph n) (c : Config n)
+  (o : Odometer n G c)
+  : Stabilisation n G c
+  ≔ stabilisation_from_stabilising n G c (o .fst) (o .snd .fst)
+
+def odometer_contr (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c : Config n)
+  : Contr (Odometer n G c)
+  ≔
+  let o : Odometer n G c
+    ≔ odometer_from_stabilisation n G c
+        (stabilisation_from_reachable n G r c) in
+  (centre ≔ o, contract ≔ a ↦ odometer_is_prop n G c a o)
+
+def odometer_eq_from_reachable (n : Nat) (G : Graph n)
+  (r0 r1 : SinkReachable n G) (c : Config n)
+  : Id (Fin n → Nat) (odometer n G r0 c) (odometer n G r1 c)
+  ≔ odometer_is_prop n G c (odometer_contr n G r0 c .centre)
+      (odometer_contr n G r1 c .centre) .fst
+
+def stab_eq_from_reachable (n : Nat) (G : Graph n)
+  (r0 r1 : SinkReachable n G) (c : Config n)
+  : Id (Config n) (stab n G r0 c) (stab n G r1 c)
+  ≔ stab_from_legal_stable n G r1 c
+      (stabilisation_from_reachable n G r0 c .fst)
+      (stabilisation_from_reachable n G r0 c .snd .fst)
+      (stable_stab n G r0 c)
 
 {` Every vertex of a complete graph has an edge to the sink, so every
 configuration on it has a stabilisation. `}

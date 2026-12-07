@@ -6,9 +6,11 @@ triangle.ny and triangle_cokernel.ny. The triangle is the complete graph
 on two vertices and the sink. Under the correspondence below, toppling,
 legality, endpoints and stability agree, and the stabilisation map of
 stabilisation.ny is the closed-form stabiliser of triangle_cokernel.ny.
-Two configurations lie in the same class of chip_firing.ny exactly when
-they have the same residue in ℤ/3, and for this graph the quotient by the
-relation is constructed: ℤ/3 with the residue has its universal property.
+The legal sequences that stabilise a configuration do not form a
+proposition, unlike its least stabilising vectors. Two configurations
+lie in the same class of chip_firing.ny exactly when they have the same
+residue in ℤ/3, and for this graph the quotient by the relation is
+constructed: ℤ/3 with the residue has its universal property.
 
 Every recursion is structural, on a word. `}
 
@@ -253,6 +255,33 @@ def stab_triangle (c : tri.Config)
         by e
     = chips_of (tri.stab c)
         by ap chips_of (tri.endpoint_stab_word c) ∎
+
+{` Different orders of toppling give different stabilisations, so their
+type is not a proposition, unlike Odometer in stabilisation.ny: from two
+grains at each vertex, toppling A then B and toppling B then A both end
+with one grain at each vertex. `}
+def first_vertex (w : List (Fin 2)) : Fin 2 ≔ match w [
+| nil. ↦ vertex_a
+| cons. i _ ↦ i]
+
+def no_stabilisation_is_prop
+  (p : IsProp (Stabilisation 2 triangle_graph (chips_of (pile. 2 2))))
+  : Empty
+  ≔ no_none_eq_some (Fin 1) none.
+      (ap first_vertex
+         (p
+            (cons. vertex_a (cons. vertex_b nil.),
+             (((), ((), ())),
+              i h ↦ match i [
+              | none. ↦ match h [ ]
+              | some. none. ↦ match h [ ]
+              | some. (some. e) ↦ match e [ ]]))
+            (cons. vertex_b (cons. vertex_a nil.),
+             (((), ((), ())),
+              i h ↦ match i [
+              | none. ↦ match h [ ]
+              | some. none. ↦ match h [ ]
+              | some. (some. e) ↦ match e [ ]])) .fst))
 
 {` The classes of the instance. Every configuration lies in the class of
 its stabilisation, and the empty configuration lies in the class of the

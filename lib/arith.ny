@@ -4,6 +4,7 @@ subtraction, multiplication and further order lemmas. `}
 import "prelude"
 import "id"
 import "nat"
+import "hlevel"
 
 {` Rearranging sums. `}
 def nat_add_right_comm (a b c : Nat)
@@ -134,3 +135,24 @@ def mul_le_mul_right (a b e : Nat) (h : Le a b)
 
 def le_mul_from_pos_right (m e : Nat) (h : Le 1 e) : Le m (nat_mul m e)
   ≔ match e [ zero. ↦ match h [ ] | suc. e ↦ le_add_left (nat_mul m e) m ]
+
+{` Le is antisymmetric, and its proofs are unique, as nat.ny says: it is a
+proposition, so it also has identifications over identifications of its
+arguments. `}
+def le_antisym (m n : Nat) (h : Le m n) (k : Le n m) : Id Nat m n
+  ≔ match m, n [
+| zero., zero. ↦ refl zero.
+| zero., suc. _ ↦ match k [ ]
+| suc. _, zero. ↦ match h [ ]
+| suc. m, suc. n ↦ suc. (le_antisym m n h k)]
+
+def le_is_prop (m n : Nat) : IsProp (Le m n) ≔ match m, n [
+| zero., _ ↦ x y ↦ ()
+| suc. _, zero. ↦ x y ↦ match x [ ]
+| suc. m, suc. n ↦ le_is_prop m n]
+
+def le_is_prop_over (m0 m1 : Nat) (m2 : Id Nat m0 m1) (n0 n1 : Nat)
+  (n2 : Id Nat n0 n1) (l0 : Le m0 n0) (l1 : Le m1 n1)
+  : refl Le m2 n2 l0 l1
+  ≔ is_prop_over (Prod Nat Nat) (p ↦ Le (p .fst) (p .snd))
+      (p ↦ le_is_prop (p .fst) (p .snd)) (m0, n0) (m1, n1) (m2, n2) l0 l1
