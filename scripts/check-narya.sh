@@ -15,14 +15,14 @@ if [[ -z "${NARYA:-}" ]]; then
 fi
 echo "$binary_hash  $NARYA" | sha256sum -c -
 "$NARYA" -version
-mapfile -d '' sources < <(find topics -type f -name '*.ny' -print0 | sort -z)
+mapfile -d '' sources < <(find lib topics -type f -name '*.ny' -print0 | sort -z)
 if [[ ${#sources[@]} -eq 0 ]]; then
   echo "No Narya sources found" >&2
   exit 1
 fi
 for source in "${sources[@]}"; do
   echo "Checking $source"
-  if grep -nE '^[[:space:]]*axiom([[:space:]]|$)|[?¿ʔ⁇]' "$source"; then
+  if grep -nE '^[[:space:]]*axiom([[:space:]]|$)|[?]|¿|ʔ|⁇' "$source"; then
     echo "Forbidden axiom or hole syntax in $source" >&2
     exit 1
   fi

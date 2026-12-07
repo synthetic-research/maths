@@ -19,5 +19,5 @@ jobs:
           ref: ${{ github.ref }}
       - name: Verify checked-out event commit
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Check all independent topic sources with pinned Narya
+      - name: Check all library and topic sources with pinned Narya
         run: bash scripts/check-narya.sh

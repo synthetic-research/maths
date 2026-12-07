@@ -2,7 +2,8 @@
    Long and short are symbols; lengths in the golden ratio belong to
    the geometric interpretation, not to the finite word datatype. `}
 
-def Nat : Type ≔ data [ zero. | suc. (_ : Nat) ]
+import "../../lib/prelude"
+import "../../lib/nat"
 
 def Word : Type ≔ data [
 | nil.
@@ -84,8 +85,6 @@ def next_short_count (n : Nat)
   ≔ shorts_after_inflate (generation n)
 
 {` A direct recogniser for the forbidden substring SS. `}
-def Bool : Type ≔ data [ false. | true. ]
-
 def has_ss (w : Word) : Bool ≔ match w [
 | nil. ↦ false.
 | long. v ↦ has_ss v

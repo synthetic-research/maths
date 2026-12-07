@@ -14,7 +14,7 @@ These are finite combinatorial results. The usual substitution matrix has rows (
 
 ## Verification
 
-No user axioms or proof holes are intended. The source was written against Narya's pinned upstream syntax examples; compiler execution is pending. See the repository's Narya check workflow or use `bash scripts/check-narya.sh`. Narya's ambient theory is experimental.
+The source uses no axioms or holes, and takes `Nat` and `Bool` from the shared `lib/`. CI checks it, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination nor strict positivity, so a passing check shows that the source type-checks; every recursive call here is on a structurally smaller word or number, and `Word` is strictly positive. See `lib/README.md` in the sandpile PR for details. Narya's ambient theory is experimental.
 
 ## Reading
 
