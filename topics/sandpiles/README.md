@@ -45,15 +45,31 @@ Read the toppling system as a two-dimensional cell complex. Configurations are p
 
 In homotopy type theory, the complex would be a higher inductive type with configurations as points, topplings as paths and diamonds as 2-cells. `zhom_loop` is then the statement that every loop in it is null-homotopic, the situation that Kraus and von Raumer study for rewriting systems. Narya 900e3a0 has no higher inductive types, so that type cannot be formed here: the 2-cells are an inductive family, `ZHom`, and the theorem is stated combinatorially. This is a finding about the current implementation, not about HOTT.
 
+## Spanning trees in `triangle_trees.ny`
+
+The triangle with its sink is the complete graph K₃. A spanning tree is oriented towards the sink: A and B each choose an edge to a parent, and following parents from either vertex must reach the sink (`Tree`). Acyclicity is computed from the parents, so the trees are not a bare list of three.
+
+- **Spanning trees** (`tree_cases`, `no_acyclic_cycle`, `no_omit_ab_eq_omit_b_sink`, …): K₃ has exactly three spanning trees, each named by the edge it leaves out. The fourth choice of parents, A to B and B to A, is a cycle.
+- **Burning** (`burn`, `burn_tree_neutral`, `burn_tree_first`, `burn_tree_second`, `burn_empty`): Dhar's burning algorithm, computed in rounds from the sink. A vertex catches fire when its grains are at least its edges to unburnt vertices, and its parent is the neighbour that caught fire in the round before. On this graph that neighbour is always unique, so no tie-breaking rule is needed. Burning sends (1,1) to the tree without A–B, (1,0) to the tree without B–sink and (0,1) to the tree without A–sink, and fails on (0,0).
+- **Burning test** (`recurrent_from_burn`, `burn_from_recurrent`): a stable configuration is recurrent exactly when burning it gives a tree.
+- **Univalence** (`burns_one_to_one`, `tree_eq`, `trr_tree_eq`): the burning correspondence is one-to-one, so `lib/univalence.ny` turns it into `tree_eq : Id Type Recurrent Tree`. Transport along it is the burning algorithm, by computation, for a variable as well as for each closed element, and the correspondence is exactly the graph of burning (`burns_from_burn`, `burn_from_burns`).
+- **Transported group** (`tree_add`, `tree_add_burn`, `tree_add_stab`, `tree_add_eq`): transporting `group_add` along `tree_eq` gives an addition of trees that computes. All nine entries hold by `refl`, and each is the tree that burning gives on the stabilised sum.
+- **Transported laws** (`tree_group`, `tree_add_unit_left`, `tree_add_assoc`, `tree_add_comm`): one transport in the family of abelian group structures moves the laws as well, for every tree, with no case analysis. Its addition is `tree_add`, by computation.
+- **Count** (`cokernel_tree_eq`, `cokernel_tree_add_burn`): the cokernel ℤ/3 of `triangle_cokernel.ny` is identified with the trees too, and its transported addition agrees with the sandpile's. Three residues, three recurrent configurations and three spanning trees, where det Δ = 3: the matrix-tree theorem, for this graph only.
+
+Narya's documentation says that transport is not yet implemented for every type: it computes on functions, records and glue but not on datatypes. Applied to closed trees, the transported laws stop at a transport in a two-dimensional identity type of the datatype of nodes, so they do not reduce to `refl`; the tables are checked through `tree_add`, which does compute. Like the missing higher inductive types, this is a limit of the implementation at this revision.
+
 ## Scope and verification
 
-This is a bounded formalisation for one graph, not the full sandpile theory. Still outside: arbitrary finite graphs, the least-action principle (that the toppling counts of a legal sequence are the least of all stabilising toppling vectors, legal or not), the burning bijection, the matrix-tree theorem and graph Riemann–Roch.
+This is a bounded formalisation for one graph, not the full sandpile theory. Still outside: arbitrary finite graphs, the least-action principle (that the toppling counts of a legal sequence are the least of all stabilising toppling vectors, legal or not), the burning bijection and the matrix-tree theorem beyond this graph, and graph Riemann–Roch.
 
 None of the files uses axioms or holes. CI checks every source under `lib/` and `topics/` with the pinned Narya 900e3a0 and rejects axiom and hole syntax. To run the same check locally, use `bash scripts/check-narya.sh`; set `NARYA` to reuse a downloaded binary. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; `lib/README.md` lists what was checked by reading instead. Narya's ambient theory is experimental.
 
 ## Reading
 
 - Caroline J. Klivans, *The Mathematics of Chip-Firing* (2018), [open book](https://www.dam.brown.edu/people/cklivans/Chip-Firing.pdf).
+- Deepak Dhar, *Self-Organized Critical State of Sandpile Automaton Models*, Physical Review Letters 64 (1990) 1613–1616, [doi:10.1103/PhysRevLett.64.1613](https://doi.org/10.1103/PhysRevLett.64.1613).
+- S. N. Majumdar and Deepak Dhar, *Equivalence between the Abelian Sandpile Model and the q → 0 Limit of the Potts Model*, Physica A 185 (1992) 129–145, [doi:10.1016/0378-4371(92)90447-X](https://doi.org/10.1016/0378-4371%2892%2990447-X).
 - Bond and Levine, *Abelian Networks I: Foundations and Examples*, [arXiv:1309.3445](https://arxiv.org/abs/1309.3445).
 - Baker and Norine, *Riemann–Roch and Abel–Jacobi Theory on a Finite Graph*, [arXiv:math/0608360](https://arxiv.org/abs/math/0608360).
 - Nicolai Kraus and Jakob von Raumer, *A Rewriting Coherence Theorem with Applications in Homotopy Type Theory*, Mathematical Structures in Computer Science 32 (2022), [arXiv:2107.01594](https://arxiv.org/abs/2107.01594).
