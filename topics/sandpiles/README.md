@@ -35,16 +35,27 @@ A toppling sequence is a word in the two vertices (`Word`). It is legal from c (
 
 Statements use Narya's identity type `Id`; see `lib/README.md`. Every recursion is structural, on a natural number, a word or a configuration.
 
+## Coherence in `triangle_coherence.ny`
+
+Read the toppling system as a two-dimensional cell complex. Configurations are points, legal topplings are edges, and the local diamonds of `triangle.ny` are 2-cells. `triangle_cokernel.ny` shows that two stabilising sequences end at the same configuration; this file shows that the square they form is filled, and that so is every loop.
+
+- **Forward coherence** (`Hom`, `hom_from_legal_stable`, `hom_stab_word`): any two legal sequences from c that end in stable configurations are joined by a composite of 2-cells, that is, of diamonds prefixed by common topplings, inverted and composed. This is the proof-relevant form of Newman's lemma.
+- **Every loop is filled** (`Zig`, `ZHom`, `zhom_loop`): a zig-zag may also traverse a toppling backwards. Every closed legal zig-zag is joined to the empty one by diamonds and by cancellations of a step against its inverse. So the diamonds form a coherent presentation of the toppling groupoid, in the sense of Squier's rewriting theory. The proof follows the normal path to the stable configuration: a forward step is absorbed by forward coherence, and a backward step is turned forward by coherence at its source and then cancelled.
+- **Soundness** (`legal_from_hom`, `endpoint_from_hom`, `count_from_hom`, `zig_legal_from_zhom`, `zig_end_from_zhom`): the 2-cells relate only sequences that are legal together and have the same endpoint; forward 2-cells also preserve the toppling counts.
+
+In homotopy type theory, the complex would be a higher inductive type with configurations as points, topplings as paths and diamonds as 2-cells. `zhom_loop` is then the statement that every loop in it is null-homotopic, the situation that Kraus and von Raumer study for rewriting systems. Narya 900e3a0 has no higher inductive types, so that type cannot be formed here: the 2-cells are an inductive family, `ZHom`, and the theorem is stated combinatorially. This is a finding about the current implementation, not about HOTT.
+
 ## Scope and verification
 
 This is a bounded formalisation for one graph, not the full sandpile theory. Still outside: arbitrary finite graphs, the least-action principle (that the toppling counts of a legal sequence are the least of all stabilising toppling vectors, legal or not), the burning bijection, the matrix-tree theorem and graph Riemann–Roch.
 
-Neither file uses axioms or holes. CI checks every source under `lib/` and `topics/` with the pinned Narya 900e3a0 and rejects axiom and hole syntax. To run the same check locally, use `bash scripts/check-narya.sh`; set `NARYA` to reuse a downloaded binary. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; `lib/README.md` lists what was checked by reading instead. Narya's ambient theory is experimental.
+None of the files uses axioms or holes. CI checks every source under `lib/` and `topics/` with the pinned Narya 900e3a0 and rejects axiom and hole syntax. To run the same check locally, use `bash scripts/check-narya.sh`; set `NARYA` to reuse a downloaded binary. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; `lib/README.md` lists what was checked by reading instead. Narya's ambient theory is experimental.
 
 ## Reading
 
 - Caroline J. Klivans, *The Mathematics of Chip-Firing* (2018), [open book](https://www.dam.brown.edu/people/cklivans/Chip-Firing.pdf).
 - Bond and Levine, *Abelian Networks I: Foundations and Examples*, [arXiv:1309.3445](https://arxiv.org/abs/1309.3445).
 - Baker and Norine, *Riemann–Roch and Abel–Jacobi Theory on a Finite Graph*, [arXiv:math/0608360](https://arxiv.org/abs/math/0608360).
+- Nicolai Kraus and Jakob von Raumer, *A Rewriting Coherence Theorem with Applications in Homotopy Type Theory*, Mathematical Structures in Computer Science 32 (2022), [arXiv:2107.01594](https://arxiv.org/abs/2107.01594).
 
 The mathematical exposition and Narya source here are independent of any foundational research programme.
