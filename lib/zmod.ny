@@ -198,6 +198,7 @@ def zmod_add_neg (m : Nat) (x : Fin (suc. m))
       (zmod_add_comm m x (zmod_neg m x)) (zmod_neg_add m x)
 
 def zmod_group (m : Nat) : AbelianGroup (Fin (suc. m)) ≔ (
+  is_set ≔ fin_is_set (suc. m),
   add ≔ zmod_add m,
   zero ≔ none.,
   neg ≔ zmod_neg m,

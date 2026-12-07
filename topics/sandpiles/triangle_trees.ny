@@ -24,6 +24,7 @@ import "../../lib/id"
 import "../../lib/nat"
 import "../../lib/fin"
 import "../../lib/group"
+import "../../lib/hlevel"
 import "../../lib/univalence"
 import "triangle"
 import "triangle_cokernel"
@@ -247,6 +248,46 @@ def same_recurrent_refl (r : Recurrent) : SameRecurrent r r ≔ match r [
 | first. ↦ ()
 | second. ↦ ()]
 
+{` The recurrent classes form a set, by encode–decode with SameRecurrent
+as the code. Decoding after encoding is the identity by matching on the
+identification itself, so no path induction is needed. `}
+def same_recurrent_prop (r s : Recurrent) : IsProp (SameRecurrent r s)
+  ≔ match r, s [
+| neutral., neutral. ↦ c d ↦ refl ()
+| neutral., first. ↦ c ↦ match c [ ]
+| neutral., second. ↦ c ↦ match c [ ]
+| first., neutral. ↦ c ↦ match c [ ]
+| first., first. ↦ c d ↦ refl ()
+| first., second. ↦ c ↦ match c [ ]
+| second., neutral. ↦ c ↦ match c [ ]
+| second., first. ↦ c ↦ match c [ ]
+| second., second. ↦ c d ↦ refl ()]
+
+def recurrent_encode (r s : Recurrent) (p : Id Recurrent r s)
+  : SameRecurrent r s
+  ≔ match p [ neutral. ⤇ () | first. ⤇ () | second. ⤇ () ]
+
+def recurrent_decode (r s : Recurrent) (c : SameRecurrent r s)
+  : Id Recurrent r s
+  ≔ match r, s [
+| neutral., neutral. ↦ refl _
+| neutral., first. ↦ match c [ ]
+| neutral., second. ↦ match c [ ]
+| first., neutral. ↦ match c [ ]
+| first., first. ↦ refl _
+| first., second. ↦ match c [ ]
+| second., neutral. ↦ match c [ ]
+| second., first. ↦ match c [ ]
+| second., second. ↦ refl _]
+
+def recurrent_decode_encode (r s : Recurrent) (p : Id Recurrent r s)
+  : Id (Id Recurrent r s) (recurrent_decode r s (recurrent_encode r s p)) p
+  ≔ match p [ neutral. ⤇ refl _ | first. ⤇ refl _ | second. ⤇ refl _ ]
+
+def recurrent_is_set : IsSet Recurrent
+  ≔ is_set_from_codes Recurrent SameRecurrent same_recurrent_prop
+      recurrent_encode recurrent_decode recurrent_decode_encode
+
 def code_from_parents (x y : Node) : Option Recurrent ≔ match x, y [
 | sink., sink. ↦ some. neutral.
 | sink., node. va. ↦ some. first.
@@ -442,6 +483,7 @@ every tree with no case analysis. Their values on closed trees are not
 computed: they stop at transport in a two-dimensional identity type of
 the datatype Node, which this version of Narya leaves stuck. `}
 def recurrent_group : AbelianGroup Recurrent ≔ (
+  is_set ≔ recurrent_is_set,
   add ≔ group_add,
   zero ≔ neutral.,
   neg ≔ group_inv,
@@ -461,6 +503,10 @@ def tree_group_zero : Id Tree (tree_group .zero) tree_omit_ab ≔ refl _
 def tree_group_neg (t : Tree)
   : Id Tree (tree_group .neg t) (tree_eq .trr (group_inv (tree_eq .trl t)))
   ≔ refl _
+
+{` Spanning trees form a set: the proof arrives with the rest of the
+transported group, from recurrent_is_set. `}
+def tree_is_set : IsSet Tree ≔ tree_group .is_set
 
 def tree_add_unit_left (t : Tree) : Id Tree (tree_add tree_omit_ab t) t
   ≔ tree_group .unit_left t

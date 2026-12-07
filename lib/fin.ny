@@ -11,6 +11,7 @@ import "prelude"
 import "id"
 import "nat"
 import "arith"
+import "hlevel"
 
 def Fin (n : Nat) : Type ≔ match n [
 | zero. ↦ Empty
@@ -272,3 +273,51 @@ def fin_is_last_last (m : Nat) : Id Bool (fin_is_last m (fin_last m)) true.
 
 def fin_val_last (m : Nat) : Id Nat (fin_val (suc. m) (fin_last m)) m
   ≔ match m [ zero. ↦ refl zero. | suc. m ↦ suc. (fin_val_last m) ]
+
+{` Fin n is a set, by encode–decode. FinCode n x y is Unit when x and y
+are the same element and Empty otherwise. Decoding after encoding is the
+identity by matching on the identification itself: the cases are the
+constructors none. and some. acting on identifications, so no path
+induction is needed. `}
+def FinCode (n : Nat) (x y : Fin n) : Type ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match x, y [
+  | none., none. ↦ Unit
+  | none., some. _ ↦ Empty
+  | some. _, none. ↦ Empty
+  | some. x, some. y ↦ FinCode n x y]]
+
+def fin_code_prop (n : Nat) (x y : Fin n) : IsProp (FinCode n x y)
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match x, y [
+  | none., none. ↦ c d ↦ refl ()
+  | none., some. _ ↦ c ↦ match c [ ]
+  | some. _, none. ↦ c ↦ match c [ ]
+  | some. x, some. y ↦ fin_code_prop n x y]]
+
+def fin_encode (n : Nat) (x y : Fin n) (p : Id (Fin n) x y) : FinCode n x y
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match p [ none. ⤇ () | some. q ⤇ fin_encode n q.0 q.1 q.2 ]]
+
+def fin_decode (n : Nat) (x y : Fin n) (c : FinCode n x y) : Id (Fin n) x y
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match x, y [
+  | none., none. ↦ refl (none. : Fin (suc. n))
+  | none., some. _ ↦ match c [ ]
+  | some. _, none. ↦ match c [ ]
+  | some. x, some. y ↦ some. (fin_decode n x y c)]]
+
+def fin_decode_encode (n : Nat) (x y : Fin n) (p : Id (Fin n) x y)
+  : Id (Id (Fin n) x y) (fin_decode n x y (fin_encode n x y p)) p
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match p [
+  | none. ⤇ refl _
+  | some. q ⤇ some. (fin_decode_encode n q.0 q.1 q.2)]]
+
+def fin_is_set (n : Nat) : IsSet (Fin n)
+  ≔ is_set_from_codes (Fin n) (FinCode n) (fin_code_prop n) (fin_encode n)
+      (fin_decode n) (fin_decode_encode n)
