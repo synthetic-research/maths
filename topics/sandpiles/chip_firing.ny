@@ -17,10 +17,12 @@ configurations respected by toppling and by addition; and two legal
 sequences from c that end in stable configurations topple each vertex
 equally often and end at the same configuration, while no legal sequence
 from c topples any vertex more often than they do. Whether a stabilising
-sequence exists depends on the graph and is not proved here. At the end,
-the triangle of triangle.ny and triangle_cokernel.ny is an instance, and
-for it the quotient is constructed: ℤ/3 with the residue has the
-universal property of the quotient by the relation.
+sequence exists depends on the graph: stabilisation.ny proves that it
+does when every vertex has a path to the sink, and proves the least
+action principle. At the end, the triangle of triangle.ny and
+triangle_cokernel.ny is an instance, and for it the quotient is
+constructed: ℤ/3 with the residue has the universal property of the
+quotient by the relation.
 
 Configurations are vectors Fin n → Nat, so their identifications are
 identifications at every vertex: function extensionality is part of Id,
@@ -635,9 +637,9 @@ def front_from_can_topple (n : Nat) (G : Graph n) (c : Config n)
 {` Strong convergence. If w' is legal from c and ends in a stable
 configuration, then every legal sequence w from c topples each vertex at
 most as often as w' does, and so is at most as long. The least action
-principle, which compares with every u such that c - Δu is stable, legal
-or not, is stronger and is not proved here. VecLe is the order on
-vectors: u ≤ v when v = u + r for some r. `}
+principle of stabilisation.ny is stronger: it compares with every u such
+that c - Δu is stable, legal or not. VecLe is the order on vectors:
+u ≤ v when v = u + r for some r. `}
 def VecLe (n : Nat) (u v : Fin n → Nat) : Type
   ≔ Pair (Fin n → Nat) (r ↦ Id (Fin n → Nat) v (vadd n u r))
 
