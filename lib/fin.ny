@@ -61,6 +61,26 @@ def dec_elim (A B : Type) (d : Dec A) (x y : B) : B ≔ match d [
 | inl. _ ↦ x
 | inr. _ ↦ y]
 
+{` Search: a decidable property of the elements of Fin n either holds at
+some element or fails at every element. The search tries none. first. `}
+def fin_search_step (n : Nat) (P : Fin (suc. n) → Type) (d : Dec (P none.))
+  (s : Sum (Pair (Fin n) (j ↦ P (some. j)))
+         ((j : Fin n) → Not (P (some. j))))
+  : Sum (Pair (Fin (suc. n)) P) ((i : Fin (suc. n)) → Not (P i))
+  ≔ match d [
+| inl. h ↦ inl. (none., h)
+| inr. q ↦ match s [
+  | inl. f ↦ inl. (some. (f .fst), f .snd)
+  | inr. g ↦ inr. (i ↦ match i [ none. ↦ q | some. j ↦ g j ])]]
+
+def fin_search (n : Nat) (P : Fin n → Type) (d : (i : Fin n) → Dec (P i))
+  : Sum (Pair (Fin n) P) ((i : Fin n) → Not (P i))
+  ≔ match n [
+| zero. ↦ inr. (i ↦ match i [ ])
+| suc. n ↦
+    fin_search_step n P (d none.)
+      (fin_search n (j ↦ P (some. j)) (j ↦ d (some. j)))]
+
 {` The first value if the boolean is true, the second if it is false. `}
 def bool_case (A : Type) (b : Bool) (t f : A) : A ≔ match b [
 | true. ↦ t
@@ -248,6 +268,44 @@ def point_mul (n : Nat) (i : Fin n) (f : Fin n → Nat) (k : Fin n)
   | none., some. k ↦ nat_mul_zero_left (f (some. k))
   | some. _, none. ↦ nat_mul_zero_left (f none.)
   | some. i, some. k ↦ point_mul n i (j ↦ f (some. j)) k]]
+
+{` Order and sums: an entry is at most the sum, sums are monotone, and an
+entry of point n i x is at most the entry at i of any vector that is at
+least x somewhere. `}
+def le_fin_sum (n : Nat) (f : Fin n → Nat) (k : Fin n)
+  : Le (f k) (fin_sum n f)
+  ≔ match n [
+| zero. ↦ match k [ ]
+| suc. n ↦ match k [
+  | none. ↦
+      le_add_right (f none.) (f none.) (fin_sum n (j ↦ f (some. j)))
+        (le_refl (f none.))
+  | some. k ↦
+      le_trans (f (some. k)) (fin_sum n (j ↦ f (some. j)))
+        (nat_add (f none.) (fin_sum n (j ↦ f (some. j))))
+        (le_fin_sum n (j ↦ f (some. j)) k)
+        (le_add_left (f none.) (fin_sum n (j ↦ f (some. j))))]]
+
+def fin_sum_le (n : Nat) (f g : Fin n → Nat)
+  (h : (k : Fin n) → Le (f k) (g k))
+  : Le (fin_sum n f) (fin_sum n g)
+  ≔ match n [
+| zero. ↦ ()
+| suc. n ↦
+    add_le_add (f none.) (g none.) (fin_sum n (j ↦ f (some. j)))
+      (fin_sum n (j ↦ g (some. j))) (h none.)
+      (fin_sum_le n (j ↦ f (some. j)) (j ↦ g (some. j)) (j ↦ h (some. j)))]
+
+def point_le (n : Nat) (i k : Fin n) (x : Nat) (f : Fin n → Nat)
+  (h : Le x (f k))
+  : Le (point n i x k) (f i)
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i, k [
+  | none., none. ↦ h
+  | none., some. _ ↦ ()
+  | some. _, none. ↦ ()
+  | some. i, some. k ↦ point_le n i k x (j ↦ f (some. j)) h]]
 
 {` The value of an element as a natural number, which is below n, and the
 last element of Fin (suc. m), whose value is m. `}

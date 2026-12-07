@@ -4,6 +4,7 @@ subtraction, multiplication and further order lemmas. `}
 import "prelude"
 import "id"
 import "nat"
+import "hlevel"
 
 {` Rearranging sums. `}
 def nat_add_right_comm (a b c : Nat)
@@ -92,3 +93,66 @@ def nat_mul_add_right (a b c : Nat)
         by ap (x ↦ nat_add x (nat_add a b)) (nat_mul_add_right a b c)
     = nat_add (nat_add (nat_mul a c) a) (nat_add (nat_mul b c) b)
         by nat_add_interchange (nat_mul a c) (nat_mul b c) a b ∎]
+
+{` Le is decidable, addition and multiplication are monotone, and
+addition cancels on the right. `}
+def le_dec (m n : Nat) : Sum (Le m n) (Not (Le m n)) ≔ match m [
+| zero. ↦ inl. ()
+| suc. m ↦ match n [ zero. ↦ inr. (h ↦ h) | suc. n ↦ le_dec m n ]]
+
+def no_suc_le_self (n : Nat) (h : Le (suc. n) n) : Empty ≔ match n [
+| zero. ↦ h
+| suc. n ↦ no_suc_le_self n h]
+
+def add_le_add_right (m n e : Nat) (h : Le m n)
+  : Le (nat_add m e) (nat_add n e)
+  ≔ match e [ zero. ↦ h | suc. e ↦ add_le_add_right m n e h ]
+
+def add_le_add_left (m n e : Nat) (h : Le m n)
+  : Le (nat_add e m) (nat_add e n)
+  ≔ match m [
+| zero. ↦ le_add_right e e n (le_refl e)
+| suc. m ↦ match n [
+  | zero. ↦ match h [ ]
+  | suc. n ↦ add_le_add_left m n e h]]
+
+def add_le_add (a b c d : Nat) (h : Le a b) (k : Le c d)
+  : Le (nat_add a c) (nat_add b d)
+  ≔ le_trans (nat_add a c) (nat_add b c) (nat_add b d)
+      (add_le_add_right a b c h) (add_le_add_left c d b k)
+
+def le_from_add_le_add_right (e m n : Nat)
+  (h : Le (nat_add m e) (nat_add n e))
+  : Le m n
+  ≔ match e [ zero. ↦ h | suc. e ↦ le_from_add_le_add_right e m n h ]
+
+def mul_le_mul_right (a b e : Nat) (h : Le a b)
+  : Le (nat_mul a e) (nat_mul b e)
+  ≔ match e [
+| zero. ↦ ()
+| suc. e ↦
+    add_le_add (nat_mul a e) (nat_mul b e) a b (mul_le_mul_right a b e h) h]
+
+def le_mul_from_pos_right (m e : Nat) (h : Le 1 e) : Le m (nat_mul m e)
+  ≔ match e [ zero. ↦ match h [ ] | suc. e ↦ le_add_left (nat_mul m e) m ]
+
+{` Le is antisymmetric, and its proofs are unique, as nat.ny says: it is a
+proposition, so it also has identifications over identifications of its
+arguments. `}
+def le_antisym (m n : Nat) (h : Le m n) (k : Le n m) : Id Nat m n
+  ≔ match m, n [
+| zero., zero. ↦ refl zero.
+| zero., suc. _ ↦ match k [ ]
+| suc. _, zero. ↦ match h [ ]
+| suc. m, suc. n ↦ suc. (le_antisym m n h k)]
+
+def le_is_prop (m n : Nat) : IsProp (Le m n) ≔ match m, n [
+| zero., _ ↦ x y ↦ ()
+| suc. _, zero. ↦ x y ↦ match x [ ]
+| suc. m, suc. n ↦ le_is_prop m n]
+
+def le_is_prop_over (m0 m1 : Nat) (m2 : Id Nat m0 m1) (n0 n1 : Nat)
+  (n2 : Id Nat n0 n1) (l0 : Le m0 n0) (l1 : Le m1 n1)
+  : refl Le m2 n2 l0 l1
+  ≔ is_prop_over (Prod Nat Nat) (p ↦ Le (p .fst) (p .snd))
+      (p ↦ le_is_prop (p .fst) (p .snd)) (m0, n0) (m1, n1) (m2, n2) l0 l1
