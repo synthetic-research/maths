@@ -16,4 +16,6 @@ Concrete mathematics in Narya, a proof assistant for higher observational type t
 
 ## Licence
 
-The repository has no licence yet, so its contents are not yet offered for reuse. The exceptions are `lib/univalence.ny`, which is adapted from Narya's univalence example, and `topics/sandpiles/triangle_trees.ny`, which builds on it. Like Narya, both are distributed under the GNU General Public License, version 3 or later; the text is in `LICENSES/GPL-3.0-or-later.txt`.
+Unless a file says otherwise, the contents of this repository are licensed under the Apache License, Version 2.0; the text is in `LICENSE`.
+
+Two files are exceptions: `lib/univalence.ny`, which is adapted from Narya's univalence example, and `topics/sandpiles/triangle_trees.ny`, which imports it. Like Narya, they are licensed under the GNU General Public License, version 3 or later, as each says at its top; the text is in `LICENSES/GPL-3.0-or-later.txt`. A file that imports a GPL-licensed file forms a combined work with it, which is distributed under GPL-3.0-or-later; the Apache-licensed files it uses remain available under Apache-2.0 on their own.
