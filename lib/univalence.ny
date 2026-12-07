@@ -1,19 +1,21 @@
+{` SPDX-License-Identifier: GPL-3.0-or-later
+
+This file is adapted from Narya's univalence example by Michael Shulman,
+test/black/hott.t/univalence.ny of github.com/gwaithimirdain/narya at
+commit 900e3a04, and like its source it is distributed under the GNU
+General Public License, version 3 or later; see
+LICENSES/GPL-3.0-or-later.txt. Modified on 2026-12-07: it uses this
+library's names and its types Pair and Contr, the backward half of
+one_to_one_id is the forward half for the transposed relation rather than
+a mirrored copy, and the computation rules for transport are added. `}
+
 {` Computational univalence. In Narya's default mode an identification of
 types Id Type A B is built with the primitive glue from a relation
 R : A → B → Type together with a proof that R is a bisimulation. A
 one-to-one correspondence, a relation whose fibres in both directions are
 contractible, is a bisimulation, so it gives an identification of types.
 Transport along that identification computes: forwards it is the centre
-of the forward fibre, backwards the centre of the backward fibre.
-
-The construction is adapted from Narya's own univalence example, the file
-test/black/hott.t/univalence.ny of github.com/gwaithimirdain/narya at
-commit 900e3a04, which is distributed under the GNU General Public
-License, version 3. A one-to-one correspondence induces one between
-identity types, and that supplies the corecursive field of the
-bisimulation. Here the names follow this library's conventions, and the
-backward half of one_to_one_id is the forward half for the transposed
-relation rather than a mirrored copy. `}
+of the forward fibre, backwards the centre of the backward fibre. `}
 
 import "prelude"
 import "id"

@@ -1,3 +1,9 @@
+{` SPDX-License-Identifier: GPL-3.0-or-later
+
+This file builds on lib/univalence.ny, which is adapted from GPL-licensed
+code, and is distributed under the same licence; see
+LICENSES/GPL-3.0-or-later.txt. `}
+
 {` Spanning trees of the triangle and Dhar's burning bijection.
 
 The triangle with its sink is the complete graph K₃. Its spanning trees,
