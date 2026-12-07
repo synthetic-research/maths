@@ -1,0 +1,323 @@
+{` Finite types and vectors. Fin n has n elements: Fin 0 is empty, and
+Fin (n + 1) is Option (Fin n), whose element none. comes first. Fin is
+defined by recursion on n rather than as an indexed datatype: Narya
+matches on an indexed datatype only when its indices are variables, while
+an element of Fin (n + 1) can always be matched as an option. A function
+Fin n → A is a vector, and two vectors are identified exactly when they
+agree at every index: Id of a function type is a type of functions on
+identifications. `}
+
+import "prelude"
+import "id"
+import "nat"
+import "arith"
+import "hlevel"
+
+def Fin (n : Nat) : Type ≔ match n [
+| zero. ↦ Empty
+| suc. n ↦ Option (Fin n)]
+
+{` Option is a disjoint union, and some. is injective. `}
+def IsNone (A : Type) (o : Option A) : Type ≔ match o [
+| none. ↦ Unit
+| some. _ ↦ Empty]
+
+def no_none_eq_some (A : Type) (x : A) (p : Id (Option A) none. (some. x))
+  : Empty
+  ≔ tr (Option A) (IsNone A) none. (some. x) p ()
+
+def no_some_eq_none (A : Type) (x : A) (p : Id (Option A) (some. x) none.)
+  : Empty
+  ≔ no_none_eq_some A x (inv (Option A) (some. x) none. p)
+
+def option_get (A : Type) (d : A) (o : Option A) : A ≔ match o [
+| none. ↦ d
+| some. x ↦ x]
+
+def some_injective (A : Type) (x y : A)
+  (p : Id (Option A) (some. x) (some. y))
+  : Id A x y
+  ≔ ap (option_get A x) p
+
+{` Equality on Fin n is decidable. `}
+def Dec (A : Type) : Type ≔ Sum A (Not A)
+
+def dec_some (n : Nat) (i j : Fin n) (d : Dec (Id (Fin n) i j))
+  : Dec (Id (Option (Fin n)) (some. i) (some. j))
+  ≔ match d [
+| inl. p ↦ inl. (some. p)
+| inr. q ↦ inr. (p ↦ q (some_injective (Fin n) i j p))]
+
+def fin_dec (n : Nat) (i j : Fin n) : Dec (Id (Fin n) i j) ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i, j [
+  | none., none. ↦ inl. (refl _)
+  | none., some. j ↦ inr. (p ↦ no_none_eq_some (Fin n) j p)
+  | some. i, none. ↦ inr. (p ↦ no_some_eq_none (Fin n) i p)
+  | some. i, some. j ↦ dec_some n i j (fin_dec n i j)]]
+
+{` The first value if the decision is yes, the second if it is no. `}
+def dec_elim (A B : Type) (d : Dec A) (x y : B) : B ≔ match d [
+| inl. _ ↦ x
+| inr. _ ↦ y]
+
+{` The first value if the boolean is true, the second if it is false. `}
+def bool_case (A : Type) (b : Bool) (t f : A) : A ≔ match b [
+| true. ↦ t
+| false. ↦ f]
+
+{` The sum of the entries of a vector. `}
+def fin_sum (n : Nat) (f : Fin n → Nat) : Nat ≔ match n [
+| zero. ↦ zero.
+| suc. n ↦ nat_add (f none.) (fin_sum n (j ↦ f (some. j)))]
+
+{` Replacing one entry of a vector, and the vector with a single
+non-zero entry. `}
+def update (A : Type) (n : Nat) (i : Fin n) (x : A) (c : Fin n → A)
+  (k : Fin n)
+  : A
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i, k [
+  | none., none. ↦ x
+  | none., some. k ↦ c (some. k)
+  | some. _, none. ↦ c none.
+  | some. i, some. k ↦ update A n i x (j ↦ c (some. j)) k]]
+
+def update_at (A : Type) (n : Nat) (i : Fin n) (x : A) (c : Fin n → A)
+  : Id A (update A n i x c i) x
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [
+  | none. ↦ refl x
+  | some. i ↦ update_at A n i x (j ↦ c (some. j))]]
+
+def update_away (A : Type) (n : Nat) (i k : Fin n) (x : A) (c : Fin n → A)
+  (q : Not (Id (Fin n) i k))
+  : Id A (update A n i x c k) (c k)
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i, k [
+  | none., none. ↦ match q (refl _) [ ]
+  | none., some. k ↦ refl _
+  | some. _, none. ↦ refl _
+  | some. i, some. k ↦
+      update_away A n i k x (j ↦ c (some. j)) (p ↦ q (some. p))]]
+
+def point (n : Nat) (i : Fin n) (x : Nat) (k : Fin n) : Nat
+  ≔ update Nat n i x (_ ↦ zero.) k
+
+{` Pointwise addition of vectors, a commutative monoid. Its laws hold at
+every index, so they hold for vectors by function extensionality. `}
+def vadd (n : Nat) (c d : Fin n → Nat) (k : Fin n) : Nat
+  ≔ nat_add (c k) (d k)
+
+def vzero (n : Nat) (k : Fin n) : Nat ≔ zero.
+
+def vadd_zero_right (n : Nat) (c : Fin n → Nat)
+  : Id (Fin n → Nat) (vadd n c (vzero n)) c
+  ≔ funext (Fin n) Nat (vadd n c (vzero n)) c (k ↦ refl (c k))
+
+def vadd_comm (n : Nat) (c d : Fin n → Nat)
+  : Id (Fin n → Nat) (vadd n c d) (vadd n d c)
+  ≔ funext (Fin n) Nat (vadd n c d) (vadd n d c)
+      (k ↦ nat_add_comm (c k) (d k))
+
+def vadd_assoc (n : Nat) (b c d : Fin n → Nat)
+  : Id (Fin n → Nat) (vadd n (vadd n b c) d) (vadd n b (vadd n c d))
+  ≔ funext (Fin n) Nat (vadd n (vadd n b c) d) (vadd n b (vadd n c d))
+      (k ↦ nat_add_assoc (b k) (c k) (d k))
+
+def vadd_right_comm (n : Nat) (b c d : Fin n → Nat)
+  : Id (Fin n → Nat) (vadd n (vadd n b c) d) (vadd n (vadd n b d) c)
+  ≔ funext (Fin n) Nat (vadd n (vadd n b c) d) (vadd n (vadd n b d) c)
+      (k ↦ nat_add_right_comm (b k) (c k) (d k))
+
+def vadd_interchange (n : Nat) (a b c d : Fin n → Nat)
+  : Id (Fin n → Nat) (vadd n (vadd n a b) (vadd n c d))
+      (vadd n (vadd n a c) (vadd n b d))
+  ≔ funext (Fin n) Nat (vadd n (vadd n a b) (vadd n c d))
+      (vadd n (vadd n a c) (vadd n b d))
+      (k ↦ nat_add_interchange (a k) (b k) (c k) (d k))
+
+def vadd_cancel_right (n : Nat) (b c d : Fin n → Nat)
+  (p : Id (Fin n → Nat) (vadd n b d) (vadd n c d))
+  : Id (Fin n → Nat) b c
+  ≔ funext (Fin n) Nat b c
+      (k ↦
+       nat_add_cancel_right (d k) (b k) (c k)
+         (happly (Fin n) Nat (vadd n b d) (vadd n c d) p k))
+
+def vadd_zero_left (n : Nat) (c : Fin n → Nat)
+  : Id (Fin n → Nat) (vadd n (vzero n) c) c
+  ≔ funext (Fin n) Nat (vadd n (vzero n) c) c (k ↦ nat_add_zero_left (c k))
+
+{` Replacing the entry at i by r and adding x at i gives back c when
+r + x is the old entry. `}
+def update_add_point (n : Nat) (i : Fin n) (r x : Nat) (c : Fin n → Nat)
+  (h : Id Nat (nat_add r x) (c i)) (k : Fin n)
+  : Id Nat (nat_add (update Nat n i r c k) (point n i x k)) (c k)
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i, k [
+  | none., none. ↦ h
+  | none., some. _ ↦ refl _
+  | some. _, none. ↦ refl _
+  | some. i, some. k ↦ update_add_point n i r x (j ↦ c (some. j)) h k]]
+
+{` Sums of vectors. `}
+def fin_sum_ext (n : Nat) (f g : Fin n → Nat)
+  (h : (k : Fin n) → Id Nat (f k) (g k))
+  : Id Nat (fin_sum n f) (fin_sum n g)
+  ≔ ap (fin_sum n) (funext (Fin n) Nat f g h)
+
+def fin_sum_zero (n : Nat) : Id Nat (fin_sum n (vzero n)) zero. ≔ match n [
+| zero. ↦ refl zero.
+| suc. n ↦
+    cat Nat (nat_add zero. (fin_sum n (vzero n))) (nat_add zero. zero.)
+      zero. (ap (nat_add zero.) (fin_sum_zero n)) (refl zero.)]
+
+def fin_sum_point (n : Nat) (i : Fin n) (x : Nat)
+  : Id Nat (fin_sum n (point n i x)) x
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [
+  | none. ↦ ap (nat_add x) (fin_sum_zero n)
+  | some. i ↦
+      cat Nat (nat_add zero. (fin_sum n (point n i x))) (nat_add zero. x) x
+        (ap (nat_add zero.) (fin_sum_point n i x)) (nat_add_zero_left x)]]
+
+def fin_sum_add (n : Nat) (f g : Fin n → Nat)
+  : Id Nat (fin_sum n (vadd n f g)) (nat_add (fin_sum n f) (fin_sum n g))
+  ≔ match n [
+| zero. ↦ refl zero.
+| suc. n ↦ calc
+    nat_add (nat_add (f none.) (g none.))
+      (fin_sum n (vadd n (j ↦ f (some. j)) (j ↦ g (some. j))))
+    = nat_add (nat_add (f none.) (g none.))
+        (nat_add (fin_sum n (j ↦ f (some. j)))
+           (fin_sum n (j ↦ g (some. j))))
+        by ap (nat_add (nat_add (f none.) (g none.)))
+             (fin_sum_add n (j ↦ f (some. j)) (j ↦ g (some. j)))
+    = nat_add (nat_add (f none.) (fin_sum n (j ↦ f (some. j))))
+        (nat_add (g none.) (fin_sum n (j ↦ g (some. j))))
+        by nat_add_interchange (f none.) (g none.)
+             (fin_sum n (j ↦ f (some. j))) (fin_sum n (j ↦ g (some. j))) ∎]
+
+{` Weighting by a vector with a single entry 1 at i picks out the entry at
+i. `}
+def fin_sum_point_mul (n : Nat) (i : Fin n) (f : Fin n → Nat)
+  : Id Nat (fin_sum n (j ↦ nat_mul (point n i 1 j) (f j))) (f i)
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [
+  | none. ↦ calc
+      nat_add (nat_mul 1 (f none.))
+        (fin_sum n (j ↦ nat_mul zero. (f (some. j))))
+      = nat_add (f none.) (fin_sum n (j ↦ nat_mul zero. (f (some. j))))
+          by ap
+               (x ↦ nat_add x (fin_sum n (j ↦ nat_mul zero. (f (some. j)))))
+               (nat_mul_one_left (f none.))
+      = nat_add (f none.) (fin_sum n (vzero n))
+          by ap (nat_add (f none.))
+               (fin_sum_ext n (j ↦ nat_mul zero. (f (some. j))) (vzero n)
+                  (j ↦ nat_mul_zero_left (f (some. j))))
+      = f none.
+          by ap (nat_add (f none.)) (fin_sum_zero n) ∎
+  | some. i ↦ calc
+      nat_add (nat_mul zero. (f none.))
+        (fin_sum n (j ↦ nat_mul (point n i 1 j) (f (some. j))))
+      = nat_add zero.
+          (fin_sum n (j ↦ nat_mul (point n i 1 j) (f (some. j))))
+          by ap
+               (x ↦
+                nat_add x
+                  (fin_sum n (j ↦ nat_mul (point n i 1 j) (f (some. j)))))
+               (nat_mul_zero_left (f none.))
+      = nat_add zero. (f (some. i))
+          by ap (nat_add zero.) (fin_sum_point_mul n i (j ↦ f (some. j)))
+      = f (some. i)
+          by nat_add_zero_left (f (some. i)) ∎]]
+
+def point_mul (n : Nat) (i : Fin n) (f : Fin n → Nat) (k : Fin n)
+  : Id Nat (nat_mul (point n i 1 k) (f k)) (point n i (f i) k)
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i, k [
+  | none., none. ↦ nat_mul_one_left (f none.)
+  | none., some. k ↦ nat_mul_zero_left (f (some. k))
+  | some. _, none. ↦ nat_mul_zero_left (f none.)
+  | some. i, some. k ↦ point_mul n i (j ↦ f (some. j)) k]]
+
+{` The value of an element as a natural number, which is below n, and the
+last element of Fin (suc. m), whose value is m. `}
+def fin_val (n : Nat) (i : Fin n) : Nat ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [ none. ↦ zero. | some. j ↦ suc. (fin_val n j) ]]
+
+def fin_val_le (m : Nat) (j : Fin (suc. m)) : Le (fin_val (suc. m) j) m
+  ≔ match m [
+| zero. ↦ match j [ none. ↦ () | some. e ↦ match e [ ] ]
+| suc. m ↦ match j [ none. ↦ () | some. j ↦ fin_val_le m j ]]
+
+def fin_last (m : Nat) : Fin (suc. m) ≔ match m [
+| zero. ↦ none.
+| suc. m ↦ some. (fin_last m)]
+
+def fin_is_last (m : Nat) (i : Fin (suc. m)) : Bool ≔ match m [
+| zero. ↦ true.
+| suc. m ↦ match i [ none. ↦ false. | some. j ↦ fin_is_last m j ]]
+
+def fin_is_last_last (m : Nat) : Id Bool (fin_is_last m (fin_last m)) true.
+  ≔ match m [ zero. ↦ refl true. | suc. m ↦ fin_is_last_last m ]
+
+def fin_val_last (m : Nat) : Id Nat (fin_val (suc. m) (fin_last m)) m
+  ≔ match m [ zero. ↦ refl zero. | suc. m ↦ suc. (fin_val_last m) ]
+
+{` Fin n is a set, by encode–decode. FinCode n x y is Unit when x and y
+are the same element and Empty otherwise. Decoding after encoding is the
+identity by matching on the identification itself: the cases are the
+constructors none. and some. acting on identifications, so no path
+induction is needed. `}
+def FinCode (n : Nat) (x y : Fin n) : Type ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match x, y [
+  | none., none. ↦ Unit
+  | none., some. _ ↦ Empty
+  | some. _, none. ↦ Empty
+  | some. x, some. y ↦ FinCode n x y]]
+
+def fin_code_prop (n : Nat) (x y : Fin n) : IsProp (FinCode n x y)
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match x, y [
+  | none., none. ↦ c d ↦ refl ()
+  | none., some. _ ↦ c ↦ match c [ ]
+  | some. _, none. ↦ c ↦ match c [ ]
+  | some. x, some. y ↦ fin_code_prop n x y]]
+
+def fin_encode (n : Nat) (x y : Fin n) (p : Id (Fin n) x y) : FinCode n x y
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match p [ none. ⤇ () | some. q ⤇ fin_encode n q.0 q.1 q.2 ]]
+
+def fin_decode (n : Nat) (x y : Fin n) (c : FinCode n x y) : Id (Fin n) x y
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match x, y [
+  | none., none. ↦ refl (none. : Fin (suc. n))
+  | none., some. _ ↦ match c [ ]
+  | some. _, none. ↦ match c [ ]
+  | some. x, some. y ↦ some. (fin_decode n x y c)]]
+
+def fin_decode_encode (n : Nat) (x y : Fin n) (p : Id (Fin n) x y)
+  : Id (Id (Fin n) x y) (fin_decode n x y (fin_encode n x y p)) p
+  ≔ match n [
+| zero. ↦ match x [ ]
+| suc. n ↦ match p [
+  | none. ⤇ refl _
+  | some. q ⤇ some. (fin_decode_encode n q.0 q.1 q.2)]]
+
+def fin_is_set (n : Nat) : IsSet (Fin n)
+  ≔ is_set_from_codes (Fin n) (FinCode n) (fin_code_prop n) (fin_encode n)
+      (fin_decode n) (fin_decode_encode n)
