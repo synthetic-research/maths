@@ -1,12 +1,8 @@
 {` The triangle sandpile: two vertices, each joined to the other and to a sink.
-   One toppling removes two grains locally and transfers one to the other vertex.
-   The sink is implicit; every successful toppling loses one active grain. `}
+One toppling removes two grains locally and transfers one to the other vertex.
+The sink is implicit; every successful toppling loses one active grain. `}
 
-def Nat : Type ≔ data [ zero. | suc. (_ : Nat) ]
-
-def nat_add (a b : Nat) : Nat ≔ match b [
-| zero. ↦ a
-| suc. b ↦ suc. (nat_add a b)]
+import "../../lib/nat"
 
 def Config : Type ≔ data [ pile. (a b : Nat) ]
 
@@ -31,22 +27,19 @@ def after_b (m : Move) : Move ≔ match m [
 | moved. c ↦ fire_b c]
 
 {` Uniform local diamond: both orders are legal whenever both vertices
-   initially have at least two grains. The endpoint is explicit. `}
+initially have at least two grains. The endpoint is explicit. `}
 def ab_endpoint (a b : Nat)
-  : Id Move
-      (after_b (fire_a (pile. (suc. (suc. a)) (suc. (suc. b)))))
+  : Id Move (after_b (fire_a (pile. (suc. (suc. a)) (suc. (suc. b)))))
       (moved. (pile. (suc. a) (suc. b)))
   ≔ refl _
 
 def ba_endpoint (a b : Nat)
-  : Id Move
-      (after_a (fire_b (pile. (suc. (suc. a)) (suc. (suc. b)))))
+  : Id Move (after_a (fire_b (pile. (suc. (suc. a)) (suc. (suc. b)))))
       (moved. (pile. (suc. a) (suc. b)))
   ≔ refl _
 
 def local_diamond (a b : Nat)
-  : Id Move
-      (after_b (fire_a (pile. (suc. (suc. a)) (suc. (suc. b)))))
+  : Id Move (after_b (fire_a (pile. (suc. (suc. a)) (suc. (suc. b)))))
       (after_a (fire_b (pile. (suc. (suc. a)) (suc. (suc. b)))))
   ≔ refl _
 
@@ -68,15 +61,14 @@ def stabilise (fuel : Nat) (c : Config) : Outcome ≔ match fuel [
 def example : Id Outcome (stabilise 2 (pile. 2 2)) (stable. (pile. 1 1))
   ≔ refl _
 
-def insufficient_fuel
-  : Id Outcome (stabilise 1 (pile. 2 2)) exhausted.
+def insufficient_fuel : Id Outcome (stabilise 1 (pile. 2 2)) exhausted.
   ≔ refl _
 
 def pile_add (c d : Config) : Config ≔ match c, d [
 | pile. a b, pile. x y ↦ pile. (nat_add a x) (nat_add b y)]
 
 {` Three recurrent representatives, with the identity at (1,1).
-   Their table is checked against the actual toppling algorithm below. `}
+Their table is checked against the actual toppling algorithm below. `}
 def Recurrent : Type ≔ data [ neutral. | first. | second. ]
 
 def represent (x : Recurrent) : Config ≔ match x [
@@ -101,10 +93,9 @@ def group_inv (x : Recurrent) : Recurrent ≔ match x [
 | second. ↦ first.]
 
 {` Every entry agrees with addition followed by legal topplings;
-   four units of fuel suffice for these nine inputs. `}
+four units of fuel suffice for these nine inputs. `}
 def group_add_realised (x y : Recurrent)
-  : Id Outcome
-      (stabilise 4 (pile_add (represent x) (represent y)))
+  : Id Outcome (stabilise 4 (pile_add (represent x) (represent y)))
       (stable. (represent (group_add x y)))
   ≔ match x, y [
 | neutral., neutral. ↦ refl _
@@ -117,33 +108,19 @@ def group_add_realised (x y : Recurrent)
 | second., first. ↦ refl _
 | second., second. ↦ refl _]
 
-def left_unit (x : Recurrent)
-  : Id Recurrent (group_add neutral. x) x
-  ≔ match x [
-| neutral. ↦ refl _
-| first. ↦ refl _
-| second. ↦ refl _]
+def left_unit (x : Recurrent) : Id Recurrent (group_add neutral. x) x
+  ≔ match x [ neutral. ↦ refl _ | first. ↦ refl _ | second. ↦ refl _ ]
 
-def right_unit (x : Recurrent)
-  : Id Recurrent (group_add x neutral.) x
-  ≔ match x [
-| neutral. ↦ refl _
-| first. ↦ refl _
-| second. ↦ refl _]
+def right_unit (x : Recurrent) : Id Recurrent (group_add x neutral.) x
+  ≔ match x [ neutral. ↦ refl _ | first. ↦ refl _ | second. ↦ refl _ ]
 
 def left_inverse (x : Recurrent)
   : Id Recurrent (group_add (group_inv x) x) neutral.
-  ≔ match x [
-| neutral. ↦ refl _
-| first. ↦ refl _
-| second. ↦ refl _]
+  ≔ match x [ neutral. ↦ refl _ | first. ↦ refl _ | second. ↦ refl _ ]
 
 def right_inverse (x : Recurrent)
   : Id Recurrent (group_add x (group_inv x)) neutral.
-  ≔ match x [
-| neutral. ↦ refl _
-| first. ↦ refl _
-| second. ↦ refl _]
+  ≔ match x [ neutral. ↦ refl _ | first. ↦ refl _ | second. ↦ refl _ ]
 
 def commutative (x y : Recurrent)
   : Id Recurrent (group_add x y) (group_add y x)
@@ -159,7 +136,8 @@ def commutative (x y : Recurrent)
 | second., second. ↦ refl _]
 
 def associative (x y z : Recurrent)
-  : Id Recurrent (group_add (group_add x y) z) (group_add x (group_add y z))
+  : Id Recurrent (group_add (group_add x y) z)
+      (group_add x (group_add y z))
   ≔ match x, y, z [
 | neutral., neutral., neutral. ↦ refl _
 | neutral., neutral., first. ↦ refl _
@@ -190,7 +168,7 @@ def associative (x y z : Recurrent)
 | second., second., second. ↦ refl _]
 
 {` Single-grain additions preserve the recurrent subset. They realise
-   translations by first and second respectively. `}
+translations by first and second respectively. `}
 def add_a_realised (x : Recurrent)
   : Id Outcome (stabilise 4 (pile_add (represent x) (pile. 1 0)))
       (stable. (represent (group_add x first.)))
