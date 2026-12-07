@@ -8,7 +8,9 @@ Narya definitions shared by the topics in this repository. CI checks every file 
 | `id.ny` | transport `tr`, inverse `inv`, composition `cat`, function extensionality `funext` and its converse `happly`, `Contr`, `Fibre` |
 | `nat.ny` | `Nat`, addition and its laws, encode–decode for `Id Nat`, the order `Le`, `length` |
 | `arith.ny` | rearranging sums, truncated subtraction `nat_sub` and its laws under `Le`, multiplication `nat_mul` and distributivity, `le_add_right`, `le_from_id_upper` |
-| `fin.ny` | `Fin n` by recursion on `n`, disjointness and injectivity for `Option`, decidable equality `fin_dec` and `dec_elim`, vectors `Fin n → A` with `update` and `point`, pointwise addition `vadd` and its laws, finite sums `fin_sum` and their laws |
+| `fin.ny` | `Fin n` by recursion on `n`, disjointness and injectivity for `Option` with `option_get`, decidable equality `fin_dec` with `dec_elim`, `bool_case`, vectors `Fin n → A` with `update` and `point`, pointwise addition `vadd` and its laws, finite sums `fin_sum` and their laws, the value `fin_val` of an element and the last element `fin_last` |
+| `group.ny` | the structure `AbelianGroup`, with the laws as fields, so that transport along an identification of types moves a whole group |
+| `zmod.ny` | ℤ/(m + 1) on `Fin (suc. m)`: the successor and its order, reduction `zmod_of_nat`, addition `zmod_add` and negation `zmod_neg`, the abelian group laws for every m by induction, packaged as `zmod_group`, and `zmod_of_nat_add` |
 | `univalence.ny` | one-to-one correspondences `OneToOne`, their lift to identity types `one_to_one_id`, the bisimulation `bisim_from_one_to_one`, and identifications of types `ua_from_one_to_one` and `ua` through the built-in `glue`, along which transport computes |
 
 ## Equality

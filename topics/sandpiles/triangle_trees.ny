@@ -16,6 +16,8 @@ is the matrix-tree theorem for this one graph, not in general. `}
 import "../../lib/prelude"
 import "../../lib/id"
 import "../../lib/nat"
+import "../../lib/fin"
+import "../../lib/group"
 import "../../lib/univalence"
 import "triangle"
 import "triangle_cokernel"
@@ -137,17 +139,13 @@ def at_least (n m : Nat) : Bool ≔ match m, n [
 | suc. _, zero. ↦ false.
 | suc. m, suc. n ↦ at_least n m]
 
-def choose (A : Type) (b : Bool) (x y : A) : A ≔ match b [
-| true. ↦ x
-| false. ↦ y]
-
 def ignite (v : Vertex) (n : Nat) (s : Status (other v)) (via : Parent v)
   (self : Status v)
   : Status v
   ≔ match self [
 | burnt. p ↦ burnt. p
 | unburnt. ↦
-    choose (Status v) (at_least n (unburnt_edges v s)) (burnt. via)
+    bool_case (Status v) (at_least n (unburnt_edges v s)) (burnt. via)
       unburnt.]
 
 def round_one (v : Vertex) (c : Config) : Status v
@@ -183,14 +181,10 @@ def burn (c : Config) : Option Tree
 
 {` The tree that a recurrent representative burns to, read off the burning
 algorithm itself. Burning succeeds on every representative, by
-burn_represent, so the default of value_or is never used. Burning the
+burn_represent, so the default of option_get is never used. Burning the
 empty configuration fails. `}
-def value_or (A : Type) (d : A) (o : Option A) : A ≔ match o [
-| none. ↦ d
-| some. a ↦ a]
-
 def burn_tree (r : Recurrent) : Tree
-  ≔ value_or Tree tree_omit_ab (burn (represent r))
+  ≔ option_get Tree tree_omit_ab (burn (represent r))
 
 def burn_represent (r : Recurrent)
   : Id (Option Tree) (burn (represent r)) (some. (burn_tree r))
@@ -204,14 +198,6 @@ def burn_tree_second : Id Tree (burn_tree second.) tree_omit_a_sink
   ≔ refl _
 
 def burn_empty : Id (Option Tree) (burn (pile. 0 0)) none. ≔ refl _
-
-def NoneCode (A : Type) (o : Option A) : Type ≔ match o [
-| none. ↦ Unit
-| some. _ ↦ Empty]
-
-def no_none_eq_some (A : Type) (a : A) (p : Id (Option A) none. (some. a))
-  : Empty
-  ≔ tr (Option A) (NoneCode A) none. (some. a) p ()
 
 {` The burning test: a stable configuration is recurrent exactly when
 burning it gives a tree. `}
@@ -378,7 +364,7 @@ def tree_eq : Id Type Recurrent Tree
 
 def trr_tree_eq (r : Recurrent)
   : Id Tree (tree_eq .trr r)
-      (value_or Tree tree_omit_ab (burn (represent r)))
+      (option_get Tree tree_omit_ab (burn (represent r)))
   ≔ refl _
 
 def burn_trr_tree_eq (r : Recurrent)
@@ -444,20 +430,11 @@ def tree_add_eq (t u : Tree)
   ≔ refl _
 
 {` The whole group, laws included, moves in one transport, in the family
-of abelian group structures. Its addition is tree_add and its identity
+AbelianGroup of lib/group.ny. Its addition is tree_add and its identity
 is the tree that leaves out A–B, by computation, and its laws hold for
 every tree with no case analysis. Their values on closed trees are not
 computed: they stop at transport in a two-dimensional identity type of
 the datatype Node, which this version of Narya leaves stuck. `}
-def AbelianGroup (X : Type) : Type ≔ sig (
-  add : X → X → X,
-  zero : X,
-  neg : X → X,
-  unit_left : (x : X) → Id X (add zero x) x,
-  inverse_left : (x : X) → Id X (add (neg x) x) zero,
-  assoc : (x y z : X) → Id X (add (add x y) z) (add x (add y z)),
-  comm : (x y : X) → Id X (add x y) (add y x) )
-
 def recurrent_group : AbelianGroup Recurrent ≔ (
   add ≔ group_add,
   zero ≔ neutral.,

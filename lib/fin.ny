@@ -60,6 +60,11 @@ def dec_elim (A B : Type) (d : Dec A) (x y : B) : B ≔ match d [
 | inl. _ ↦ x
 | inr. _ ↦ y]
 
+{` The first value if the boolean is true, the second if it is false. `}
+def bool_case (A : Type) (b : Bool) (t f : A) : A ≔ match b [
+| true. ↦ t
+| false. ↦ f]
+
 {` The sum of the entries of a vector. `}
 def fin_sum (n : Nat) (f : Fin n → Nat) : Nat ≔ match n [
 | zero. ↦ zero.
@@ -242,3 +247,28 @@ def point_mul (n : Nat) (i : Fin n) (f : Fin n → Nat) (k : Fin n)
   | none., some. k ↦ nat_mul_zero_left (f (some. k))
   | some. _, none. ↦ nat_mul_zero_left (f none.)
   | some. i, some. k ↦ point_mul n i (j ↦ f (some. j)) k]]
+
+{` The value of an element as a natural number, which is below n, and the
+last element of Fin (suc. m), whose value is m. `}
+def fin_val (n : Nat) (i : Fin n) : Nat ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [ none. ↦ zero. | some. j ↦ suc. (fin_val n j) ]]
+
+def fin_val_le (m : Nat) (j : Fin (suc. m)) : Le (fin_val (suc. m) j) m
+  ≔ match m [
+| zero. ↦ match j [ none. ↦ () | some. e ↦ match e [ ] ]
+| suc. m ↦ match j [ none. ↦ () | some. j ↦ fin_val_le m j ]]
+
+def fin_last (m : Nat) : Fin (suc. m) ≔ match m [
+| zero. ↦ none.
+| suc. m ↦ some. (fin_last m)]
+
+def fin_is_last (m : Nat) (i : Fin (suc. m)) : Bool ≔ match m [
+| zero. ↦ true.
+| suc. m ↦ match i [ none. ↦ false. | some. j ↦ fin_is_last m j ]]
+
+def fin_is_last_last (m : Nat) : Id Bool (fin_is_last m (fin_last m)) true.
+  ≔ match m [ zero. ↦ refl true. | suc. m ↦ fin_is_last_last m ]
+
+def fin_val_last (m : Nat) : Id Nat (fin_val (suc. m) (fin_last m)) m
+  ≔ match m [ zero. ↦ refl zero. | suc. m ↦ suc. (fin_val_last m) ]

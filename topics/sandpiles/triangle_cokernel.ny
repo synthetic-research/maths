@@ -19,6 +19,8 @@ on a natural number, a word or a configuration. `}
 import "../../lib/prelude"
 import "../../lib/id"
 import "../../lib/nat"
+import "../../lib/fin"
+import "../../lib/zmod"
 import "triangle"
 
 {` ℤ/3 and the residue. `}
@@ -111,6 +113,126 @@ def z3_topple_b (x y : Z3)
 | z2., z0. ↦ refl _
 | z2., z1. ↦ refl _
 | z2., z2. ↦ refl _]
+
+{` Addition in ℤ/3 is commutative, and adding t and then double t
+adds nothing, so addition cancels. `}
+def z3_add_comm (x y : Z3) : Id Z3 (z3_add x y) (z3_add y x) ≔ match x, y [
+| z0., z0. ↦ refl _
+| z0., z1. ↦ refl _
+| z0., z2. ↦ refl _
+| z1., z0. ↦ refl _
+| z1., z1. ↦ refl _
+| z1., z2. ↦ refl _
+| z2., z0. ↦ refl _
+| z2., z1. ↦ refl _
+| z2., z2. ↦ refl _]
+
+def z3_add_double_cancel (x t : Z3)
+  : Id Z3 (z3_add (z3_add x t) (z3_double t)) x
+  ≔ match x, t [
+| z0., z0. ↦ refl _
+| z0., z1. ↦ refl _
+| z0., z2. ↦ refl _
+| z1., z0. ↦ refl _
+| z1., z1. ↦ refl _
+| z1., z2. ↦ refl _
+| z2., z0. ↦ refl _
+| z2., z1. ↦ refl _
+| z2., z2. ↦ refl _]
+
+def z3_cancel_right (x y t : Z3) (p : Id Z3 (z3_add x t) (z3_add y t))
+  : Id Z3 x y
+  ≔ calc
+  x
+  = z3_add (z3_add x t) (z3_double t)
+      by ← z3_add_double_cancel x t
+  = z3_add (z3_add y t) (z3_double t)
+      by ap (z ↦ z3_add z (z3_double t)) p
+  = y
+      by z3_add_double_cancel y t ∎
+
+{` Z3 is the library's ℤ/3, Fin 3 with zmod_add 2 of lib/zmod.ny:
+z3_fin and fin_z3 are mutually inverse, and z3_fin turns z3_add into
+zmod_add 2. Through it, the residue of (a, b) is a + 2b reduced mod 3. `}
+def z3_fin (x : Z3) : Fin 3 ≔ match x [
+| z0. ↦ none.
+| z1. ↦ some. none.
+| z2. ↦ some. (some. none.)]
+
+def fin_z3 (x : Fin 3) : Z3 ≔ match x [
+| none. ↦ z0.
+| some. none. ↦ z1.
+| some. (some. none.) ↦ z2.
+| some. (some. (some. e)) ↦ match e [ ]]
+
+def fin_z3_fin (x : Z3) : Id Z3 (fin_z3 (z3_fin x)) x ≔ match x [
+| z0. ↦ refl _
+| z1. ↦ refl _
+| z2. ↦ refl _]
+
+def z3_fin_z3 (x : Fin 3) : Id (Fin 3) (z3_fin (fin_z3 x)) x ≔ match x [
+| none. ↦ refl _
+| some. none. ↦ refl _
+| some. (some. none.) ↦ refl _
+| some. (some. (some. e)) ↦ match e [ ]]
+
+def z3_fin_succ (x : Z3)
+  : Id (Fin 3) (z3_fin (z3_succ x)) (zmod_succ 2 (z3_fin x))
+  ≔ match x [ z0. ↦ refl _ | z1. ↦ refl _ | z2. ↦ refl _ ]
+
+def z3_fin_add (x y : Z3)
+  : Id (Fin 3) (z3_fin (z3_add x y)) (zmod_add 2 (z3_fin x) (z3_fin y))
+  ≔ match x, y [
+| z0., z0. ↦ refl _
+| z0., z1. ↦ refl _
+| z0., z2. ↦ refl _
+| z1., z0. ↦ refl _
+| z1., z1. ↦ refl _
+| z1., z2. ↦ refl _
+| z2., z0. ↦ refl _
+| z2., z1. ↦ refl _
+| z2., z2. ↦ refl _]
+
+def z3_fin_mod3 (n : Nat) : Id (Fin 3) (z3_fin (mod3 n)) (zmod_of_nat 2 n)
+  ≔ match n [
+| zero. ↦ refl _
+| suc. n ↦
+    cat (Fin 3) (z3_fin (z3_succ (mod3 n))) (zmod_succ 2 (z3_fin (mod3 n)))
+      (zmod_succ 2 (zmod_of_nat 2 n)) (z3_fin_succ (mod3 n))
+      (ap (zmod_succ 2) (z3_fin_mod3 n))]
+
+def z3_double_add (x : Z3) : Id Z3 (z3_double x) (z3_add x x) ≔ match x [
+| z0. ↦ refl _
+| z1. ↦ refl _
+| z2. ↦ refl _]
+
+def residue_fin (a b : Nat)
+  : Id (Fin 3) (z3_fin (residue (pile. a b)))
+      (zmod_of_nat 2 (nat_add a (nat_add b b)))
+  ≔ calc
+  z3_fin (z3_add (mod3 a) (z3_double (mod3 b)))
+  = zmod_add 2 (z3_fin (mod3 a)) (z3_fin (z3_double (mod3 b)))
+      by z3_fin_add (mod3 a) (z3_double (mod3 b))
+  = zmod_add 2 (z3_fin (mod3 a)) (z3_fin (z3_add (mod3 b) (mod3 b)))
+      by ap (t ↦ zmod_add 2 (z3_fin (mod3 a)) (z3_fin t))
+           (z3_double_add (mod3 b))
+  = zmod_add 2 (z3_fin (mod3 a))
+      (zmod_add 2 (z3_fin (mod3 b)) (z3_fin (mod3 b)))
+      by ap (zmod_add 2 (z3_fin (mod3 a))) (z3_fin_add (mod3 b) (mod3 b))
+  = zmod_add 2 (zmod_of_nat 2 a)
+      (zmod_add 2 (z3_fin (mod3 b)) (z3_fin (mod3 b)))
+      by ap
+           (t ↦
+            zmod_add 2 t (zmod_add 2 (z3_fin (mod3 b)) (z3_fin (mod3 b))))
+           (z3_fin_mod3 a)
+  = zmod_add 2 (zmod_of_nat 2 a)
+      (zmod_add 2 (zmod_of_nat 2 b) (zmod_of_nat 2 b))
+      by ap (t ↦ zmod_add 2 (zmod_of_nat 2 a) (zmod_add 2 t t))
+           (z3_fin_mod3 b)
+  = zmod_add 2 (zmod_of_nat 2 a) (zmod_of_nat 2 (nat_add b b))
+      by ← ap (zmod_add 2 (zmod_of_nat 2 a)) (zmod_of_nat_add 2 b b)
+  = zmod_of_nat 2 (nat_add a (nat_add b b))
+      by ← zmod_of_nat_add 2 a (nat_add b b) ∎
 
 {` A grain at A adds one to the residue, and a grain at B adds two. `}
 def residue_grain_a (a b : Nat)

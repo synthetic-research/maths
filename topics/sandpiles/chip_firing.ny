@@ -1061,44 +1061,6 @@ def class_residue_add (x y : Config 2)
       (tri.z3_add (class_residue x) (class_residue y))
   ≔ tri.residue_add (pile_of x) (pile_of y)
 
-def z3_add_comm (x y : tri.Z3)
-  : Id tri.Z3 (tri.z3_add x y) (tri.z3_add y x)
-  ≔ match x, y [
-| z0., z0. ↦ refl _
-| z0., z1. ↦ refl _
-| z0., z2. ↦ refl _
-| z1., z0. ↦ refl _
-| z1., z1. ↦ refl _
-| z1., z2. ↦ refl _
-| z2., z0. ↦ refl _
-| z2., z1. ↦ refl _
-| z2., z2. ↦ refl _]
-
-def z3_add_double_cancel (x t : tri.Z3)
-  : Id tri.Z3 (tri.z3_add (tri.z3_add x t) (tri.z3_double t)) x
-  ≔ match x, t [
-| z0., z0. ↦ refl _
-| z0., z1. ↦ refl _
-| z0., z2. ↦ refl _
-| z1., z0. ↦ refl _
-| z1., z1. ↦ refl _
-| z1., z2. ↦ refl _
-| z2., z0. ↦ refl _
-| z2., z1. ↦ refl _
-| z2., z2. ↦ refl _]
-
-def z3_cancel_right (x y t : tri.Z3)
-  (p : Id tri.Z3 (tri.z3_add x t) (tri.z3_add y t))
-  : Id tri.Z3 x y
-  ≔ calc
-  x
-  = tri.z3_add (tri.z3_add x t) (tri.z3_double t)
-      by ← z3_add_double_cancel x t
-  = tri.z3_add (tri.z3_add y t) (tri.z3_double t)
-      by ap (z ↦ tri.z3_add z (tri.z3_double t)) p
-  = y
-      by z3_add_double_cancel y t ∎
-
 def z3_laplacian (x y : tri.Z3)
   : Id tri.Z3 (tri.z3_add y (tri.z3_double x))
       (tri.z3_add (tri.z3_add x x) (tri.z3_double (tri.z3_add y y)))
@@ -1177,7 +1139,7 @@ def lattice_class_residue (u v : Fin 2 → Nat)
               (class_residue_adj_deg u))
   = tri.z3_add (class_residue (adj_apply 2 triangle_graph u))
       (class_residue (deg_apply 2 triangle_graph v))
-      by z3_add_comm (class_residue (deg_apply 2 triangle_graph v))
+      by tri.z3_add_comm (class_residue (deg_apply 2 triangle_graph v))
            (class_residue (adj_apply 2 triangle_graph u))
   = class_residue (lattice 2 triangle_graph u v)
       by ← class_residue_add (adj_apply 2 triangle_graph u)
@@ -1195,7 +1157,7 @@ def residue_from_same_class (c d : tri.Config)
     = class_residue (chips_of c)
         by ← ap tri.residue (pile_of_chips_of c)
     = class_residue (chips_of d)
-        by z3_cancel_right (class_residue (chips_of c))
+        by tri.z3_cancel_right (class_residue (chips_of c))
              (class_residue (chips_of d)) t
              (calc
                 tri.z3_add (class_residue (chips_of c)) t
