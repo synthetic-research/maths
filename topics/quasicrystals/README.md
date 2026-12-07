@@ -21,4 +21,4 @@ The source uses no axioms or holes, and takes `Nat` and `Bool` from the shared `
 - Michael Baake and Uwe Grimm, *Aperiodic Order, Volume 1: A Mathematical Invitation* (2013), [DOI](https://doi.org/10.1017/CBO9781139025256).
 - Michael Baake, *A Guide to Mathematical Quasicrystals*, [arXiv:math-ph/9901014](https://arxiv.org/abs/math-ph/9901014).
 
-The mathematical exposition and Narya source here are independent of any foundational research programme.
+This exploration is foundational research conducted through concrete mathematics: aperiodic order connects combinatorics on words, symbolic dynamics, number theory and the physics of quasicrystals, and formalising it in Narya tests what homotopy type theory can express. The results so far are structural inductions on words, stated with Narya's identity type.
