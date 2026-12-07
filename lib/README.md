@@ -7,6 +7,8 @@ Narya definitions shared by the topics in this repository. CI checks every file 
 | `prelude.ny` | `Empty`, `Unit`, `Bool`, the dependent pair `Pair`, `Prod`, `Sum`, `Option`, `List` |
 | `id.ny` | transport `tr`, inverse `inv`, composition `cat`, function extensionality `funext` and its converse `happly`, `Contr`, `Fibre` |
 | `nat.ny` | `Nat`, addition and its laws, encode–decode for `Id Nat`, the order `Le`, `length` |
+| `arith.ny` | rearranging sums, truncated subtraction `nat_sub` and its laws under `Le`, multiplication `nat_mul` and distributivity, `le_add_right`, `le_from_id_upper` |
+| `fin.ny` | `Fin n` by recursion on `n`, disjointness and injectivity for `Option`, decidable equality `fin_dec` and `dec_elim`, vectors `Fin n → A` with `update` and `point`, pointwise addition `vadd` and its laws, finite sums `fin_sum` and their laws |
 | `univalence.ny` | one-to-one correspondences `OneToOne`, their lift to identity types `one_to_one_id`, the bisimulation `bisim_from_one_to_one`, and identifications of types `ua_from_one_to_one` and `ua` through the built-in `glue`, along which transport computes |
 
 ## Equality
@@ -26,7 +28,7 @@ Univalence computes too. `univalence.ny` builds `Id Type A B` from a one-to-one 
 
 Narya 900e3a0 checks types and the coverage of every match. It checks neither termination of recursive definitions, nor productivity of corecursive ones, nor strict positivity of datatypes; its documentation says so. Run with the flags that CI uses, it accepts both `def boom : Empty ≔ boom` and a datatype with a negative occurrence that yields an element of `Empty`. A passing check therefore shows that the sources type-check, not that they are proofs, and the remaining conditions are checked by reading:
 
-- every recursive call, here and in the topics, is on a structurally smaller argument: a constructor argument of a natural number, list, word or configuration;
+- every recursive call, here and in the topics, is on a structurally smaller argument: a constructor argument of a natural number, list, word or configuration, also when the call sits inside a function passed as an induction hypothesis to a helper lemma;
 - every datatype is strictly positive;
 - the one corecursive definition, `bisim_from_one_to_one` in `univalence.ny`, into Narya's built-in codatatype `isBisim`, is guarded: its corecursive call is the whole value of the higher field `id`.
 

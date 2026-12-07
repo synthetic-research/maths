@@ -1,0 +1,94 @@
+{` More arithmetic on natural numbers: rearranging sums, truncated
+subtraction, multiplication and further order lemmas. `}
+
+import "prelude"
+import "id"
+import "nat"
+
+{` Rearranging sums. `}
+def nat_add_right_comm (a b c : Nat)
+  : Id Nat (nat_add (nat_add a b) c) (nat_add (nat_add a c) b)
+  ≔ calc
+  nat_add (nat_add a b) c
+  = nat_add a (nat_add b c)
+      by nat_add_assoc a b c
+  = nat_add a (nat_add c b)
+      by ap (nat_add a) (nat_add_comm b c)
+  = nat_add (nat_add a c) b
+      by ← nat_add_assoc a c b ∎
+
+def nat_add_interchange (a b c d : Nat)
+  : Id Nat (nat_add (nat_add a b) (nat_add c d))
+      (nat_add (nat_add a c) (nat_add b d))
+  ≔ calc
+  nat_add (nat_add a b) (nat_add c d)
+  = nat_add (nat_add (nat_add a b) c) d
+      by ← nat_add_assoc (nat_add a b) c d
+  = nat_add (nat_add (nat_add a c) b) d
+      by ap (x ↦ nat_add x d) (nat_add_right_comm a b c)
+  = nat_add (nat_add a c) (nat_add b d)
+      by nat_add_assoc (nat_add a c) b d ∎
+
+{` Truncated subtraction: nat_sub m n is m - n when n is at most m. `}
+def nat_sub (m n : Nat) : Nat ≔ match n [
+| zero. ↦ m
+| suc. n ↦ match m [ zero. ↦ zero. | suc. m ↦ nat_sub m n ]]
+
+def sub_add_from_le (m n : Nat) (h : Le n m)
+  : Id Nat (nat_add (nat_sub m n) n) m
+  ≔ match n [
+| zero. ↦ refl m
+| suc. n ↦ match m [
+  | zero. ↦ match h [ ]
+  | suc. m ↦ suc. (sub_add_from_le m n h)]]
+
+def sub_suc_from_le (m n : Nat) (h : Le n m)
+  : Id Nat (nat_sub (suc. m) n) (suc. (nat_sub m n))
+  ≔ match n [
+| zero. ↦ refl (suc. m)
+| suc. n ↦ match m [ zero. ↦ match h [ ] | suc. m ↦ sub_suc_from_le m n h ]]
+
+def le_add_right (m n e : Nat) (h : Le m n) : Le m (nat_add n e)
+  ≔ match e [
+| zero. ↦ h
+| suc. e ↦
+    le_trans m (nat_add n e) (suc. (nat_add n e)) (le_add_right m n e h)
+      (le_suc (nat_add n e))]
+
+def sub_add_comm_from_le (m n e : Nat) (h : Le n m)
+  : Id Nat (nat_sub (nat_add m e) n) (nat_add (nat_sub m n) e)
+  ≔ match e [
+| zero. ↦ refl (nat_sub m n)
+| suc. e ↦
+    cat Nat (nat_sub (suc. (nat_add m e)) n)
+      (suc. (nat_sub (nat_add m e) n)) (suc. (nat_add (nat_sub m n) e))
+      (sub_suc_from_le (nat_add m e) n (le_add_right n m e h))
+      (suc. (sub_add_comm_from_le m n e h))]
+
+{` Le along an identification of its upper bound. `}
+def le_from_id_upper (m n n' : Nat) (p : Id Nat n n') (h : Le m n)
+  : Le m n'
+  ≔ tr Nat (k ↦ Le m k) n n' p h
+
+{` Multiplication, recursing on its second argument. `}
+def nat_mul (m n : Nat) : Nat ≔ match n [
+| zero. ↦ zero.
+| suc. n ↦ nat_add (nat_mul m n) m]
+
+def nat_mul_zero_left (n : Nat) : Id Nat (nat_mul zero. n) zero.
+  ≔ match n [ zero. ↦ refl zero. | suc. n ↦ nat_mul_zero_left n ]
+
+def nat_mul_one_left (n : Nat) : Id Nat (nat_mul 1 n) n ≔ match n [
+| zero. ↦ refl zero.
+| suc. n ↦ suc. (nat_mul_one_left n)]
+
+def nat_mul_add_right (a b c : Nat)
+  : Id Nat (nat_mul (nat_add a b) c) (nat_add (nat_mul a c) (nat_mul b c))
+  ≔ match c [
+| zero. ↦ refl zero.
+| suc. c ↦ calc
+    nat_add (nat_mul (nat_add a b) c) (nat_add a b)
+    = nat_add (nat_add (nat_mul a c) (nat_mul b c)) (nat_add a b)
+        by ap (x ↦ nat_add x (nat_add a b)) (nat_mul_add_right a b c)
+    = nat_add (nat_add (nat_mul a c) a) (nat_add (nat_mul b c) b)
+        by nat_add_interchange (nat_mul a c) (nat_mul b c) a b ∎]

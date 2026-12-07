@@ -1,6 +1,6 @@
 # Abelian sandpiles
 
-The first mathematical exploration formalised here is chip-firing on a triangle with a sink. The two ordinary vertices have degree two.
+The first mathematical exploration formalised here is chip-firing: in detail on a triangle with a sink, whose two ordinary vertices have degree two, and in general on any finite graph with a sink.
 
 ## Model
 
@@ -59,9 +59,23 @@ The triangle with its sink is the complete graph K₃. A spanning tree is orient
 
 Narya's documentation says that transport is not yet implemented for every type: it computes on functions, records and glue but not on datatypes. Applied to closed trees, the transported laws stop at a transport in a two-dimensional identity type of the datatype of nodes, so they do not reduce to `refl`; the tables are checked through `tree_add`, which does compute. Like the missing higher inductive types, this is a limit of the implementation at this revision.
 
+## Proofs in `chip_firing.ny`
+
+`chip_firing.ny` treats any finite graph with a sink. A graph on the vertices `Fin n` (`Graph n`) records `edge i j`, the number of edges from i to j, and `sink i`, the number of edges from i to the sink; directed graphs, parallel edges and loops are allowed. A configuration is a vector `Fin n → Nat` (`Config n`), so two configurations are identified exactly when they agree at every vertex: `Id` of a function type is pointwise. Toppling (`topple`) is computed with truncated subtraction, so closed instances reduce, and it is legal (`CanTopple`) when the vertex holds at least its degree. Write D for the diagonal matrix of degrees and A for the matrix whose entry in row k and column i is `edge i k`; the reduced Laplacian is Δ = D − A.
+
+- **Determinism** (`Topples`, `topples_from_can_topple`, `id_from_topples`, `topple_from_topples`): toppling i takes b + D eᵢ to b + A eᵢ. This relation is functional, and its instances are exactly the legal topplings computed by `topple`.
+- **Local abelian property** (`can_topple_after`, `legal_pair`, `topple_comm`): if different vertices i and j can both topple, both orders are legal and end at the same configuration.
+- **Conservation law** (`conservation_from_legal`, `laplacian_from_legal`): along a legal sequence from c to d with toppling counts u (`count_vector`), c + A·u = d + D·u, that is c − d = Δu.
+- **Critical group** (`SameClass`, `same_class_refl`, `same_class_sym`, `same_class_trans`, `same_class_add`, `same_class_from_legal`): c and d lie in the same class when c + A·u + D·v = d + A·v + D·u for some u and v, that is c − d ∈ Δℤⁿ. This is an equivalence relation on configurations, respected by addition and by every legal sequence. Narya 900e3a0 has no quotient types, so ℤⁿ/Δℤⁿ itself is not formed: the classes are a setoid.
+- **Strong convergence** (`front_from_can_topple`, `count_le_from_legal_stable`, `length_le_from_legal_stable`, `count_eq_from_legal_stable`, `endpoint_eq_from_legal_stable`), after Björner, Lovász and Shor: if a legal sequence from c ends in a stable configuration, every legal sequence from c topples each vertex at most as often and is at most as long, and any two such sequences have the same toppling counts and the same endpoint.
+- **The triangle as an instance** (`triangle_graph`, `chips_of`, `pile_of`, `fire_agrees`, `legal_from_tri_legal`, `tri_legal_from_legal`, `endpoint_from_tri_legal`, `stable_from_tri_stable`, `tri_stable_from_stable`): the triangle is `complete_graph 2`. Under the mutually inverse maps `chips_of` and `pile_of`, toppling agrees with `fire_a` and `fire_b`, and legality, endpoints and stability agree with `triangle_cokernel.ny`.
+- **Its critical group** (`same_class_from_class_residue`, `class_residue_from_same_class`, `class_residue_rep`): two vectors on the triangle lie in the same class exactly when their residues in ℤ/3 agree, and every element of ℤ/3 is a residue, so as a setoid the critical group of the triangle is ℤ/3.
+
+Every recursion is structural, on a natural number or a list.
+
 ## Scope and verification
 
-This is a bounded formalisation for one graph, not the full sandpile theory. Still outside: arbitrary finite graphs, the least-action principle (that the toppling counts of a legal sequence are the least of all stabilising toppling vectors, legal or not), the burning bijection and the matrix-tree theorem beyond this graph, and graph Riemann–Roch.
+`triangle.ny` and its companions treat one graph in detail; `chip_firing.ny` proves the general results above for every finite graph with a sink. Still outside: termination for general graphs (that a stabilising sequence exists when every vertex has a path to the sink), the least-action principle (that the toppling counts of a stabilising legal sequence are the least of all stabilising toppling vectors, legal or not), recurrent configurations of general graphs, the burning bijection and the matrix-tree theorem beyond the triangle, and graph Riemann–Roch.
 
 None of the files uses axioms or holes. CI checks every source under `lib/` and `topics/` with the pinned Narya 900e3a0 and rejects axiom and hole syntax. To run the same check locally, use `bash scripts/check-narya.sh`; set `NARYA` to reuse a downloaded binary. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; `lib/README.md` lists what was checked by reading instead. Narya's ambient theory is experimental.
 
@@ -70,6 +84,8 @@ None of the files uses axioms or holes. CI checks every source under `lib/` and 
 - Caroline J. Klivans, *The Mathematics of Chip-Firing* (2018), [open book](https://www.dam.brown.edu/people/cklivans/Chip-Firing.pdf).
 - Deepak Dhar, *Self-Organized Critical State of Sandpile Automaton Models*, Physical Review Letters 64 (1990) 1613–1616, [doi:10.1103/PhysRevLett.64.1613](https://doi.org/10.1103/PhysRevLett.64.1613).
 - S. N. Majumdar and Deepak Dhar, *Equivalence between the Abelian Sandpile Model and the q → 0 Limit of the Potts Model*, Physica A 185 (1992) 129–145, [doi:10.1016/0378-4371(92)90447-X](https://doi.org/10.1016/0378-4371%2892%2990447-X).
+- Anders Björner, László Lovász and Peter W. Shor, *Chip-Firing Games on Graphs*, European Journal of Combinatorics 12 (1991) 283–291, [doi:10.1016/S0195-6698(13)80111-4](https://doi.org/10.1016/S0195-6698%2813%2980111-4).
+- N. L. Biggs, *Chip-Firing and the Critical Group of a Graph*, Journal of Algebraic Combinatorics 9 (1999) 25–45, [doi:10.1023/A:1018611014097](https://doi.org/10.1023/A:1018611014097).
 - Bond and Levine, *Abelian Networks I: Foundations and Examples*, [arXiv:1309.3445](https://arxiv.org/abs/1309.3445).
 - Baker and Norine, *Riemann–Roch and Abel–Jacobi Theory on a Finite Graph*, [arXiv:math/0608360](https://arxiv.org/abs/math/0608360).
 - Nicolai Kraus and Jakob von Raumer, *A Rewriting Coherence Theorem with Applications in Homotopy Type Theory*, Mathematical Structures in Computer Science 32 (2022), [arXiv:2107.01594](https://arxiv.org/abs/2107.01594).
