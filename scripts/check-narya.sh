@@ -22,7 +22,7 @@ if [[ ${#sources[@]} -eq 0 ]]; then
 fi
 for source in "${sources[@]}"; do
   echo "Checking $source"
-  if grep -nE '^[[:space:]]*axiom([[:space:]]|$)|[?¿ʔ⁇]' "$source"; then
+  if grep -nE '^[[:space:]]*axiom([[:space:]]|$)|[?]|¿|ʔ|⁇' "$source"; then
     echo "Forbidden axiom or hole syntax in $source" >&2
     exit 1
   fi
