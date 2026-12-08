@@ -1,6 +1,6 @@
 # Quasicrystals and aperiodic order
 
-This exploration studies why crystals cannot have fivefold symmetry, the Fibonacci substitution, the simplest model of the aperiodic order that quasicrystals have instead, and the arithmetic of the Penrose rhombs. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does, in `cut_and_project.ny`, through the comparisons of `lib/golden.ny`.
+This exploration studies why crystals cannot have fivefold symmetry, and the Fibonacci tiling, the simplest model of the aperiodic order that quasicrystals have instead: its substitution, its cut-and-project description from ℤ² and ℤ[φ], its aperiodicity, recurrence and complexity, and its phasons. It ends with the arithmetic of the Penrose rhombs. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does, in `cut_and_project.ny`, through the comparisons of `lib/golden.ny`.
 
 ## Results in `crystallographic.ny`: orders 1, 2, 3, 4 and 6 only
 
@@ -108,7 +108,7 @@ Avoiding SS does not imply aperiodicity: LSLSLS… avoids it too.
 
 ## Verification
 
-The sources use no axioms or holes, and take `Nat`, `Bool`, `List`, `Stream`, the integers, the Fibonacci numbers `fib` and the comparisons with φ from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination, nor productivity, nor strict positivity, so a passing check shows that the sources type-check. Every recursive call here is on a structurally smaller word or number, and every corecursive call in `infinite_word.ny` (in `sigma`, `walk_stream` and `sigma_walk`) is the whole value of a field of a comatch. See `lib/README.md` for details. Narya's ambient theory is experimental.
+The sources use no axioms or holes, and take `Nat`, `Bool`, `List`, `Stream`, the integers, the Fibonacci numbers `fib` and the comparisons with φ from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination, nor productivity, nor strict positivity, so a passing check shows that the sources type-check. Every recursive call here is on a structurally smaller list or number, and every corecursive call in `infinite_word.ny` (in `sigma`, `walk_stream` and `sigma_walk`) is the whole value of a field of a comatch. See `lib/README.md` for details. Narya's ambient theory is experimental.
 
 ## Reading
 
