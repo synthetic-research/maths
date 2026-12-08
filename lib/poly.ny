@@ -10,7 +10,8 @@ normal form has the value of the expression in every environment
 zero coefficients at the end. When Narya evaluates the test to true, the
 two expressions are equal in every environment (poly_eq). This is proof
 by reflection: one soundness proof replaces a chain of rewriting steps
-for each identity. `}
+for each identity. Only soundness is proved: that the test succeeds on
+every identity that holds in every environment is not formalised. `}
 
 import "prelude"
 import "id"
