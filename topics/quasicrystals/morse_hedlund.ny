@@ -1,5 +1,6 @@
-{` The Morse–Hedlund theorem: an infinite word that is not eventually
-periodic has at least n + 1 factors of each length n. With complexity.ny
+{` The Morse–Hedlund theorem: a one-sided infinite word that is not
+eventually periodic, or a two-sided one that is not periodic, has at
+least n + 1 factors of each length n. With complexity.ny
 this shows that the Fibonacci word, which has exactly n + 1, is as simple
 as a word without an eventual period can be.
 
@@ -28,9 +29,27 @@ special factor twice (extend). Starting from the empty word, this
 gives n + 1 distinct factors of length n (distinct_nn), all in L: the
 pigeonhole principle again.
 
-This is the theorem for one-sided words and eventual periods. The
-exploration cites it for two-sided words and periods; that version is
-not formalised. `}
+The exploration cites the theorem for two-sided words, maps from the
+integers, and periods (morse_hedlund_two_sided). The halves of a
+two-sided word without a period may still be eventually periodic, as in
+… a a a b a a a …, so the one-sided theorem does not apply to them, but
+its proof adapts. Read from −K, a two-sided word is a one-sided word, its
+view from −K, whose windows are windows of the two-sided word.
+
+- If no window of length m ≤ n is right special, each view repeats a
+window of length n by position n, found by search rather than under
+double negation (get_rep). So each view is periodic from n on, with a
+period p ≤ n and hence with period n!. Every integer lies n or more to
+the right of some −K, so the two-sided word has period n!
+(det_periodic2).
+- So without a period there is a right special factor of each length
+m < n, each in some view, and moving views to the left puts them all in
+one view (specials_nn). The extension above then gives n + 1 distinct
+factors of length n in that view (distinct_of).
+
+The two-sided Fibonacci word of model_set.ny is not periodic, so it too
+has at least n + 1 factors of each length n (two_sided_fib_bound). That
+it has exactly n + 1, those of the one-sided word, is not formalised. `}
 
 import "../../lib/prelude"
 import "../../lib/id"
@@ -38,11 +57,13 @@ import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/list"
 import "../../lib/golden"
+import "../../lib/int"
 import "fibonacci"
 import "cut_and_project"
 import "complexity"
 import "aperiodicity"
 import "recurrence"
+import "model_set"
 
 def DecEq (A : Type) : Type ≔ (x y : A) → Sum (Id A x y) (Not (Id A x y))
 
@@ -593,3 +614,369 @@ def sturmian (n : Nat)
      (length_map (Entry n) Word (entry_word n) (complexity n .factors))
      (complexity n .count),
    L cover ↦ morse_hedlund Tile tile_dec fib_word fib_aperiodic n L cover))
+
+{` Two-sided words: maps from the integers. A two-sided word is periodic
+when shifting it by some p ≥ 1 changes no letter. Read from position −K
+it becomes a one-sided word, its view from −K, whose windows are windows
+of the two-sided word. `}
+def window2 (A : Type) (w : Int → A) (t : Int) (m : Nat) : List A
+  ≔ match m [
+| zero. ↦ nil.
+| suc. m ↦ cons. (w t) (window2 A w (int_add t (pos. 1)) m)]
+
+def Periodic2 (A : Type) (w : Int → A) (p : Nat) : Type
+  ≔ (t : Int) → Id A (w (int_add t (pos. p))) (w t)
+
+def view (A : Type) (w : Int → A) (K : Nat) : Nat → A ≔ i ↦ w (sub_nat i K)
+
+def window_view (A : Type) (w : Int → A) (K i m : Nat)
+  : Id (List A) (window A (view A w K) i m) (window2 A w (sub_nat i K) m)
+  ≔ match m [
+| zero. ↦ nil.
+| suc. m ↦
+    cons. (refl (w (sub_nat i K)))
+      (cat (List A) (window A (view A w K) (suc. i) m)
+         (window2 A w (sub_nat (suc. i) K) m)
+         (window2 A w (int_add (sub_nat i K) (pos. 1)) m)
+         (window_view A w K (suc. i) m)
+         (ap (t ↦ window2 A w t m)
+            (inv Int (int_add (sub_nat i K) (pos. 1)) (sub_nat (suc. i) K)
+               (add_sub_nat i K 1 zero.))))]
+
+def cover_view (A : Type) (w : Int → A) (n : Nat) (L : List (List A))
+  (cover : (t : Int) → Elem (List A) (window2 A w t n) L) (K i : Nat)
+  : Elem (List A) (window A (view A w K) i n) L
+  ≔ tr (List A) (y ↦ Elem (List A) y L) (window2 A w (sub_nat i K) n)
+      (window A (view A w K) i n)
+      (inv (List A) (window A (view A w K) i n)
+         (window2 A w (sub_nat i K) n) (window_view A w K i n))
+      (cover (sub_nat i K))
+
+{` Moving the view further left. `}
+def view_shift (A : Type) (w : Int → A) (K d i : Nat)
+  : Id A (view A w (nat_add K d) (nat_add i d)) (view A w K i)
+  ≔ ap w (sub_nat_cancel i K d)
+
+def window_shift (A : Type) (w : Int → A) (K d i m : Nat)
+  : Id (List A) (window A (view A w (nat_add K d)) (nat_add i d) m)
+      (window A (view A w K) i m)
+  ≔ match m [
+| zero. ↦ nil.
+| suc. m ↦
+    cons. (view_shift A w K d i)
+      (cat (List A)
+         (window A (view A w (nat_add K d)) (suc. (nat_add i d)) m)
+         (window A (view A w (nat_add K d)) (nat_add (suc. i) d) m)
+         (window A (view A w K) (suc. i) m)
+         (ap (j ↦ window A (view A w (nat_add K d)) j m)
+            (inv Nat (nat_add (suc. i) d) (suc. (nat_add i d))
+               (nat_add_suc_left i d))) (window_shift A w K d (suc. i) m))]
+
+def letter_shift (A : Type) (w : Int → A) (K d i m : Nat)
+  : Id A (view A w (nat_add K d) (nat_add (nat_add i d) m))
+      (view A w K (nat_add i m))
+  ≔ cat A (view A w (nat_add K d) (nat_add (nat_add i d) m))
+      (view A w (nat_add K d) (nat_add (nat_add i m) d))
+      (view A w K (nat_add i m))
+      (ap (view A w (nat_add K d)) (nat_add_right_comm i d m))
+      (view_shift A w K d (nat_add i m))
+
+def special_shift (A : Type) (w : Int → A) (K d m : Nat)
+  (s : Special A (view A w K) m)
+  : Special A (view A w (nat_add K d)) m
+  ≔
+  let u ≔ view A w (nat_add K d) in
+  let v ≔ view A w K in
+  (i ≔ nat_add (s .i) d,
+   j ≔ nat_add (s .j) d,
+   same ≔
+     cat (List A) (window A u (nat_add (s .i) d) m) (window A v (s .i) m)
+       (window A u (nat_add (s .j) d) m) (window_shift A w K d (s .i) m)
+       (cat (List A) (window A v (s .i) m) (window A v (s .j) m)
+          (window A u (nat_add (s .j) d) m) (s .same)
+          (inv (List A) (window A u (nat_add (s .j) d) m)
+             (window A v (s .j) m) (window_shift A w K d (s .j) m))),
+   apart ≔ q ↦
+     s .apart
+       (cat A (v (nat_add (s .i) m)) (u (nat_add (nat_add (s .i) d) m))
+          (v (nat_add (s .j) m))
+          (inv A (u (nat_add (nat_add (s .i) d) m)) (v (nat_add (s .i) m))
+             (letter_shift A w K d (s .i) m))
+          (cat A (u (nat_add (nat_add (s .i) d) m))
+             (u (nat_add (nat_add (s .j) d) m)) (v (nat_add (s .j) m)) q
+             (letter_shift A w K d (s .j) m))))
+
+{` Right special factors of each length below j, all in one view. `}
+def Specials (A : Type) (w : Int → A) (j : Nat) : Type
+  ≔ Pair Nat (K ↦ (m : Nat) → Le (suc. m) j → Special A (view A w K) m)
+
+def specials_add (A : Type) (w : Int → A) (j : Nat) (S : Specials A w j)
+  (K : Nat) (s : Special A (view A w K) j)
+  : Specials A w (suc. j)
+  ≔ (
+  nat_add (S .fst) K,
+  m lt ↦ match le_dec (suc. m) j [
+  | inl. below ↦ special_shift A w (S .fst) K m (S .snd m below)
+  | inr. notbelow ↦
+      tr Nat (x ↦ Special A (view A w (nat_add (S .fst) K)) x) j m
+        (le_antisym j m (lt_from_not_le (suc. m) j notbelow) lt)
+        (tr Nat (k ↦ Special A (view A w k) j) (nat_add K (S .fst))
+           (nat_add (S .fst) K) (nat_add_comm K (S .fst))
+           (special_shift A w K (S .fst) j s))])
+
+{` A repetition found by search rather than under double negation, with
+its positions at most n. `}
+def Rep (A : Type) (u : Nat → A) (n : Nat) : Type ≔ sig (
+  start : Nat,
+  gap : Nat,
+  start_le : Le start n,
+  gap_lt : Le (suc. gap) n,
+  same : Id (List A) (window A u (nat_add (suc. gap) start) n)
+           (window A u start n) )
+
+def rep_of (A : Type) (u : Nat → A) (n a b : Nat) (lt : Le (suc. b) a)
+  (le : Le a n) (e : Id (List A) (window A u a n) (window A u b n))
+  : Rep A u n
+  ≔
+  let d ≔ le_split (suc. b) a lt in
+  let ea : Id Nat (nat_add (suc. (d .fst)) b) a
+    ≔ cat Nat (nat_add (suc. (d .fst)) b) (suc. (nat_add (d .fst) b)) a
+        (nat_add_suc_left (d .fst) b) (d .snd) in
+  (start ≔ b,
+   gap ≔ d .fst,
+   start_le ≔ le_trans b a n (le_trans b (suc. b) a (le_suc b) lt) le,
+   gap_lt ≔
+     le_trans (suc. (d .fst)) a n
+       (le_from_id_upper (suc. (d .fst)) (nat_add (suc. (d .fst)) b) a ea
+          (le_add_right (suc. (d .fst)) (suc. (d .fst)) b
+             (le_refl (suc. (d .fst))))) le,
+   same ≔
+     tr Nat (x ↦ Id (List A) (window A u x n) (window A u b n)) a
+       (nat_add (suc. (d .fst)) b)
+       (inv Nat (nat_add (suc. (d .fst)) b) a ea) e)
+
+def find_in (A : Type) (dec : DecEq A) (u : Nat → A) (n : Nat) (x : List A)
+  (K : Nat)
+  : Sum (Pair Nat (b ↦ Prod (Le b K) (Id (List A) x (window A u b n))))
+      (Not (Elem (List A) x (windows A u n (upto K))))
+  ≔ match K [
+| zero. ↦ match list_dec A dec x (window A u zero. n) [
+  | inl. e ↦ inl. (zero., ((), e))
+  | inr. ne ↦ inr. (el ↦ match el [ inl. e ↦ ne e | inr. el ↦ el ])]
+| suc. K ↦ match list_dec A dec x (window A u (suc. K) n) [
+  | inl. e ↦ inl. (suc. K, (le_refl K, e))
+  | inr. ne ↦ match find_in A dec u n x K [
+    | inl. r ↦
+        inl.
+          (r .fst,
+           (le_trans (r .fst) K (suc. K) (r .snd .fst) (le_suc K),
+            r .snd .snd))
+    | inr. nel ↦ inr. (el ↦ match el [ inl. e ↦ ne e | inr. el ↦ nel el ])]]]
+
+def find_rep (A : Type) (dec : DecEq A) (u : Nat → A) (n K : Nat)
+  (le : Le K n)
+  : Sum (Rep A u n) (NoDup (List A) (windows A u n (upto K)))
+  ≔ match K [
+| zero. ↦ inr. (el ↦ el, ())
+| suc. K ↦
+  match find_rep A dec u n K (le_trans K (suc. K) n (le_suc K) le) [
+  | inl. r ↦ inl. r
+  | inr. nd ↦ match find_in A dec u n (window A u (suc. K) n) K [
+    | inl. r ↦
+        inl.
+          (rep_of A u n (suc. K) (r .fst) (r .snd .fst) le (r .snd .snd))
+    | inr. nel ↦ inr. (nel, nd)]]]
+
+def get_rep (A : Type) (dec : DecEq A) (u : Nat → A) (n : Nat)
+  (L : List (List A))
+  (cover : (i : Nat) → Elem (List A) (window A u i n) L)
+  (short : Le (length (List A) L) n)
+  : Rep A u n
+  ≔ match find_rep A dec u n n (le_refl n) [
+| inl. r ↦ r
+| inr. nd ↦
+    absurd (Rep A u n)
+      (too_many A dec u n L cover short (upto n) (length_upto n) nd)]
+
+{` Every period p ≤ n divides n!. `}
+def fact (n : Nat) : Nat ≔ match n [
+| zero. ↦ 1
+| suc. n ↦ nat_mul (fact n) (suc. n)]
+
+def fact_pos (n : Nat) : Pair Nat (p ↦ Id Nat (fact n) (suc. p))
+  ≔ match n [
+| zero. ↦ (zero., refl (fact zero.))
+| suc. n ↦
+    let r ≔ fact_pos n in
+    (nat_add (nat_mul (suc. (r .fst)) n) (r .fst),
+     ap (x ↦ nat_add (nat_mul x n) x) (r .snd))]
+
+def fact_div (P n : Nat) (one_le : Le 1 P) (le : Le P n)
+  : Pair Nat (c ↦ Id Nat (nat_mul P c) (fact n))
+  ≔ match n [
+| zero. ↦ match P [ zero. ↦ match one_le [ ] | suc. _ ↦ match le [ ] ]
+| suc. n ↦ match le_dec P n [
+  | inl. below ↦
+      let r ≔ fact_div P n one_le below in
+      (nat_mul (r .fst) (suc. n),
+       calc
+         nat_mul P (nat_mul (r .fst) (suc. n))
+         = nat_mul (nat_mul P (r .fst)) (suc. n)
+             by ← nat_mul_assoc P (r .fst) (suc. n)
+         = nat_mul (fact n) (suc. n)
+             by ap (x ↦ nat_mul x (suc. n)) (r .snd) ∎)
+  | inr. notbelow ↦ (
+      fact n,
+      calc
+        nat_mul P (fact n)
+        = nat_mul (suc. n) (fact n)
+            by ap (x ↦ nat_mul x (fact n))
+                 (le_antisym P (suc. n) le (lt_from_not_le P n notbelow))
+        = nat_mul (fact n) (suc. n)
+            by nat_mul_comm (suc. n) (fact n) ∎)]]
+
+def periodic_from (A : Type) (u : Nat → A) (P N N' : Nat)
+  (per : Periodic A u P N) (le : Le N N')
+  : Periodic A u P N'
+  ≔ i h ↦ per i (le_trans N N' i le h)
+
+def periodic_mul (A : Type) (u : Nat → A) (P N : Nat)
+  (per : Periodic A u P N) (c : Nat)
+  : Periodic A u (nat_mul P c) N
+  ≔ match c [
+| zero. ↦ i _ ↦ ap u (nat_add_zero_left i)
+| suc. c ↦ i h ↦ calc
+    u (nat_add (nat_add (nat_mul P c) P) i)
+    = u (nat_add (nat_mul P c) (nat_add P i))
+        by ap u (nat_add_assoc (nat_mul P c) P i)
+    = u (nat_add P i)
+        by periodic_mul A u P N per c (nat_add P i)
+             (le_trans N i (nat_add P i) h (le_add_left P i))
+    = u i
+        by per i h ∎]
+
+{` If no window of length m ≤ n is right special, and a list of at most n
+entries contains every window of length n, then every view repeats a
+window by position n, so it is periodic from n with a period p ≤ n,
+hence with period n!; and then so is the two-sided word. `}
+def views_periodic (A : Type) (dec : DecEq A) (w : Int → A) (n : Nat)
+  (L : List (List A))
+  (cover : (t : Int) → Elem (List A) (window2 A w t n) L)
+  (short : Le (length (List A) L) n) (m : Nat) (h : Le m n)
+  (det : (K : Nat) → Determined A (view A w K) m) (K : Nat)
+  : Periodic A (view A w K) (fact n) n
+  ≔
+  let u ≔ view A w K in
+  let r ≔ get_rep A dec u n L (cover_view A w n L cover K) short in
+  let base : Periodic A u (suc. (r .gap)) (r .start)
+    ≔ det_periodic A u m (det K) (suc. (r .gap)) (r .start)
+        (shorten A u (nat_add (suc. (r .gap)) (r .start)) (r .start) n m h
+           (r .same)) in
+  let c ≔ fact_div (suc. (r .gap)) n () (r .gap_lt) in
+  periodic_from A u (fact n) (r .start) n
+    (tr Nat (x ↦ Periodic A u x (r .start))
+       (nat_mul (suc. (r .gap)) (c .fst)) (fact n) (c .snd)
+       (periodic_mul A u (suc. (r .gap)) (r .start) base (c .fst)))
+    (r .start_le)
+
+def periodic_of_views (A : Type) (w : Int → A) (n P : Nat)
+  (per : (K : Nat) → Periodic A (view A w K) P n)
+  : Periodic2 A w P
+  ≔ t ↦
+  let i ≔ nat_add (plus_part t) n in
+  let K ≔ nat_add (minus_part t) n in
+  let e : Id Int (sub_nat i K) t
+    ≔ cat Int (sub_nat i K) (sub_nat (plus_part t) (minus_part t)) t
+        (sub_nat_cancel (plus_part t) (minus_part t) n) (sub_nat_parts t)
+    in
+  calc
+    w (int_add t (pos. P))
+    = w (int_add (sub_nat i K) (pos. P))
+        by ap (z ↦ w (int_add z (pos. P))) (inv Int (sub_nat i K) t e)
+    = w (sub_nat (nat_add i P) K)
+        by ap w (add_sub_nat i K P zero.)
+    = w (sub_nat (nat_add P i) K)
+        by ap (x ↦ w (sub_nat x K)) (nat_add_comm i P)
+    = w (sub_nat i K)
+        by per K i (le_add_left (plus_part t) n)
+    = w t
+        by ap w e ∎
+
+def det_periodic2 (A : Type) (dec : DecEq A) (w : Int → A) (n : Nat)
+  (L : List (List A))
+  (cover : (t : Int) → Elem (List A) (window2 A w t n) L)
+  (short : Le (length (List A) L) n) (m : Nat) (h : Le m n)
+  (det : (K : Nat) → Determined A (view A w K) m)
+  : Pair Nat (p ↦ Periodic2 A w (suc. p))
+  ≔
+  let fp ≔ fact_pos n in
+  (fp .fst,
+   tr Nat (x ↦ Periodic2 A w x) (fact n) (suc. (fp .fst)) (fp .snd)
+     (periodic_of_views A w n (fact n)
+        (views_periodic A dec w n L cover short m h det)))
+
+{` Without a period, right special factors of each length below n, in a
+common view. `}
+def special2_nn (A : Type) (dec : DecEq A) (w : Int → A)
+  (aper : (p : Nat) → Periodic2 A w (suc. p) → Empty) (n : Nat)
+  (L : List (List A))
+  (cover : (t : Int) → Elem (List A) (window2 A w t n) L)
+  (short : Le (length (List A) L) n) (m : Nat) (h : Le m n)
+  : NN (Pair Nat (K ↦ Special A (view A w K) m))
+  ≔ no ↦
+  let per
+    ≔ det_periodic2 A dec w n L cover short m h
+        (K ↦ det_of_no_special A dec (view A w K) m (s ↦ no (K, s))) in
+  aper (per .fst) (per .snd)
+
+def specials_nn (A : Type) (dec : DecEq A) (w : Int → A)
+  (aper : (p : Nat) → Periodic2 A w (suc. p) → Empty) (n : Nat)
+  (L : List (List A))
+  (cover : (t : Int) → Elem (List A) (window2 A w t n) L)
+  (short : Le (length (List A) L) n) (j : Nat) (h : Le j n)
+  : NN (Specials A w j)
+  ≔ match j [
+| zero. ↦ k ↦ k (zero., (m lt ↦ match lt [ ]))
+| suc. j ↦ k ↦
+    let h1 ≔ le_trans j (suc. j) n (le_suc j) h in
+    specials_nn A dec w aper n L cover short j h1
+      (S ↦
+       special2_nn A dec w aper n L cover short j h1
+         (s ↦ k (specials_add A w j S (s .fst) (s .snd))))]
+
+def distinct_of (A : Type) (dec : DecEq A) (u : Nat → A) (j : Nat)
+  (sp : (m : Nat) → Le (suc. m) j → Special A u m) (m : Nat) (h : Le m j)
+  : Distinct A u m
+  ≔ match m [
+| zero. ↦ distinct_zero A u
+| suc. m ↦
+    extend A dec u m
+      (distinct_of A dec u j sp m (le_trans m (suc. m) j (le_suc m) h))
+      (sp m h)]
+
+{` The theorem for two-sided words. `}
+def morse_hedlund_two_sided (A : Type) (dec : DecEq A) (w : Int → A)
+  (aper : (p : Nat) → Periodic2 A w (suc. p) → Empty) (n : Nat)
+  (L : List (List A))
+  (cover : (t : Int) → Elem (List A) (window2 A w t n) L)
+  : Le (suc. n) (length (List A) L)
+  ≔ match le_dec (suc. n) (length (List A) L) [
+| inl. h ↦ h
+| inr. nh ↦
+    let short : Le (length (List A) L) n
+      ≔ lt_from_not_le (suc. n) (length (List A) L) nh in
+    absurd (Le (suc. n) (length (List A) L))
+      (specials_nn A dec w aper n L cover short n (le_refl n)
+         (S ↦
+          let u ≔ view A w (S .fst) in
+          let D ≔ distinct_of A dec u n (S .snd) n (le_refl n) in
+          too_many A dec u n L (cover_view A w n L cover (S .fst)) short
+            (D .pos) (D .len) (D .nodup)))]
+
+{` The two-sided Fibonacci word of model_set.ny is not periodic, so it
+too has at least n + 1 factors of each length n. `}
+def two_sided_fib_bound (n : Nat) (L : List Word)
+  (cover : (t : Int) → Elem Word (window2 Tile two_sided_word t n) L)
+  : Le (suc. n) (length Word L)
+  ≔ morse_hedlund_two_sided Tile tile_dec two_sided_word
+      two_sided_aperiodic n L cover
