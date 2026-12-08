@@ -50,7 +50,15 @@ inverse to it on both sides has contractible fibres
 (contr_fibre_from_inverse): the fibre over b is centred at g b, an
 element (a, e) of the fibre is identified with it along a = g (f a) = g b,
 and the identification of e with the centre over that identification is
-one in a family of propositions, as B is a set. `}
+one in a family of propositions, as B is a set.
+
+Functions into a set form a set, whatever their domain (fun_is_set). An
+identification of two identifications p and q from f to g is a function
+from squares in the domain to squares in the codomain: a square x goes
+to a square whose sides are ap f and ap g of two sides of x and p and q
+of the other two, and every square in a set fills (is_set_square). The
+HoTT book proves this (Example 3.1.6) with function extensionality,
+which is an axiom there; here it is one use of is_set_square. `}
 
 import "prelude"
 import "id"
@@ -80,6 +88,11 @@ def is_set_square (X : Type) (s : IsSet X) (a0 a1 b0 b1 : X)
   : refl (Id X) a2 b2 u v
   ≔ tr (Id X a1 b1) (w ↦ refl (Id X) a2 b2 u w) (refl (Id X) a2 b2 .trr u)
       v (s a1 b1 (refl (Id X) a2 b2 .trr u) v) (refl (Id X) a2 b2 .liftr u)
+
+def fun_is_set (A B : Type) (s : IsSet B) : IsSet (A → B)
+  ≔ f g p q ↦ x ⤇
+    is_set_square B s (f x.00) (f x.01) (g x.10) (g x.11) (refl f x.02)
+      (refl g x.12) (p x.20) (q x.21)
 
 def is_prop_over (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
   (a0 a1 : A) (a2 : Id A a0 a1) (p0 : P a0) (p1 : P a1)

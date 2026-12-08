@@ -1,8 +1,10 @@
-{` Abelian groups. In homotopy type theory the carrier of a group is a
-set, and the field is_set records that; on a type that is not a set,
-the remaining fields would describe only part of a higher structure.
-Because the laws are fields, transport along an identification of types
-moves a whole group, laws included.
+{` Commutative monoids and abelian groups. In homotopy type theory the
+carrier of a group is a set, and the field is_set records that; on a
+type that is not a set, the remaining fields would describe only part of
+a higher structure. Because the laws are fields, transport along an
+identification of types moves a whole group, laws included. A
+commutative monoid (CommMonoid) has the same fields as an abelian group
+except the negative and its law.
 
 The laws on the other side follow from commutativity (group_unit_right,
 group_inverse_right). A summand can be cancelled
@@ -19,6 +21,34 @@ group_hom_neg). `}
 import "prelude"
 import "id"
 import "hlevel"
+
+def CommMonoid (X : Type) : Type ≔ sig (
+  is_set : IsSet X,
+  add : X → X → X,
+  zero : X,
+  unit_left : (x : X) → Id X (add zero x) x,
+  assoc : (x y z : X) → Id X (add (add x y) z) (add x (add y z)),
+  comm : (x y : X) → Id X (add x y) (add y x) )
+
+{` In a commutative monoid, an idempotent x, with x + x = x, that has a
+negative y, with y + x = 0, is 0: x = (y + x) + x = y + (x + x) =
+y + x = 0. So an idempotent other than 0 has no negative, and a monoid
+with one is not a group. `}
+def comm_monoid_zero_from_idempotent (X : Type) (M : CommMonoid X)
+  (x y : X) (e : Id X (M .add x x) x) (h : Id X (M .add y x) (M .zero))
+  : Id X x (M .zero)
+  ≔ calc
+  x
+  = M .add (M .zero) x
+      by ← M .unit_left x
+  = M .add (M .add y x) x
+      by ← ap (z ↦ M .add z x) h
+  = M .add y (M .add x x)
+      by M .assoc y x x
+  = M .add y x
+      by ap (M .add y) e
+  = M .zero
+      by h ∎
 
 def AbelianGroup (X : Type) : Type ≔ sig (
   is_set : IsSet X,

@@ -20,6 +20,12 @@ toppling the first vertex that can topple, again and again, ends in a
 stable configuration. Every configuration then has a stabilisation, the
 same whichever legal sequence reaches it.
 
+Stabilisation and addition. When the sink is global, stab is constant
+along legal sequences and fixes the stable configurations, and
+stab (stab c + d) = stab (c + d); every vertex has an edge, so the
+configuration with no grains is stable. critical_group.ny uses these to
+make the stable configurations a commutative monoid.
+
 The integer vector c - Δv is not formed: it is the difference
 (c + A·v) - D·v of two configurations. Every recursion is structural, on
 a natural number or a list. `}
@@ -30,6 +36,7 @@ import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/fin"
 import "../../lib/hlevel"
+import "../../lib/list"
 import "chip_firing"
 
 {` A difference p - m of two configurations can topple at k when it holds
@@ -448,6 +455,27 @@ def PathToSink (n : Nat) (G : Graph n) (x : Fin n) (p : List (Fin n))
 def SinkReachable (n : Nat) (G : Graph n) : Type
   ≔ (x : Fin n) → Pair (List (Fin n)) (PathToSink n G x)
 
+{` When the sink is global, every vertex has an edge: the first step of
+its path to the sink. So its degree is positive, a vertex with no grains
+cannot topple, and the configuration with no grains is stable. `}
+def degree_pos_from_path (n : Nat) (G : Graph n) (x : Fin n)
+  (p : List (Fin n)) (h : PathToSink n G x p)
+  : Le 1 (degree n G x)
+  ≔ match p [
+| nil. ↦
+    le_trans 1 (G .sink x) (degree n G x) h
+      (le_add_left (fin_sum n (G .edge x)) (G .sink x))
+| cons. y p ↦
+    le_trans 1 (G .edge x y) (degree n G x) (h .fst)
+      (le_add_right (G .edge x y) (fin_sum n (G .edge x)) (G .sink x)
+         (le_fin_sum n (G .edge x) y))]
+
+def stable_zero (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  : Stable n G (vzero n)
+  ≔ i h ↦
+    le_trans 1 (degree n G i) zero.
+      (degree_pos_from_path n G i (r i .fst) (r i .snd)) h
+
 def path_bound (n : Nat) (G : Graph n) (N : Nat) (p : List (Fin n)) : Nat
   ≔ match p [
 | nil. ↦ N
@@ -640,6 +668,61 @@ def stab_eq_from_reachable (n : Nat) (G : Graph n)
       (stabilisation_from_reachable n G r0 c .fst)
       (stabilisation_from_reachable n G r0 c .snd .fst)
       (stable_stab n G r0 c)
+
+{` Stabilisation and addition. stab is constant along legal sequences:
+a legal sequence from c followed by a stabilising sequence of its
+endpoint is a stabilising sequence of c. So stab fixes the stable
+configurations, and stab (stab c + d) = stab (c + d): the stabilising
+sequence of c stays legal from c + d, and ends at stab c + d. And stab c
+lies in the class of c. `}
+def stab_endpoint (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c : Config n) (w : List (Fin n)) (l : Legal n G c w)
+  : Id (Config n) (stab n G r (endpoint n G c w)) (stab n G r c)
+  ≔
+  let e : Config n ≔ endpoint n G c w in
+  let st : Stabilisation n G e ≔ stabilisation_from_reachable n G r e in
+  let j
+    : Id (Config n) (endpoint n G c (append (Fin n) w (st .fst)))
+        (endpoint n G e (st .fst))
+    ≔ endpoint_append n G c w (st .fst) in
+  calc
+    stab n G r e
+    = endpoint n G c (append (Fin n) w (st .fst))
+        by ← j
+    = stab n G r c
+        by stab_from_legal_stable n G r c (append (Fin n) w (st .fst))
+             (legal_append n G c w (st .fst) l (st .snd .fst))
+             (tr (Config n) (Stable n G) (endpoint n G e (st .fst))
+                (endpoint n G c (append (Fin n) w (st .fst)))
+                (inv (Config n)
+                   (endpoint n G c (append (Fin n) w (st .fst)))
+                   (endpoint n G e (st .fst)) j) (st .snd .snd)) ∎
+
+def stab_from_stable (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c : Config n) (h : Stable n G c)
+  : Id (Config n) (stab n G r c) c
+  ≔ inv (Config n) c (stab n G r c)
+      (stab_from_legal_stable n G r c nil. () h)
+
+def stab_stab_add (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c d : Config n)
+  : Id (Config n) (stab n G r (vadd n (stab n G r c) d))
+      (stab n G r (vadd n c d))
+  ≔
+  let st : Stabilisation n G c ≔ stabilisation_from_reachable n G r c in
+  calc
+    stab n G r (vadd n (stab n G r c) d)
+    = stab n G r (endpoint n G (vadd n c d) (st .fst))
+        by ap (stab n G r) (endpoint_add n G c d (st .fst) (st .snd .fst))
+    = stab n G r (vadd n c d)
+        by stab_endpoint n G r (vadd n c d) (st .fst)
+             (legal_add n G c d (st .fst) (st .snd .fst)) ∎
+
+def same_class_stab (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c : Config n)
+  : SameClass n G c (stab n G r c)
+  ≔ same_class_from_legal n G c (stabilisation_from_reachable n G r c .fst)
+      (stabilisation_from_reachable n G r c .snd .fst)
 
 {` Every vertex of a complete graph has an edge to the sink, so every
 configuration on it has a stabilisation. `}
