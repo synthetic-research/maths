@@ -1,8 +1,8 @@
 {` The Morse–Hedlund theorem: a one-sided infinite word that is not
 eventually periodic, or a two-sided one that is not periodic, has at
-least n + 1 factors of each length n. With complexity.ny
-this shows that the Fibonacci word, which has exactly n + 1, is as simple
-as a word without an eventual period can be.
+least n + 1 factors of each length n. With complexity.ny this shows
+that the Fibonacci word, which has exactly n + 1, is as simple as a word
+without an eventual period can be.
 
 The word is a map w from the natural numbers to an alphabet with
 decidable equality, and its factors of length n are its windows of
@@ -34,7 +34,9 @@ integers, and periods (morse_hedlund_two_sided). The halves of a
 two-sided word without a period may still be eventually periodic, as in
 … a a a b a a a …, so the one-sided theorem does not apply to them, but
 its proof adapts. Read from −K, a two-sided word is a one-sided word, its
-view from −K, whose windows are windows of the two-sided word.
+view from −K, whose windows are windows of the two-sided word. Suppose
+again that a list L with at most n entries contains every window of
+length n.
 
 - If no window of length m ≤ n is right special, each view repeats a
 window of length n by position n, found by search rather than under
