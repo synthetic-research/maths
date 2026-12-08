@@ -530,3 +530,94 @@ def phi_archimedes (x y z : NPhi) (h : PhiLt x y)
          (inv NPhi (np_phi_pow k (np_scale i y))
             (np_scale i (np_phi_pow k y)) (np_phi_pow_scale k i y))
          (archimedes_step (np_phi_pow k x) (np_phi_pow k y) Z (h .snd)))))
+
+{` Scaling by a natural number preserves the order, strictly when the
+factor is positive. `}
+def cle_scale (i : Nat) (x y : NPhi) (h : CLe x y)
+  : CLe (np_scale i x) (np_scale i y)
+  ≔ (
+  mul_le_mul_right (x .fst) (y .fst) i (h .fst),
+  mul_le_mul_right (x .snd) (y .snd) i (h .snd))
+
+def clt_scale (i : Nat) (x y : NPhi) (h : CLt x y)
+  : CLt (np_scale (suc. i) x) (np_scale (suc. i) y)
+  ≔ (
+  mul_le_mul_right (x .fst) (y .fst) (suc. i) (h .fst),
+  add_le_add (nat_mul (x .snd) i) (nat_mul (y .snd) i) (suc. (x .snd))
+    (y .snd) (mul_le_mul_right (x .snd) (y .snd) i (clt_weaken x y h .snd))
+    (h .snd))
+
+def phi_le_scale (i : Nat) (x y : NPhi) (h : PhiLe x y)
+  : PhiLe (np_scale i x) (np_scale i y)
+  ≔
+  let n ≔ h .fst in
+  (n,
+   tr NPhi (u ↦ CLe u (np_phi_pow n (np_scale i y)))
+     (np_scale i (np_phi_pow n x)) (np_phi_pow n (np_scale i x))
+     (inv NPhi (np_phi_pow n (np_scale i x)) (np_scale i (np_phi_pow n x))
+        (np_phi_pow_scale n i x))
+     (tr NPhi (u ↦ CLe (np_scale i (np_phi_pow n x)) u)
+        (np_scale i (np_phi_pow n y)) (np_phi_pow n (np_scale i y))
+        (inv NPhi (np_phi_pow n (np_scale i y))
+           (np_scale i (np_phi_pow n y)) (np_phi_pow_scale n i y))
+        (cle_scale i (np_phi_pow n x) (np_phi_pow n y) (h .snd))))
+
+def phi_lt_scale (i : Nat) (x y : NPhi) (h : PhiLt x y)
+  : PhiLt (np_scale (suc. i) x) (np_scale (suc. i) y)
+  ≔
+  let n ≔ h .fst in
+  (n,
+   tr NPhi (u ↦ CLt u (np_phi_pow n (np_scale (suc. i) y)))
+     (np_scale (suc. i) (np_phi_pow n x))
+     (np_phi_pow n (np_scale (suc. i) x))
+     (inv NPhi (np_phi_pow n (np_scale (suc. i) x))
+        (np_scale (suc. i) (np_phi_pow n x))
+        (np_phi_pow_scale n (suc. i) x))
+     (tr NPhi (u ↦ CLt (np_scale (suc. i) (np_phi_pow n x)) u)
+        (np_scale (suc. i) (np_phi_pow n y))
+        (np_phi_pow n (np_scale (suc. i) y))
+        (inv NPhi (np_phi_pow n (np_scale (suc. i) y))
+           (np_scale (suc. i) (np_phi_pow n y))
+           (np_phi_pow_scale n (suc. i) y))
+        (clt_scale i (np_phi_pow n x) (np_phi_pow n y) (h .snd))))
+
+{` On numbers without φ the order is that of ℕ. `}
+def nat_lt_from_phi_lt (a b : Nat) (h : PhiLt (a, zero.) (b, zero.))
+  : Le (suc. a) b
+  ≔ match le_dec (suc. a) b [
+| inl. ok ↦ ok
+| inr. n ↦
+    absurd (Le (suc. a) b)
+      (phi_lt_le_absurd (a, zero.) (b, zero.) h
+         (phi_le_of_cle (b, zero.) (a, zero.)
+            (lt_from_not_le (suc. a) b n, ())))]
+
+{` l φ ≤ n + 1 is strict, as φ is irrational. `}
+def above_phi_from_le (n l : Nat) (h : PhiLe (zero., l) (suc. n, zero.))
+  : AbovePhi (suc. n) l
+  ≔ match l [
+| zero. ↦ above_phi_zero n
+| suc. l ↦ match phi_compare (suc. n) l [
+  | inl. b ↦
+      absurd (AbovePhi (suc. n) (suc. l))
+        (phi_lt_le_absurd (suc. n, zero.) (zero., suc. l) b h)
+  | inr. a ↦ a]]
+
+{` n φ < 2 n for n ≥ 1. `}
+def phi_mul_lt_double (n : Nat)
+  : AbovePhi (nat_add (suc. n) (suc. n)) (suc. n)
+  ≔ match n [
+| zero. ↦ phi_lt_two
+| suc. n ↦
+    phi_lt_rw (zero., suc. (suc. n)) (zero., suc. (suc. n))
+      (suc. (suc. (suc. (nat_add (suc. n) n))), zero.)
+      (suc. (suc. (nat_add (suc. (suc. n)) n)), zero.)
+      (refl (zero., suc. (suc. n)))
+      (suc.
+         (suc.
+            (inv Nat (nat_add (suc. (suc. n)) n)
+               (suc. (nat_add (suc. n) n)) (nat_add_suc_left (suc. n) n))),
+       refl (zero. : Nat))
+      (phi_lt_add (zero., suc. n) (nat_add (suc. n) (suc. n), zero.)
+         (zero., 1) (2, zero.) (phi_mul_lt_double n)
+         (phi_lt_weaken (zero., 1) (2, zero.) phi_lt_two))]

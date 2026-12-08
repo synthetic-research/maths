@@ -25,6 +25,11 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 - **Uniqueness**: `fib_stream` is the only fixed point of the substitution that begins with a long tile (`fixed_point_unique`), so it is the limit of the generations. Streams with the same finite prefixes are equal (`stream_ext` in `lib/stream.ny`), again by a corecursive bisimulation.
 - **Concrete computations**: the first 21 entries of the stream are generation six, and the substitution fixes the first 55.
 
+## Results in `ratio.ny`: the ratio φ
+
+- **Eigenvector**: with long tiles of length φ and short ones of length 1, substitution multiplies the length of every word by φ (`length_after_inflate`): (φ, 1) is an eigenvector of the substitution matrix, for the eigenvalue φ.
+- **The ratio tends to φ**: a point (l, s) of the strip has l − s φ between −1 and φ, so l / s is within φ / s of φ. For every M ≥ 1, once s ≥ 2 M, M l < s + M s φ and M s φ < M l + s, that is |l / s − φ| < 1 / M (`ratio_close`). This holds for every point of the walk (`walk_ratio`), and for consecutive Fibonacci numbers, the counts of each generation (`fib_strip`, `fib_ratio`).
+
 ## Results in `aperiodicity.ny`: no period
 
 - **Not eventually periodic**: there are no p ≥ 1 and N with w (n + p) = w n for every n ≥ N (`not_eventually_periodic`), and the same holds for the stream (`fib_stream_not_eventually_periodic`).
@@ -37,7 +42,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 | Section | Status |
 | --- | --- |
 | §2 fivefold symmetry ruled out for 2D lattices | not yet |
-| §3 substitution, counts and the matrix | the finite words; the infinite word as the unique fixed point beginning with L; the limiting ratio φ not yet |
+| §3 substitution, counts and the matrix | covered: the finite words, the matrix and its eigenvector (φ, 1), the infinite word as the unique fixed point beginning with L, and the ratio of counts tending to φ with an explicit bound |
 | §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate; the statement is negative, and an explicit position where a given period fails is not yet extracted; frequencies as limits are not formalised |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
 | §6 n + 1 patterns of length n | not yet |
