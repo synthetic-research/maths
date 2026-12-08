@@ -21,15 +21,6 @@ def is_true_prop (b : Bool) : IsProp (IsTrue b) ≔ match b [
 | true. ↦ x y ↦ refl ()
 | false. ↦ x ↦ match x [ ]]
 
-{` Over an identification of booleans, an identification between proofs
-that they are true is unique: matching on the identification of booleans
-leaves an identification in Unit, unique by eta, or an element of
-Empty. `}
-def is_true_over_prop (b0 b1 : Bool) (b2 : Id Bool b0 b1) (u : IsTrue b0)
-  (v : IsTrue b1)
-  : IsProp (refl IsTrue b2 u v)
-  ≔ match b2 [ true. ⤇ t t' ↦ refl t | false. ⤇ match u [ ] ]
-
 def is_true_band (a b : Bool) (h : IsTrue a) (k : IsTrue b)
   : IsTrue (band a b)
   ≔ match a [ true. ↦ k | false. ↦ match h [ ] ]

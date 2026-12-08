@@ -15,12 +15,37 @@ an identification over every identification of its index: transport
 lifts an element of one fibre over it, and in the other fibre, a
 proposition, the end of the lift is identified with any element.
 
-Pairs of elements of two sets form a set (prod_is_set). Pairs (a, r)
-with a in a set A and r in a family Q of propositions form a set too
-(pair_is_set), if moreover the identifications over each identification
-of A in Q are propositions; in homotopy type theory that follows from Q
-being a family of propositions, but here it is a hypothesis, which is
-checked for each Q. A map f : A → B into a set with a map g back that is
+Every proposition is a set (prop_is_set). For identifications p and q
+from x to y in a proposition Q, with h : IsProp Q, the square
+refl (h x) p has sides refl x, p, h x x and h x y; read the other way
+round (sym), it is an identification from refl x to p over h x x and
+h x y. Transporting refl (refl x) along it and along the one for q, in
+the family IdId Q of identifications between identifications,
+identifies p with q. The HoTT book proves this (Lemma 3.3.4) by
+computing with paths: transport in the family y ↦ x = y is
+concatenation, so p is the composite of the inverse of h x x with
+h x y, and so is q. That computation rests on path induction. Here
+refl (h x) p is the square itself, and sym, which transposes squares,
+takes the place of the computation: no identifications are composed or
+inverted.
+
+In a family P of sets the identifications over an identification e
+from u to v are unique (is_set_over): two of them, t and t', make a
+correspondence refl (IdIn A P) e t t' from the loops at u to the loops
+at v. Transporting refl u along it gives a loop at v and a filler; the
+loop is identified with refl v, as the fibre is a set, and the filler,
+read the other way round, identifies t with t'. In the HoTT book an
+identification over e is defined as one in the fibre at the end of e,
+from the transport of u to v, so this is immediate there. In Narya the
+identifications over e are a type of their own, and is_set_over relates
+them to the fibre. Both proofs use only transport and sym, no path
+induction.
+
+Pairs of elements of two sets form a set (prod_is_set), and so do pairs
+(a, r) with a in a set A and r in a family Q of propositions
+(pair_is_set): an identification of such pairs is one of their first
+components, with one over it that is_prop_over provides and is_set_over
+makes unique. A map f : A → B into a set with a map g back that is
 inverse to it on both sides has contractible fibres
 (contr_fibre_from_inverse): the fibre over b is centred at g b, an
 element (a, e) of the fibre is identified with it along a = g (f a) = g b,
@@ -62,6 +87,26 @@ def is_prop_over (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
   ≔ tr (P a1) (y ↦ refl P a2 p0 y) (refl P a2 .trr p0) p1
       (h a1 (refl P a2 .trr p0) p1) (refl P a2 .liftr p0)
 
+def IdId (Q : Type) (a b : Q) (f g : Id Q a b) : Type ≔ Id (Id Q a b) f g
+
+def prop_is_set (Q : Type) (h : IsProp Q) : IsSet Q
+  ≔ x y p q ↦
+    refl (IdId Q) (h x x) (h x y) (sym (refl (h x) p)) (sym (refl (h x) q))
+    .trr (refl (refl x))
+
+def IdIn (A : Type) (P : A → Type) (a : A) (p q : P a) : Type
+  ≔ Id (P a) p q
+
+def is_set_over (A : Type) (P : A → Type) (s : (a : A) → IsSet (P a))
+  (a0 a1 : A) (a2 : Id A a0 a1) (p0 : P a0) (p1 : P a1)
+  : IsProp (refl P a2 p0 p1)
+  ≔ t t' ↦
+  let D ≔ refl (IdIn A P) a2 t t' in
+  let w : D (refl p0) (refl p1)
+    ≔ tr (Id (P a1) p1 p1) (y ↦ D (refl p0) y) (D .trr (refl p0)) (refl p1)
+        (s a1 p1 p1 (D .trr (refl p0)) (refl p1)) (D .liftr (refl p0)) in
+  sym w
+
 def prod_is_set (A B : Type) (sa : IsSet A) (sb : IsSet B)
   : IsSet (Prod A B)
   ≔ is_set_from_codes (Prod A B)
@@ -73,8 +118,6 @@ def prod_is_set (A B : Type) (sa : IsSet A) (sb : IsSet B)
 
 def pair_is_set (A : Type) (s : IsSet A) (Q : A → Type)
   (qp : (a : A) → IsProp (Q a))
-  (qpp : (a0 a1 : A) (e : Id A a0 a1) (r0 : Q a0) (r1 : Q a1)
-         → IsProp (refl Q e r0 r1))
   : IsSet (Pair A Q)
   ≔ is_set_from_codes (Pair A Q) (x y ↦ Id A (x .fst) (y .fst))
       (x y ↦ s (x .fst) (y .fst)) (x y p ↦ p .fst)
@@ -82,7 +125,8 @@ def pair_is_set (A : Type) (s : IsSet A) (Q : A → Type)
        (c, is_prop_over A Q qp (x .fst) (y .fst) c (x .snd) (y .snd)))
       (x y p ↦
        (refl (p .fst),
-        qpp (x .fst) (y .fst) (p .fst) (x .snd) (y .snd)
+        is_set_over A Q (a ↦ prop_is_set (Q a) (qp a)) (x .fst) (y .fst)
+          (p .fst) (x .snd) (y .snd)
           (is_prop_over A Q qp (x .fst) (y .fst) (p .fst) (x .snd) (y .snd))
           (p .snd)))
 

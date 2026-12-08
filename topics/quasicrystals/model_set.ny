@@ -485,11 +485,10 @@ IsTrue b and Id Bool b true. imply each other (is_true_from_id,
 id_from_is_true), and both are propositions (is_true_prop, bool_is_set),
 so the maps between the two types of points are inverse to each other
 (lambda_point_of_to_id, lambda_point_to_of_id). LambdaPoint is a set
-(lambda_point_is_set): pairs of integers form a set, and IsTrue has
-unique identifications over each identification of booleans
-(is_true_over_prop). So the map from LambdaPointId to LambdaPoint has
-contractible fibres (lambda_point_of_id_equiv): the two types of points
-are equivalent. `}
+(lambda_point_is_set), as pairs of integers form a set and IsTrue of a
+boolean is a proposition. So the map from LambdaPointId to LambdaPoint
+has contractible fibres (lambda_point_of_id_equiv): the two types of
+points are equivalent. `}
 def LambdaPointId : Type
   ≔ Pair (Prod Int Int)
       (p ↦ Id Bool (model_set_test (p .fst) (p .snd)) true.)
@@ -520,10 +519,6 @@ def lambda_point_is_set : IsSet LambdaPoint
   ≔ pair_is_set (Prod Int Int) (prod_is_set Int Int int_is_set int_is_set)
       (p ↦ IsTrue (model_set_test (p .fst) (p .snd)))
       (p ↦ is_true_prop (model_set_test (p .fst) (p .snd)))
-      (p0 p1 e ↦
-       is_true_over_prop (model_set_test (p0 .fst) (p0 .snd))
-         (model_set_test (p1 .fst) (p1 .snd))
-         (refl model_set_test (e .fst) (e .snd)))
 
 def lambda_point_of_id_equiv (p : LambdaPoint)
   : Contr (Fibre LambdaPointId LambdaPoint lambda_point_of_id p)
