@@ -156,3 +156,9 @@ def le_is_prop_over (m0 m1 : Nat) (m2 : Id Nat m0 m1) (n0 n1 : Nat)
   : refl Le m2 n2 l0 l1
   ≔ is_prop_over (Prod Nat Nat) (p ↦ Le (p .fst) (p .snd))
       (p ↦ le_is_prop (p .fst) (p .snd)) (m0, n0) (m1, n1) (m2, n2) l0 l1
+
+{` The Fibonacci numbers: fib 0 = 0, fib 1 = 1, and each later one is the
+sum of the two before it. `}
+def fib (n : Nat) : Nat ≔ match n [
+| zero. ↦ zero.
+| suc. m ↦ match m [ zero. ↦ 1 | suc. k ↦ nat_add (fib (suc. k)) (fib k) ]]

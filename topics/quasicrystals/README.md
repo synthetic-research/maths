@@ -1,24 +1,38 @@
 # Quasicrystals and aperiodic order
 
-This first formalisation studies the Fibonacci substitution, a one-dimensional model of aperiodic order. Long and short tiles are represented symbolically by a finite word. Their geometric lengths may be chosen as the golden ratio and 1 respectively, but this source works solely with the combinatorics.
+This exploration studies the Fibonacci substitution, the simplest model of aperiodic order, and the tilings it is compared with. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does.
 
-## Results in `fibonacci.ny`
+## Results in `fibonacci.ny`: finite words
 
-- **Substitution**: the recursive map L → LS, S → L and its iterates from L.
-- **Concatenation law**: substitution preserves concatenation for all finite words, proved by structural induction.
-- **Counting laws**: after substitution there is exactly one L per input tile, and exactly one S per input L. The two identities are proved for arbitrary words and specialised to every generation, not only computed for a finite sample.
-- **Forbidden factor**: the output of substitution never contains SS. The induction establishes a stronger pair of properties, covering both the output and an extra S preceding that output. Consequently every generated word avoids SS.
-- **Concrete computations**: the first generations and the counts (13 L, 8 S) at generation six.
+- **Substitution**: L → LS, S → L is a substitution in the sense of `lib/list.ny`. Words are lists of tiles, so the concatenation law is the general one: substituting into u v gives the substituted u followed by the substituted v.
+- **Counts**: a word has as many tiles as long plus short ones. After substitution there are l + s long tiles and l short ones, which is the substitution matrix with rows (1, 1) and (1, 0). Generation n, the n-th substitute of L, has `fib (n + 1)` long tiles, `fib n` short ones and `fib (n + 2)` tiles in all, for every n.
+- **Recurrence**: W(n + 2) = W(n + 1) W(n) for every n, so each generation is a prefix of the next and they converge to one infinite word.
+- **The LS ↔ SL flip**: W(n) W(n + 1) and W(n + 1) W(n) differ only in their last two letters, which are LS in one and SL in the other.
+- **Forbidden factor**: the output of substitution never contains SS. The induction proves a stronger pair of properties, for the output and for the output preceded by S, so every generation avoids SS.
+- **Concrete computations**: the first generations, and the counts 13, 8 and 21 at generation six.
 
-These are finite combinatorial results. The usual substitution matrix has rows (1,1) and (1,0); deriving the arithmetic identity relating total count to the two letter counts, the irrational limiting ratio, the existence and aperiodicity of a bi-infinite tiling, the cut-and-project construction, Penrose tilings and pure-point diffraction remain outside this PR. Absence of SS by itself does not imply aperiodicity.
+## Coverage of the exploration
+
+| Section | Status |
+| --- | --- |
+| §2 fivefold symmetry ruled out for 2D lattices | not yet |
+| §3 substitution, counts and the matrix | the finite words, as above; the limiting ratio φ not yet |
+| §4 aperiodicity | not yet |
+| §5 projection from ℤ² and ℤ[φ] | not yet |
+| §6 n + 1 patterns of length n | not yet |
+| §7 Penrose tilings | not yet |
+| §8 diffraction | not yet |
+| §9 phasons | the LS ↔ SL flip in word form, above; window shifts not yet |
+
+Avoiding SS does not imply aperiodicity: LSLSLS… avoids it too.
 
 ## Verification
 
-The source uses no axioms or holes, and takes `Nat` and `Bool` from the shared `lib/`. CI checks it, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination nor strict positivity, so a passing check shows that the source type-checks; every recursive call here is on a structurally smaller word or number, and `Word` is strictly positive. See `lib/README.md` for details. Narya's ambient theory is experimental.
+The sources use no axioms or holes, and take `Nat`, `Bool`, `List` and the Fibonacci numbers `fib` from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; every recursive call here is on a structurally smaller word or number. See `lib/README.md` for details. Narya's ambient theory is experimental.
 
 ## Reading
 
 - Michael Baake and Uwe Grimm, *Aperiodic Order, Volume 1: A Mathematical Invitation* (2013), [DOI](https://doi.org/10.1017/CBO9781139025256).
 - Michael Baake, *A Guide to Mathematical Quasicrystals*, [arXiv:math-ph/9901014](https://arxiv.org/abs/math-ph/9901014).
 
-This exploration is foundational research conducted through concrete mathematics: aperiodic order connects combinatorics on words, symbolic dynamics, number theory and the physics of quasicrystals, and formalising it in Narya tests what homotopy type theory can express. The results so far are structural inductions on words, stated with Narya's identity type.
+This exploration is foundational research conducted through concrete mathematics: aperiodic order connects combinatorics on words, symbolic dynamics, number theory and the physics of quasicrystals, and formalising it in Narya tests what homotopy type theory can express.
