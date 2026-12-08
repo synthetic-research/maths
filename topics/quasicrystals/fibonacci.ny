@@ -267,6 +267,112 @@ def near_commute (n : Nat)
            by ← append_assoc Tile v (c .stem)
                   (cons. (c .first) (cons. (c .second) nil.)) ∎)]
 
+{` The stems are palindromes. W (n + 2) = W (n + 1) W n is the stem s n
+of near_commute n followed by two letters (generation_stem). So
+s (n + 2) = W (n + 2) s (n + 1) splits around the two previous stems in
+two ways, s (n + 2) = s (n + 1) x y s n and s (n + 2) = s n y x s (n + 1),
+where x y are the letters after s (n + 1) in W (n + 3) (stem_split_right,
+stem_split_left). Reversing the first, with s n and s (n + 1)
+palindromes, gives the second, so every stem reads the same backwards
+(stem_palindrome): L, LSL, LSLLSL, … These are the central words of the
+theory of Sturmian words. `}
+def generation_stem (n : Nat)
+  : Id Word (generation (suc. (suc. n)))
+      (append Tile (near_commute n .stem)
+         (cons. (near_commute n .second)
+            (cons. (near_commute n .first) nil.)))
+  ≔ cat Word (generation (suc. (suc. n)))
+      (append Tile (generation (suc. n)) (generation n))
+      (append Tile (near_commute n .stem)
+         (cons. (near_commute n .second)
+            (cons. (near_commute n .first) nil.)))
+      (generation_recurrence n) (near_commute n .backward)
+
+def stem_split_right (n : Nat)
+  : Id Word (near_commute (suc. (suc. n)) .stem)
+      (append Tile (near_commute (suc. n) .stem)
+         (cons. (near_commute (suc. n) .second)
+            (cons. (near_commute (suc. n) .first) (near_commute n .stem))))
+  ≔
+  let x ≔ near_commute (suc. n) .second in
+  let y ≔ near_commute (suc. n) .first in
+  calc
+    near_commute (suc. (suc. n)) .stem
+    = append Tile
+        (append Tile (generation (suc. (suc. n))) (generation (suc. n)))
+        (near_commute n .stem)
+        by ← append_assoc Tile (generation (suc. (suc. n)))
+               (generation (suc. n)) (near_commute n .stem)
+    = append Tile
+        (append Tile (near_commute (suc. n) .stem) (cons. x (cons. y nil.)))
+        (near_commute n .stem)
+        by ap (w ↦ append Tile w (near_commute n .stem))
+             (near_commute (suc. n) .backward)
+    = append Tile (near_commute (suc. n) .stem)
+        (cons. x (cons. y (near_commute n .stem)))
+        by append_assoc Tile (near_commute (suc. n) .stem)
+             (cons. x (cons. y nil.)) (near_commute n .stem) ∎
+
+def stem_split_left (n : Nat)
+  : Id Word (near_commute (suc. (suc. n)) .stem)
+      (append Tile (near_commute n .stem)
+         (cons. (near_commute n .second)
+            (cons. (near_commute n .first) (near_commute (suc. n) .stem))))
+  ≔
+  let x ≔ near_commute n .second in
+  let y ≔ near_commute n .first in
+  calc
+    near_commute (suc. (suc. n)) .stem
+    = append Tile
+        (append Tile (near_commute n .stem) (cons. x (cons. y nil.)))
+        (near_commute (suc. n) .stem)
+        by ap (w ↦ append Tile w (near_commute (suc. n) .stem))
+             (generation_stem n)
+    = append Tile (near_commute n .stem)
+        (cons. x (cons. y (near_commute (suc. n) .stem)))
+        by append_assoc Tile (near_commute n .stem)
+             (cons. x (cons. y nil.)) (near_commute (suc. n) .stem) ∎
+
+def stem_palindrome (n : Nat)
+  : Id Word (reverse Tile (near_commute n .stem)) (near_commute n .stem)
+  ≔ match n [
+| zero. ↦ refl _
+| suc. n ↦ match n [
+  | zero. ↦ refl _
+  | suc. n ↦
+      let a ≔ near_commute n .stem in
+      let b ≔ near_commute (suc. n) .stem in
+      let x ≔ near_commute (suc. n) .second in
+      let y ≔ near_commute (suc. n) .first in
+      calc
+        reverse Tile (near_commute (suc. (suc. n)) .stem)
+        = reverse Tile
+            (append Tile b (append Tile (cons. x (cons. y nil.)) a))
+            by ap (reverse Tile) (stem_split_right n)
+        = append Tile
+            (reverse Tile (append Tile (cons. x (cons. y nil.)) a))
+            (reverse Tile b)
+            by reverse_append Tile b
+                 (append Tile (cons. x (cons. y nil.)) a)
+        = append Tile
+            (append Tile (reverse Tile a) (cons. y (cons. x nil.)))
+            (reverse Tile b)
+            by ap (z ↦ append Tile z (reverse Tile b))
+                 (reverse_append Tile (cons. x (cons. y nil.)) a)
+        = append Tile (append Tile a (cons. y (cons. x nil.)))
+            (reverse Tile b)
+            by ap
+                 (z ↦
+                  append Tile (append Tile z (cons. y (cons. x nil.)))
+                    (reverse Tile b)) (stem_palindrome n)
+        = append Tile (append Tile a (cons. y (cons. x nil.))) b
+            by ap (append Tile (append Tile a (cons. y (cons. x nil.))))
+                 (stem_palindrome (suc. n))
+        = append Tile a (cons. y (cons. x b))
+            by append_assoc Tile a (cons. y (cons. x nil.)) b
+        = near_commute (suc. (suc. n)) .stem
+            by ← stem_split_left n ∎]]
+
 {` A direct recogniser for the forbidden factor SS. `}
 def has_ss (w : Word) : Bool ≔ match w [
 | nil. ↦ false.

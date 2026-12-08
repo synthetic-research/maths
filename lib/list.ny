@@ -1,5 +1,5 @@
-{` Lists: concatenation and its laws, heads, tails and prefixes, and
-substitutions. A
+{` Lists: concatenation and its laws, heads, tails and prefixes,
+substitutions, and reversal. A
 substitution sends each letter to a word; extended letter by letter it
 becomes a map of words that preserves concatenation, that is, a
 homomorphism of free monoids. `}
@@ -207,3 +207,42 @@ def nodup_map_reflect (A B C : Type) (f : A → B) (g : A → C)
 | cons. a u ↦ (
     m ↦ h .fst (elem_map_reflect A B C f g inj a u m),
     nodup_map_reflect A B C f g inj u (h .snd))]
+
+{` Reversal. It turns concatenation around, so it reverses the order of
+the two parts and reverses each (reverse_append), and it undoes itself
+(reverse_reverse). `}
+def reverse (A : Type) (u : List A) : List A ≔ match u [
+| nil. ↦ nil.
+| cons. x u ↦ snoc A (reverse A u) x]
+
+def snoc_append (A : Type) (u v : List A) (x : A)
+  : Id (List A) (snoc A (append A u v) x) (append A u (snoc A v x))
+  ≔ append_assoc A u v (cons. x nil.)
+
+def reverse_append (A : Type) (u v : List A)
+  : Id (List A) (reverse A (append A u v))
+      (append A (reverse A v) (reverse A u))
+  ≔ match u [
+| nil. ↦
+    inv (List A) (append A (reverse A v) nil.) (reverse A v)
+      (append_nil_right A (reverse A v))
+| cons. x u ↦
+    cat (List A) (snoc A (reverse A (append A u v)) x)
+      (snoc A (append A (reverse A v) (reverse A u)) x)
+      (append A (reverse A v) (snoc A (reverse A u) x))
+      (ap (y ↦ snoc A y x) (reverse_append A u v))
+      (snoc_append A (reverse A v) (reverse A u) x)]
+
+def reverse_snoc (A : Type) (u : List A) (x : A)
+  : Id (List A) (reverse A (snoc A u x)) (cons. x (reverse A u))
+  ≔ reverse_append A u (cons. x nil.)
+
+def reverse_reverse (A : Type) (u : List A)
+  : Id (List A) (reverse A (reverse A u)) u
+  ≔ match u [
+| nil. ↦ nil.
+| cons. x u ↦
+    cat (List A) (reverse A (snoc A (reverse A u) x))
+      (cons. x (reverse A (reverse A u))) (cons. x u)
+      (reverse_snoc A (reverse A u) x)
+      (cons. (refl x) (reverse_reverse A u))]
