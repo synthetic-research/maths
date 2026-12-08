@@ -16,7 +16,14 @@ the solver of poly.ny decides.
 Parity is a ring homomorphism to the booleans with exclusive or and and
 (ipar_ieval), and the absolute value is multiplicative (abs_mul), so a
 product is zero only if a factor is (int_mul_eq_zero), and 1 is the only
-integer whose fifth power is 1 (fifth_root_one). `}
+integer whose fifth power is 1 (fifth_root_one).
+
+The laws of a commutative ring hold by computation (int_add_comm,
+int_mul_assoc, int_mul_comm, int_mul_add and the units). The order IntLt
+is a proposition (int_lt_prop), irreflexive and transitive, preserved by
+adding an integer, with 0 < 1 and products of positive integers positive
+(int_mul_pos); ring.ny packages these laws as the ordered commutative
+ring of integers. `}
 
 import "prelude"
 import "id"
@@ -537,6 +544,44 @@ def int_add_neg_sub (z w : Int)
   ≔ int_eq 2 (iadd. (ix 1 1) (ineg. (isub. (ix 1 1) (ix 1 0)))) (ix 1 0)
       true. (z, (w, ()))
 
+{` The laws of a commutative ring, by computation. A product of natural
+numbers, as integers, is the integer of their product
+(int_mul_pos_pos). `}
+def int_add_comm (z w : Int) : Id Int (int_add z w) (int_add w z)
+  ≔ int_eq 2 (iadd. (ix 1 0) (ix 1 1)) (iadd. (ix 1 1) (ix 1 0)) true.
+      (z, (w, ()))
+
+def int_add_zero_left (z : Int) : Id Int (int_add (pos. 0) z) z
+  ≔ int_eq 1 (iadd. (ilit. (pos. 0)) (ix 0 0)) (ix 0 0) true. (z, ())
+
+def int_add_neg_left (z : Int) : Id Int (int_add (int_neg z) z) (pos. 0)
+  ≔ int_eq 1 (iadd. (ineg. (ix 0 0)) (ix 0 0)) (ilit. (pos. 0)) true.
+      (z, ())
+
+def int_mul_assoc (x y z : Int)
+  : Id Int (int_mul (int_mul x y) z) (int_mul x (int_mul y z))
+  ≔ int_eq 3 (imul. (imul. (ix 2 0) (ix 2 1)) (ix 2 2))
+      (imul. (ix 2 0) (imul. (ix 2 1) (ix 2 2))) true. (x, (y, (z, ())))
+
+def int_mul_comm (z w : Int) : Id Int (int_mul z w) (int_mul w z)
+  ≔ int_eq 2 (imul. (ix 1 0) (ix 1 1)) (imul. (ix 1 1) (ix 1 0)) true.
+      (z, (w, ()))
+
+def int_mul_one_left (z : Int) : Id Int (int_mul (pos. 1) z) z
+  ≔ int_eq 1 (imul. (ilit. (pos. 1)) (ix 0 0)) (ix 0 0) true. (z, ())
+
+def int_mul_add (x y z : Int)
+  : Id Int (int_mul x (int_add y z)) (int_add (int_mul x y) (int_mul x z))
+  ≔ int_eq 3 (imul. (ix 2 0) (iadd. (ix 2 1) (ix 2 2)))
+      (iadd. (imul. (ix 2 0) (ix 2 1)) (imul. (ix 2 0) (ix 2 2))) true.
+      (x, (y, (z, ())))
+
+def int_mul_pos_pos (m n : Nat)
+  : Id Int (int_mul (pos. m) (pos. n)) (pos. (nat_mul m n))
+  ≔ ap (sub_nat (nat_mul m n))
+      (cat Nat (nat_add zero. (nat_mul zero. n)) (nat_mul zero. n) zero.
+         (nat_add_zero_left (nat_mul zero. n)) (nat_mul_zero_left n))
+
 {` Integers whose parts cross-add to the same number are equal. `}
 def int_id_from_parts (z w : Int)
   (e : Id Nat (nat_add (plus_part z) (minus_part w))
@@ -616,6 +661,75 @@ def no_int_between (z y : Int) (h : IntLt z y)
           (ap plus_part
              (int_add_cancel_left z
                 (int_add (pos. (suc. i)) (pos. (suc. j))) (pos. 1) e))))
+
+{` The order is a proposition: k is determined by z and w, and Int is a
+set. It is irreflexive and transitive, adding an integer preserves it,
+0 < 1, and a product of positive integers is positive. `}
+def int_lt_prop (z w : Int) : IsProp (IntLt z w) ≔ h h' ↦
+  let e : Id Nat (h .fst) (h' .fst)
+    ≔ suc_injective (h .fst) (h' .fst)
+        (ap plus_part
+           (int_add_cancel_left z (pos. (suc. (h .fst)))
+              (pos. (suc. (h' .fst)))
+              (cat Int (int_add z (pos. (suc. (h .fst)))) w
+                 (int_add z (pos. (suc. (h' .fst)))) (h .snd)
+                 (inv Int (int_add z (pos. (suc. (h' .fst)))) w (h' .snd)))))
+    in
+  (e,
+   is_prop_over Nat (k ↦ Id Int (int_add z (pos. (suc. k))) w)
+     (k ↦ int_is_set (int_add z (pos. (suc. k))) w) (h .fst) (h' .fst) e
+     (h .snd) (h' .snd))
+
+def int_lt_irrefl (z : Int) (h : IntLt z z) : Empty
+  ≔ no_suc_eq_zero (h .fst)
+      (ap plus_part
+         (int_add_cancel_left z (pos. (suc. (h .fst))) (pos. 0)
+            (cat Int (int_add z (pos. (suc. (h .fst)))) z
+               (int_add z (pos. 0)) (h .snd)
+               (inv Int (int_add z (pos. 0)) z (int_add_zero z)))))
+
+def int_lt_trans (x y z : Int) (h : IntLt x y) (k : IntLt y z) : IntLt x z
+  ≔ (
+  nat_add (suc. (h .fst)) (k .fst),
+  calc
+    int_add x (int_add (pos. (suc. (h .fst))) (pos. (suc. (k .fst))))
+    = int_add (int_add x (pos. (suc. (h .fst)))) (pos. (suc. (k .fst)))
+        by ← int_add_assoc x (pos. (suc. (h .fst))) (pos. (suc. (k .fst)))
+    = int_add y (pos. (suc. (k .fst)))
+        by ap (u ↦ int_add u (pos. (suc. (k .fst)))) (h .snd)
+    = z
+        by k .snd ∎)
+
+def int_lt_add (x y z : Int) (h : IntLt x y)
+  : IntLt (int_add x z) (int_add y z)
+  ≔ (
+  h .fst,
+  calc
+    int_add (int_add x z) (pos. (suc. (h .fst)))
+    = int_add (int_add x (pos. (suc. (h .fst)))) z
+        by int_eq 3 (iadd. (iadd. (ix 2 0) (ix 2 1)) (ix 2 2))
+             (iadd. (iadd. (ix 2 0) (ix 2 2)) (ix 2 1)) true.
+             (x, (z, (pos. (suc. (h .fst)), ())))
+    = int_add y z
+        by ap (u ↦ int_add u z) (h .snd) ∎)
+
+def int_zero_lt_one : IntLt (pos. 0) (pos. 1) ≔ (0, refl (pos. 1))
+
+def int_mul_pos (x y : Int) (hx : IntLt (pos. 0) x) (hy : IntLt (pos. 0) y)
+  : IntLt (pos. 0) (int_mul x y)
+  ≔
+  let a ≔ nat_add zero. (hx .fst) in
+  let b ≔ nat_add zero. (hy .fst) in
+  let c ≔ nat_add (nat_mul (suc. a) b) a in
+  (c,
+   calc
+     int_add (pos. 0) (pos. (suc. c))
+     = pos. (suc. c)
+         by pos. (suc. (nat_add_zero_left c))
+     = int_mul (pos. (suc. a)) (pos. (suc. b))
+         by ← int_mul_pos_pos (suc. a) (suc. b)
+     = int_mul x y
+         by refl int_mul (hx .snd) (hy .snd) ∎)
 
 {` Parity: npar n is true when n is odd. The parity of an integer is
 the parity of either of its parts' sum, and it turns sums into exclusive

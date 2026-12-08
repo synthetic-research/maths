@@ -19,8 +19,9 @@ decided by Euclid's algorithm (zphi_le_dec), and antisymmetric
 (zphi_le_antisym), so any two elements compare in exactly one of three
 ways (zphi_trichotomy). 1 and φ are positive, and products of positive
 numbers are positive (zphi_mul_pos). With the ring laws, these are the
-laws of an ordered ring, each proved as a separate theorem: no structure
-packages them. zphi_mul_pos rests on a comparison in golden.ny's terms:
+laws of an ordered commutative ring, and zphi_ring.ny packages them as
+one, with an order that is a proposition: that the decision of x < y is
+true. zphi_mul_pos rests on a comparison in golden.ny's terms:
 if u < v and w < t then u t + v w < v t + u w (phi_lt_mul), since at the
 sum of the exponents of the two certificates the two sides differ by a
 product with positive second coordinate.
