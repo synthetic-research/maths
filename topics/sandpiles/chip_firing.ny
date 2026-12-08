@@ -482,7 +482,7 @@ image Δℤⁿ. Narya 900e3a0 has no quotient types or higher inductive types,
 so the critical group ℤⁿ/Δℤⁿ is not formed as a type: what is formed is
 this equivalence relation on configurations. It is proof-relevant: a
 witness is a pair (u, v), and (u + w, v + w) witnesses the same pair of
-configurations, so SameClass c d is not a proposition. With the
+configurations, so SameClass c d need not be a proposition. With the
 configurations it is a setoid, a presentation of the quotient rather
 than the quotient itself. `}
 def lattice (n : Nat) (G : Graph n) (u v : Fin n → Nat) : Config n

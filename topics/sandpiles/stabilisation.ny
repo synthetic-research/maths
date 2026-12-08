@@ -573,10 +573,11 @@ def odometer_le_from_stabilising (n : Nat) (G : Graph n)
         (stabilisation_from_reachable n G r c)
       .snd v s
 
-{` Uniqueness. The legal sequences that stabilise c do not form a
-proposition: different orders of toppling give different sequences, as
-no_stabilisation_is_prop in triangle_graph.ny shows. Their toppling
-counts do, once they are characterised as the least stabilising vector.
+{` Uniqueness. The legal sequences that stabilise c need not form a
+proposition: different orders of toppling can give different sequences,
+as no_stabilisation_is_prop in triangle_graph.ny shows for two grains at
+each vertex of the triangle. Their toppling counts do, once they are
+characterised as the least stabilising vector.
 A vector that stabilises c and is at most every vector that does is
 unique: two such vectors are each at most the other, and the proofs that
 a vector stabilises and is least carry no information. So the type

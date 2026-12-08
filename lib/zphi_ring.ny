@@ -18,6 +18,15 @@ zphi_eval_one, zphi_eval_phi, zphi_eval_mul). It is the only map with
 these properties (zphi_eval_unique): such a map g sends a + b φ to
 g a + g b · r, and g restricted to ℤ is int_cast.
 
+So when r² = r + 1, ℤ[φ] is the commutative ring generated freely by a
+root of x² = x + 1: the ring homomorphisms from ℤ[φ] to R paired with
+an identification of their value at φ with r form a contractible type,
+centred at zphi_eval (zphi_ring_hom_contr). The condition on φ cannot
+be dropped: conjugation is a ring homomorphism from ℤ[φ] to itself
+besides the identity (zphi_star_ring_hom), so the ring homomorphisms
+from ℤ[φ] to itself alone do not form a contractible type
+(no_zphi_ring_hom_contr).
+
 If moreover R is ordered and 1 < r, the map preserves and reflects the
 order (zphi_eval_lt, zphi_lt_from_eval_lt) and is injective
 (zphi_id_from_eval_id). Neither completeness nor the Archimedean
@@ -313,6 +322,61 @@ def zphi_eval_unique (X : Type) (R : CommRing X) (r : X) (g : ZPhi → X)
         by ap (A .add (h (x .fst))) (g_mul b zphi_phi)
     = A .add (int_cast X R (x .fst)) (R .mul (int_cast X R (x .snd)) r)
         by refl (A .add) (hc (x .fst)) (refl (R .mul) (hc (x .snd)) g_phi) ∎
+
+{` When r² = r + 1, ℤ[φ] is the commutative ring generated freely by a
+root of x² = x + 1: the ring homomorphisms from ℤ[φ] to R paired with an
+identification of their value at φ with r form a contractible type,
+centred at zphi_eval. Any other has the same map, by zphi_eval_unique
+and function extensionality, and the identification at φ is a square in
+R, which fills. `}
+def zphi_ring_hom (Y : Type) (S : CommRing Y) (r : Y)
+  (r2 : Id Y (S .mul r r) (S .additive .add r (S .one)))
+  : RingHom ZPhi zphi_comm_ring Y S
+  ≔ (
+  map ≔ zphi_eval Y S r,
+  map_add ≔ zphi_eval_add Y S r,
+  map_mul ≔ zphi_eval_mul Y S r r2,
+  map_one ≔ zphi_eval_one Y S r)
+
+def zphi_ring_hom_contr (Y : Type) (S : CommRing Y) (r : Y)
+  (r2 : Id Y (S .mul r r) (S .additive .add r (S .one)))
+  : Contr
+      (Pair (RingHom ZPhi zphi_comm_ring Y S)
+         (f ↦ Id Y (f .map zphi_phi) r))
+  ≔ (
+  centre ≔ (zphi_ring_hom Y S r r2, zphi_eval_phi Y S r),
+  contract ≔ v ↦
+    let e : Id (ZPhi → Y) (v .fst .map) (zphi_eval Y S r)
+      ≔ funext ZPhi Y (v .fst .map) (zphi_eval Y S r)
+          (zphi_eval_unique Y S r (v .fst .map) (v .fst .map_add)
+             (v .fst .map_mul) (v .fst .map_one) (v .snd)) in
+    (ring_hom_id_from_map ZPhi zphi_comm_ring Y S (v .fst)
+       (zphi_ring_hom Y S r r2) e,
+     is_set_square Y (S .additive .is_set) (v .fst .map zphi_phi)
+       (zphi_eval Y S r zphi_phi) r r (e (refl zphi_phi)) (refl r) (v .snd)
+       (zphi_eval_phi Y S r)))
+
+{` The condition on φ cannot be dropped. Conjugation is a ring
+homomorphism from ℤ[φ] to itself besides the identity, so the ring
+homomorphisms from ℤ[φ] to itself do not form a contractible type:
+contracting both onto the centre would identify φ with φ* = 1 − φ. `}
+def zphi_star_ring_hom : RingHom ZPhi zphi_comm_ring ZPhi zphi_comm_ring
+  ≔ (
+  map ≔ zphi_star,
+  map_add ≔ zphi_star_add,
+  map_mul ≔ zphi_star_mul,
+  map_one ≔ refl zphi_one)
+
+def no_zphi_ring_hom_contr
+  : Not (Contr (RingHom ZPhi zphi_comm_ring ZPhi zphi_comm_ring))
+  ≔ c ↦
+  let H ≔ RingHom ZPhi zphi_comm_ring ZPhi zphi_comm_ring in
+  let i ≔ ring_hom_identity ZPhi zphi_comm_ring in
+  let e : Id H i zphi_star_ring_hom
+    ≔ cat H i (c .centre) zphi_star_ring_hom (c .contract i)
+        (inv H zphi_star_ring_hom (c .centre)
+           (c .contract zphi_star_ring_hom)) in
+  no_pos_eq_negsuc 1 0 (e .map (refl zphi_phi) .snd)
 
 {` Under evaluation the conjugate goes to a + b (1 − r). `}
 def zphi_eval_star (X : Type) (R : CommRing X) (r : X) (x : ZPhi)
