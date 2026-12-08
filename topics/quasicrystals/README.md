@@ -35,6 +35,14 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 - **Not eventually periodic**: there are no p ≥ 1 and N with w (n + p) = w n for every n ≥ N (`not_eventually_periodic`), and the same holds for the stream (`fib_stream_not_eventually_periodic`).
 - **The argument**: with such a period the walk would move by the same vector (a, b) in every period, so the points P_N + i (a, b) would all lie in the strip. Along (a, b) the internal coordinate l − s φ moves by a − b φ, which is not 0 because φ is irrational, while the strip is bounded; the Archimedean property of the order (`phi_archimedes` in `lib/golden.ny`) gives an i for which the point has left the strip. This is the exploration's frequency argument in projected form: a period would make the frequency of long tiles rational.
 
+## Results in `complexity.ny`: n + 1 factors of length n
+
+- **Factors**: a factor is a word that the walk reads from a point of the strip (`IsFactor`). These are exactly the words that occur in the infinite word (`factor_position`, `position_factor`).
+- **Balance**: two factors of the same length differ by at most one in their numbers of long tiles (`factor_balance`). The walk reads a factor with a long and b short tiles between two points of the strip, so a − b φ lies strictly between −1 − φ and 1 + φ, and a difference of two in the long tiles would force a difference of at least 2 + 2 φ. In particular SS is not a factor of the infinite word, since LL is (`no_ss`).
+- **One right special factor of each length**: u is right special when uL and uS are both factors. Two right special factors of the same length are equal, by balance (`rs_unique`). There is one of every length (`right_special`): W(n) W(n + 1) and W(n + 1) W(n) are factors that differ only in their last two letters, so their common stem is right special, and so are its suffixes.
+- **p(n) = n + 1**: for every n there is a list of n + 1 factors of length n, without repetition, that contains every factor of length n (`complexity`). The list for n + 1 comes from the list for n: each factor of length n other than the right special one has exactly one extension, and the right special one has two. For n = 2 the list is LL, LS, SL (`factors_two`), and for n = 4 it is LSLL, SLLS, LLSL, LSLS, SLSL (`factors_four`).
+- **Not formalised**: the Morse–Hedlund theorem, that a word that is not eventually periodic has at least n + 1 factors of each length n, is cited by the exploration but not proved here. Without it, the statement that the Fibonacci word is as simple as an aperiodic word can be rests on the literature.
+
 `lib/golden.ny` compares numbers a + b φ with a and b natural numbers without real numbers: x ≤ y when φᵏ x ≤ φᵏ y coordinatewise for some k. Comparing n with m φ is Euclid's algorithm on n and m, and it never finds equality, which is the irrationality of φ.
 
 ## Coverage of the exploration
@@ -45,7 +53,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 | §3 substitution, counts and the matrix | covered: the finite words, the matrix and its eigenvector (φ, 1), the infinite word as the unique fixed point beginning with L, and the ratio of counts tending to φ with an explicit bound |
 | §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate; the statement is negative, and an explicit position where a given period fails is not yet extracted; frequencies as limits are not formalised |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
-| §6 n + 1 patterns of length n | not yet |
+| §6 n + 1 patterns of length n | p(n) = n + 1 for the infinite word, as an explicit list without repetition that contains every factor; SS is not a factor; balance; one right special factor of each length. The Morse–Hedlund lower bound for aperiodic words in general is not formalised |
 | §7 Penrose tilings | not yet |
 | §8 diffraction | not yet |
 | §9 phasons | the LS ↔ SL flip in word form, above; window shifts not yet |

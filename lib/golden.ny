@@ -621,3 +621,13 @@ def phi_mul_lt_double (n : Nat)
       (phi_lt_add (zero., suc. n) (nat_add (suc. n) (suc. n), zero.)
          (zero., 1) (2, zero.) (phi_mul_lt_double n)
          (phi_lt_weaken (zero., 1) (2, zero.) phi_lt_two))]
+
+{` Addition is commutative, so a sum can also be cancelled on the left. `}
+def np_add_comm (x y : NPhi) : Id NPhi (np_add x y) (np_add y x)
+  ≔ (nat_add_comm (x .fst) (y .fst), nat_add_comm (x .snd) (y .snd))
+
+def phi_lt_cancel_left (x y z : NPhi) (h : PhiLt (np_add z x) (np_add z y))
+  : PhiLt x y
+  ≔ phi_lt_cancel x y z
+      (phi_lt_rw (np_add z x) (np_add x z) (np_add z y) (np_add y z)
+         (np_add_comm z x) (np_add_comm z y) h)

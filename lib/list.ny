@@ -89,3 +89,121 @@ def substitute_append (A B : Type) (s : A → List B) (u v : List A)
         by ap (append B (s x)) (substitute_append A B s u v)
     = append B (append B (s x) (substitute A B s u)) (substitute A B s v)
         by ← append_assoc B (s x) (substitute A B s u) (substitute A B s v) ∎]
+
+{` Appending one entry at the end. A list that ends in an entry is not
+empty, and two such lists are equal exactly when their fronts and their
+last entries are. Every non-empty list ends in an entry. `}
+def snoc (A : Type) (u : List A) (x : A) : List A
+  ≔ append A u (cons. x nil.)
+
+def length_snoc (A : Type) (u : List A) (x : A)
+  : Id Nat (length A (snoc A u x)) (suc. (length A u))
+  ≔ match u [ nil. ↦ suc. zero. | cons. _ u ↦ suc. (length_snoc A u x) ]
+
+def IsNil (A : Type) (u : List A) : Type ≔ match u [
+| nil. ↦ Unit
+| cons. _ _ ↦ Empty]
+
+def no_nil_eq_cons (A : Type) (x : A) (u : List A)
+  (p : Id (List A) nil. (cons. x u))
+  : Empty
+  ≔ tr (List A) (IsNil A) nil. (cons. x u) p ()
+
+def no_nil_eq_snoc (A : Type) (u : List A) (x : A)
+  (p : Id (List A) nil. (snoc A u x))
+  : Empty
+  ≔ match u [
+| nil. ↦ no_nil_eq_cons A x nil. p
+| cons. y u ↦ no_nil_eq_cons A y (snoc A u x) p]
+
+def snoc_injective (A : Type) (u v : List A) (x y : A)
+  (p : Id (List A) (snoc A u x) (snoc A v y))
+  : Prod (Id (List A) u v) (Id A x y)
+  ≔ match u, v [
+| nil., nil. ↦ (nil., ap (list_head A x) p)
+| nil., cons. b v ↦
+    absurd (Prod (Id (List A) nil. (cons. b v)) (Id A x y))
+      (no_nil_eq_snoc A v y (ap (list_tail A) p))
+| cons. a u, nil. ↦
+    absurd (Prod (Id (List A) (cons. a u) nil.) (Id A x y))
+      (no_nil_eq_snoc A u x
+         (inv (List A) (snoc A u x) nil. (ap (list_tail A) p)))
+| cons. a u, cons. b v ↦
+    let r ≔ snoc_injective A u v x y (ap (list_tail A) p) in
+    (cons. (ap (list_head A a) p) (r .fst), r .snd)]
+
+def SnocView (A : Type) (x : A) (u : List A) : Type ≔ sig (
+  front : List A,
+  last : A,
+  whole : Id (List A) (cons. x u) (snoc A front last),
+  len : Id Nat (length A front) (length A u) )
+
+def snoc_view (A : Type) (x : A) (u : List A) : SnocView A x u ≔ match u [
+| nil. ↦ (front ≔ nil., last ≔ x, whole ≔ cons. (refl x) nil., len ≔ zero.)
+| cons. y u ↦
+    let r ≔ snoc_view A y u in
+    (front ≔ cons. x (r .front),
+     last ≔ r .last,
+     whole ≔ cons. (refl x) (r .whole),
+     len ≔ suc. (r .len))]
+
+{` Equality of lists is decidable when equality of entries is. `}
+def list_dec (A : Type) (dec : (x y : A) → Sum (Id A x y) (Not (Id A x y)))
+  (u v : List A)
+  : Sum (Id (List A) u v) (Not (Id (List A) u v))
+  ≔ match u, v [
+| nil., nil. ↦ inl. nil.
+| nil., cons. y v ↦ inr. (p ↦ no_nil_eq_cons A y v p)
+| cons. x u, nil. ↦
+    inr. (p ↦ no_nil_eq_cons A x u (inv (List A) (cons. x u) nil. p))
+| cons. x u, cons. y v ↦ match dec x y [
+  | inl. e ↦ match list_dec A dec u v [
+    | inl. f ↦ inl. (cons. e f)
+    | inr. n ↦ inr. (p ↦ n (ap (list_tail A) p))]
+  | inr. n ↦ inr. (p ↦ n (ap (list_head A x) p))]]
+
+{` Maps, membership, and lists without repetition. `}
+def list_map (A B : Type) (f : A → B) (u : List A) : List B ≔ match u [
+| nil. ↦ nil.
+| cons. x u ↦ cons. (f x) (list_map A B f u)]
+
+def length_map (A B : Type) (f : A → B) (u : List A)
+  : Id Nat (length B (list_map A B f u)) (length A u)
+  ≔ match u [ nil. ↦ zero. | cons. _ u ↦ suc. (length_map A B f u) ]
+
+def map_map (A B C : Type) (f : A → B) (g : B → C) (u : List A)
+  : Id (List C) (list_map B C g (list_map A B f u))
+      (list_map A C (x ↦ g (f x)) u)
+  ≔ match u [
+| nil. ↦ nil.
+| cons. x u ↦ cons. (refl (g (f x))) (map_map A B C f g u)]
+
+def Elem (A : Type) (x : A) (u : List A) : Type ≔ match u [
+| nil. ↦ Empty
+| cons. y u ↦ Sum (Id A x y) (Elem A x u)]
+
+def NoDup (A : Type) (u : List A) : Type ≔ match u [
+| nil. ↦ Unit
+| cons. x u ↦ Prod (Not (Elem A x u)) (NoDup A u)]
+
+{` If g identifies no more entries than f does, membership and the absence
+of repetition pass from the image under f to the image under g. `}
+def elem_map_reflect (A B C : Type) (f : A → B) (g : A → C)
+  (inj : (a a' : A) → Id C (g a) (g a') → Id B (f a) (f a')) (a : A)
+  (u : List A) (m : Elem C (g a) (list_map A C g u))
+  : Elem B (f a) (list_map A B f u)
+  ≔ match u [
+| nil. ↦ m
+| cons. b u ↦ match m [
+  | inl. p ↦ inl. (inj a b p)
+  | inr. m ↦ inr. (elem_map_reflect A B C f g inj a u m)]]
+
+def nodup_map_reflect (A B C : Type) (f : A → B) (g : A → C)
+  (inj : (a a' : A) → Id C (g a) (g a') → Id B (f a) (f a')) (u : List A)
+  (h : NoDup B (list_map A B f u))
+  : NoDup C (list_map A C g u)
+  ≔ match u [
+| nil. ↦ ()
+| cons. a u ↦ (
+    m ↦ h .fst (elem_map_reflect A B C f g inj a u m),
+    nodup_map_reflect A B C f g inj u (h .snd))]
