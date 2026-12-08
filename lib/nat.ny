@@ -39,6 +39,11 @@ def no_zero_eq_suc (n : Nat) (p : Id Nat zero. (suc. n)) : Empty
 def suc_injective (m n : Nat) (p : Id Nat (suc. m) (suc. n)) : Id Nat m n
   ≔ ap nat_pred p
 
+{` No number is its own successor. `}
+def nat_neq_suc (n : Nat) (p : Id Nat n (suc. n)) : Empty ≔ match n [
+| zero. ↦ no_zero_eq_suc zero. p
+| suc. n ↦ nat_neq_suc n (suc_injective n (suc. n) p)]
+
 def nat_add_zero_left (n : Nat) : Id Nat (nat_add zero. n) n ≔ match n [
 | zero. ↦ refl zero.
 | suc. n ↦ suc. (nat_add_zero_left n)]

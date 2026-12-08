@@ -94,6 +94,53 @@ def nat_mul_add_right (a b c : Nat)
     = nat_add (nat_add (nat_mul a c) a) (nat_add (nat_mul b c) b)
         by nat_add_interchange (nat_mul a c) (nat_mul b c) a b ∎]
 
+{` Multiplication distributes over addition on both sides, and is
+commutative and associative. `}
+def nat_mul_add_left (a b c : Nat)
+  : Id Nat (nat_mul a (nat_add b c)) (nat_add (nat_mul a b) (nat_mul a c))
+  ≔ match c [
+| zero. ↦ refl (nat_mul a b)
+| suc. c ↦
+    cat Nat (nat_add (nat_mul a (nat_add b c)) a)
+      (nat_add (nat_add (nat_mul a b) (nat_mul a c)) a)
+      (nat_add (nat_mul a b) (nat_add (nat_mul a c) a))
+      (ap (x ↦ nat_add x a) (nat_mul_add_left a b c))
+      (nat_add_assoc (nat_mul a b) (nat_mul a c) a)]
+
+def nat_mul_suc_left (a b : Nat)
+  : Id Nat (nat_mul (suc. a) b) (nat_add (nat_mul a b) b)
+  ≔ match b [
+| zero. ↦ refl zero.
+| suc. b ↦
+    suc.
+      (cat Nat (nat_add (nat_mul (suc. a) b) a)
+         (nat_add (nat_add (nat_mul a b) b) a)
+         (nat_add (nat_add (nat_mul a b) a) b)
+         (ap (x ↦ nat_add x a) (nat_mul_suc_left a b))
+         (nat_add_right_comm (nat_mul a b) b a))]
+
+def nat_mul_comm (m n : Nat) : Id Nat (nat_mul m n) (nat_mul n m)
+  ≔ match n [
+| zero. ↦ inv Nat (nat_mul zero. m) zero. (nat_mul_zero_left m)
+| suc. n ↦
+    cat Nat (nat_add (nat_mul m n) m) (nat_add (nat_mul n m) m)
+      (nat_mul (suc. n) m) (ap (x ↦ nat_add x m) (nat_mul_comm m n))
+      (inv Nat (nat_mul (suc. n) m) (nat_add (nat_mul n m) m)
+         (nat_mul_suc_left n m))]
+
+def nat_mul_assoc (a b c : Nat)
+  : Id Nat (nat_mul (nat_mul a b) c) (nat_mul a (nat_mul b c))
+  ≔ match c [
+| zero. ↦ refl zero.
+| suc. c ↦
+    cat Nat (nat_add (nat_mul (nat_mul a b) c) (nat_mul a b))
+      (nat_add (nat_mul a (nat_mul b c)) (nat_mul a b))
+      (nat_mul a (nat_add (nat_mul b c) b))
+      (ap (x ↦ nat_add x (nat_mul a b)) (nat_mul_assoc a b c))
+      (inv Nat (nat_mul a (nat_add (nat_mul b c) b))
+         (nat_add (nat_mul a (nat_mul b c)) (nat_mul a b))
+         (nat_mul_add_left a (nat_mul b c) b))]
+
 {` Le is decidable, addition and multiplication are monotone, and
 addition cancels on the right. `}
 def le_dec (m n : Nat) : Sum (Le m n) (Not (Le m n)) ≔ match m [
@@ -156,3 +203,21 @@ def le_is_prop_over (m0 m1 : Nat) (m2 : Id Nat m0 m1) (n0 n1 : Nat)
   : refl Le m2 n2 l0 l1
   ≔ is_prop_over (Prod Nat Nat) (p ↦ Le (p .fst) (p .snd))
       (p ↦ le_is_prop (p .fst) (p .snd)) (m0, n0) (m1, n1) (m2, n2) l0 l1
+
+{` The Fibonacci numbers: fib 0 = 0, fib 1 = 1, and each later one is the
+sum of the two before it. `}
+def fib (n : Nat) : Nat ≔ match n [
+| zero. ↦ zero.
+| suc. m ↦ match m [ zero. ↦ 1 | suc. k ↦ nat_add (fib (suc. k)) (fib k) ]]
+
+{` Every Fibonacci number after the first is positive, and
+fib (n + 2) > n. `}
+def fib_pos (n : Nat) : Le 1 (fib (suc. n)) ≔ match n [
+| zero. ↦ ()
+| suc. m ↦ le_add_right 1 (fib (suc. m)) (fib m) (fib_pos m)]
+
+def fib_gt (n : Nat) : Le (suc. n) (fib (suc. (suc. n))) ≔ match n [
+| zero. ↦ ()
+| suc. n ↦
+    add_le_add (suc. n) (fib (suc. (suc. n))) 1 (fib (suc. n)) (fib_gt n)
+      (fib_pos n)]

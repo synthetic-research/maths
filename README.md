@@ -13,6 +13,7 @@ Concrete mathematics in Narya, a proof assistant for higher observational type t
 - `lib/`: the shared library. `lib/README.md` lists its files and conventions, and says what a passing check does and does not establish.
 - `topics/`: one directory per exploration, each with its own README.
 - `scripts/check-narya.sh`: type-checks every source under `lib/` and `topics/` with the pinned Narya 900e3a0, and rejects axioms and holes. It downloads Narya and verifies its hashes; set `NARYA` to use a binary already downloaded, whose hash is still verified. CI runs the script on every pull request and on every push to `main`.
+- `scripts/recursion-audit.py`: a reading aid for what Narya does not check, namely termination, productivity and strict positivity. It lists the recursive definitions and datatypes, each with the argument it found that it is acceptable, and prints the rest for reading by hand. Its tests are in `scripts/recursion-audit-tests` and run with `--test`. CI runs neither, and a definition it accepts is not thereby proved; `lib/README.md` says what was read by hand.
 
 ## Licence
 
