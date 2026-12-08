@@ -439,9 +439,9 @@ def zeta_mul (v : Vec4) : Vec4 ≔ (
   x2 ≔ int_sub (v .x1) (v .x3),
   x3 ≔ int_sub (v .x2) (v .x3))
 
-def iterate (A : Type) (f : A → A) (k : Nat) (x : A) : A ≔ match k [
+def iterate_fn (A : Type) (f : A → A) (k : Nat) (x : A) : A ≔ match k [
 | zero. ↦ x
-| suc. k ↦ f (iterate A f k x)]
+| suc. k ↦ f (iterate_fn A f k x)]
 
 def EVec4 (n : Nat) : Type ≔ sig (
   x0 : IExpr n,
@@ -455,10 +455,10 @@ def ezeta_mul (n : Nat) (v : EVec4 n) : EVec4 n ≔ (
   x2 ≔ isub. (v .x1) (v .x3),
   x3 ≔ isub. (v .x2) (v .x3))
 
-def zeta_five (v : Vec4) : Id Vec4 (iterate Vec4 zeta_mul 5 v) v ≔
+def zeta_five (v : Vec4) : Id Vec4 (iterate_fn Vec4 zeta_mul 5 v) v ≔
   let ev : EVec4 4 ≔ (x0 ≔ ix 3 0, x1 ≔ ix 3 1, x2 ≔ ix 3 2, x3 ≔ ix 3 3)
   in
-  let w ≔ iterate (EVec4 4) (ezeta_mul 4) 5 ev in
+  let w ≔ iterate_fn (EVec4 4) (ezeta_mul 4) 5 ev in
   let env : IEnv 4 ≔ (v .x0, (v .x1, (v .x2, (v .x3, ())))) in
   (int_eq 4 (w .x0) (ev .x0) true. env,
    int_eq 4 (w .x1) (ev .x1) true. env,
@@ -481,17 +481,18 @@ def unit0 : Vec4 ≔ (x0 ≔ pos. 1, x1 ≔ pos. 0, x2 ≔ pos. 0, x3 ≔ pos. 0
 
 {` ζ has order five: ζ⁵ = 1, and ζ^j 1 ≠ 1 for 0 < j < 5. `}
 def zeta_order
-  : Prod ((v : Vec4) → Id Vec4 (iterate Vec4 zeta_mul 5 v) v)
+  : Prod ((v : Vec4) → Id Vec4 (iterate_fn Vec4 zeta_mul 5 v) v)
       ((k : Nat) → Le (suc. (suc. k)) 5
-       → Not (Id Vec4 (iterate Vec4 zeta_mul (suc. k) unit0) unit0))
+       → Not (Id Vec4 (iterate_fn Vec4 zeta_mul (suc. k) unit0) unit0))
   ≔ (
   zeta_five,
   k lt p ↦
-    not_and_bnot (vec_eqb (iterate Vec4 zeta_mul (suc. k) unit0) unit0)
-      (vec_eqb_complete (iterate Vec4 zeta_mul (suc. k) unit0) unit0 p)
+    not_and_bnot (vec_eqb (iterate_fn Vec4 zeta_mul (suc. k) unit0) unit0)
+      (vec_eqb_complete (iterate_fn Vec4 zeta_mul (suc. k) unit0) unit0 p)
       (all_below_sound
-         (j ↦ bnot (vec_eqb (iterate Vec4 zeta_mul (suc. j) unit0) unit0))
-         4 true. k lt))
+         (j ↦
+          bnot (vec_eqb (iterate_fn Vec4 zeta_mul (suc. j) unit0) unit0)) 4
+         true. k lt))
 
 {` The classification: a 2 × 2 integer matrix of finite order has M⁴ = I
 or M⁶ = I (crystallographic), so its order is 1, 2, 3, 4 or 6

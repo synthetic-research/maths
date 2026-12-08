@@ -1,6 +1,6 @@
 # Quasicrystals and aperiodic order
 
-This exploration studies why crystals cannot have fivefold symmetry, and the Fibonacci substitution, the simplest model of the aperiodic order that quasicrystals have instead. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does, in `cut_and_project.ny`, through the comparisons of `lib/golden.ny`.
+This exploration studies why crystals cannot have fivefold symmetry, the Fibonacci substitution, the simplest model of the aperiodic order that quasicrystals have instead, and the arithmetic of the Penrose rhombs. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does, in `cut_and_project.ny`, through the comparisons of `lib/golden.ny`.
 
 ## Results in `crystallographic.ny`: orders 1, 2, 3, 4 and 6 only
 
@@ -46,6 +46,11 @@ This exploration studies why crystals cannot have fivefold symmetry, and the Fib
 - **The argument**: with such a period the walk would move by the same vector (a, b) in every period, so the points P_N + i (a, b) would all lie in the strip. Along (a, b) the internal coordinate l − s φ moves by a − b φ, which is not 0 because φ is irrational, while the strip is bounded; the Archimedean property of the order (`phi_archimedes` in `lib/golden.ny`) gives an i for which the point has left the strip. This is the exploration's frequency argument in projected form: a period would make the frequency of long tiles rational.
 - **An explicit failure**: for every proposed period p ≥ 1 and every N, `period_fails` computes a position n ≥ N with w(n + p) ≠ w(n), and `stream_period_fails` does the same for the stream. The argument above uses the period only before step N + p i, where i is the index that the Archimedean property computes, so a search of those steps finds the failure. With N = 0 this is the constructive statement that every proposed period fails somewhere. By computation, period 5 first fails at position 6, period 8 at 11 and period 13 at 19.
 
+## Results in `recurrence.ny`: local repetition survives
+
+- **Uniform recurrence**: for every factor u there is a G such that after every position k₀ an occurrence of u begins at some m with k₀ ≤ m ≤ k₀ + G (`uniform_recurrence`). Here G = fib (n + 3) + p, where p is the position of one occurrence of u and n = |u| + p.
+- **The argument**: the map ψ (l, s) = (s + l, l) sends the strip to itself, and the word read from a point to its substitute (`inflate_legal`). Applied n + 1 times to the k-th point of the walk, it gives a point of the walk from which the walk reads the substitute of one letter, generation n + 1 or generation n, so generation n, which contains u at position p (`legal_block`, `same_reading`). The sum of the coordinates of ψʲ (l, s) is fib (j + 2) l + fib (j + 1) s (`psum_psi_pow`), so consecutive such points are between 1 and fib (n + 3) apart along the walk (`block_step`), and every position is followed within fib (n + 3) by one of them (`reach`).
+
 ## Results in `complexity.ny`: n + 1 factors of length n
 
 - **Factors**: a factor is a word that the walk reads from a point of the strip (`IsFactor`). These are exactly the words that occur in the infinite word (`factor_position`, `position_factor`).
@@ -53,6 +58,14 @@ This exploration studies why crystals cannot have fivefold symmetry, and the Fib
 - **One right special factor of each length**: u is right special when uL and uS are both factors. Two right special factors of the same length are equal, by balance (`rs_unique`). There is one of every length (`right_special`): W(n) W(n + 1) and W(n + 1) W(n) are factors that differ only in their last two letters, so their common stem is right special, and so are its suffixes.
 - **p(n) = n + 1**: for every n there is a list of n + 1 factors of length n, without repetition, that contains every factor of length n (`complexity`). The list for n + 1 comes from the list for n: each factor of length n other than the right special one has exactly one extension, and the right special one has two. For n = 2 the list is LL, LS, SL (`factors_two`), and for n = 4 it is LSLL, SLLS, LLSL, LSLS, SLSL (`factors_four`).
 - **Not formalised**: the Morse–Hedlund theorem, that a word that is not eventually periodic has at least n + 1 factors of each length n, is cited by the exploration but not proved here. Without it, the statement that the Fibonacci word is as simple as an aperiodic word can be rests on the literature.
+
+## Results in `penrose.ny`: Penrose rhombs
+
+- **The inflation matrix**: under the standard inflation a thick rhomb becomes two thick and one thin, and a thin rhomb one of each (exactly so for the half rhombs, the Robinson triangles). The counts (thick, thin) change by the matrix with rows (2, 1) and (1, 1) (`penrose_matrix`), the square of the Fibonacci matrix: the step is the Fibonacci step taken twice (`penrose_step`). From one thick rhomb, after k inflations, there are fib (2k + 1) thick and fib (2k) thin rhombs (`penrose_counts_fib`).
+- **The ratio tends to φ**: with the explicit bound of `ratio.ny`, |t / n − φ| < 1 / M after k + 1 inflations once 2 M ≤ 2 k + 1 (`penrose_ratio`).
+- **The eigenvalue φ²**: in units of the thin rhomb, with the thick rhomb of area φ, inflation multiplies the total area n + t φ by φ² (`area_after_inflation`), and φ² is a root of λ² − 3 λ + 1, the characteristic polynomial of the matrix (`phi_squared_root`). That φ² is the dominant eigenvalue, the other root being 1 / φ², is not formalised.
+- **The areas are in the golden ratio**: with unit edges along the powers of ζ = e^{2πi/5}, the thick rhomb is spanned by 1 and ζ and the thin one by 1 and ζ², so their areas are (ζ − ζ⁴) / 2i and (ζ² − ζ³) / 2i. In ℤ[ζ], the lattice of `crystallographic.ny`, g = −(ζ² + ζ³) satisfies g² = g + 1 (`golden_square`) and ζ − ζ⁴ = g (ζ² − ζ³) (`area_ratio`). The trace of the rotation by 2π / 5 is ζ + ζ⁴ = g − 1 (`trace_golden`), a root of t² + t − 1 (`trace_root`). These are identities in ℤ[ζ]: the embedding ζ ↦ e^{2πi/5}, under which g is 2 cos(π / 5) = φ, needs the complex numbers and is not formalised.
+- **Not formalised**: the tilings themselves; that the two rhombs alone tile the plane periodically; the matching rules, and that they force aperiodicity; de Bruijn's projection from five dimensions, and the formulations with the root lattice A₄.
 
 `lib/golden.ny` compares numbers a + b φ with a and b natural numbers without real numbers: x ≤ y when φᵏ x ≤ φᵏ y coordinatewise for some k. Comparing n with m φ is Euclid's algorithm on n and m, and it never finds equality, which is the irrationality of φ.
 
@@ -62,10 +75,10 @@ This exploration studies why crystals cannot have fivefold symmetry, and the Fib
 | --- | --- |
 | §2 fivefold symmetry ruled out for 2D lattices | covered in integer-matrix form: the finite orders of 2 × 2 integer matrices are exactly 1, 2, 3, 4 and 6, so none is five; the matrices of these orders, with traces 2 cos θ; the trace does not depend on the basis; φ − 1 is not an integer; order five occurs in rank four. Not formalised: the passage from rotations of the real plane to integer matrices with trace 2 cos θ, which needs the real numbers |
 | §3 substitution, counts and the matrix | covered: the finite words, the matrix and its eigenvector (φ, 1), the infinite word as the unique fixed point beginning with L, and the ratio of counts tending to φ with an explicit bound |
-| §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate, which is the frequency argument in projected form; constructively, an explicit position where any proposed period fails. Recurrence with bounded gaps ("local repetition survives") not yet |
+| §4 aperiodicity | covered: not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate, which is the frequency argument in projected form; constructively, an explicit position where any proposed period fails; and "local repetition survives": every factor recurs with gaps bounded in terms of the factor |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
 | §6 n + 1 patterns of length n | p(n) = n + 1 for the infinite word, as an explicit list without repetition that contains every factor; SS is not a factor; balance; one right special factor of each length. The Morse–Hedlund lower bound for aperiodic words in general is not formalised |
-| §7 Penrose tilings | not yet |
+| §7 Penrose tilings | partial: the inflation matrix as the square of the Fibonacci matrix, the counts from one thick rhomb as Fibonacci numbers, their ratio tending to φ, the area multiplied by φ² with φ² a root of λ² − 3 λ + 1, and the areas and the trace as identities in ℤ[ζ]. Not formalised: the tilings, the matching rules and the aperiodicity they force, de Bruijn's projection and A₄, the embedding of ℤ[ζ] in ℂ, and the dominance of φ² |
 | §8 diffraction | not yet |
 | §9 phasons | the LS ↔ SL flip in word form, above; window shifts not yet |
 
