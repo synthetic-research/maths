@@ -20,6 +20,7 @@ integer whose fifth power is 1 (fifth_root_one). `}
 
 import "prelude"
 import "id"
+import "hlevel"
 import "nat"
 import "arith"
 import "fin"
@@ -466,6 +467,155 @@ def int_eqb_refl (z : Int) : Id Bool (int_eqb z z) true. ≔ match z [
 def int_eqb_complete (z w : Int) (p : Id Int z w)
   : Id Bool (int_eqb z w) true.
   ≔ tr Int (x ↦ Id Bool (int_eqb z x) true.) z w p (int_eqb_refl z)
+
+{` Int is a set, by encode–decode: an identification of integers is one
+of their natural parts under the same constructor. `}
+def IntCode (z w : Int) : Type ≔ match z, w [
+| pos. m, pos. n ↦ NatCode m n
+| pos. _, negsuc. _ ↦ Empty
+| negsuc. _, pos. _ ↦ Empty
+| negsuc. m, negsuc. n ↦ NatCode m n]
+
+def int_code_prop (z w : Int) : IsProp (IntCode z w) ≔ match z, w [
+| pos. m, pos. n ↦ nat_code_prop m n
+| pos. _, negsuc. _ ↦ c ↦ match c [ ]
+| negsuc. _, pos. _ ↦ c ↦ match c [ ]
+| negsuc. m, negsuc. n ↦ nat_code_prop m n]
+
+def int_encode (z w : Int) (p : Id Int z w) : IntCode z w ≔ match p [
+| pos. q ⤇ nat_encode q.0 q.1 q.2
+| negsuc. q ⤇ nat_encode q.0 q.1 q.2]
+
+def int_decode (z w : Int) (c : IntCode z w) : Id Int z w ≔ match z, w [
+| pos. m, pos. n ↦ pos. (nat_decode m n c)
+| pos. _, negsuc. _ ↦ match c [ ]
+| negsuc. _, pos. _ ↦ match c [ ]
+| negsuc. m, negsuc. n ↦ negsuc. (nat_decode m n c)]
+
+def int_decode_encode (z w : Int) (p : Id Int z w)
+  : Id (Id Int z w) (int_decode z w (int_encode z w p)) p
+  ≔ match p [
+| pos. q ⤇ pos. (nat_decode_encode q.0 q.1 q.2)
+| negsuc. q ⤇ negsuc. (nat_decode_encode q.0 q.1 q.2)]
+
+def int_is_set : IsSet Int
+  ≔ is_set_from_codes Int IntCode int_code_prop int_encode int_decode
+      int_decode_encode
+
+{` Sums are associative, and a summand can be cancelled. `}
+def int_add_assoc (x y z : Int)
+  : Id Int (int_add (int_add x y) z) (int_add x (int_add y z))
+  ≔ int_eq 3 (iadd. (iadd. (ix 2 0) (ix 2 1)) (ix 2 2))
+      (iadd. (ix 2 0) (iadd. (ix 2 1) (ix 2 2))) true. (x, (y, (z, ())))
+
+def int_add_zero (z : Int) : Id Int (int_add z (pos. 0)) z
+  ≔ sub_nat_parts z
+
+def int_neg_add_cancel (z a : Int)
+  : Id Int (int_add (int_neg z) (int_add z a)) a
+  ≔ int_eq 2 (iadd. (ineg. (ix 1 0)) (iadd. (ix 1 0) (ix 1 1))) (ix 1 1)
+      true. (z, (a, ()))
+
+def int_add_cancel_left (z a b : Int)
+  (e : Id Int (int_add z a) (int_add z b))
+  : Id Int a b
+  ≔ calc
+  a
+  = int_add (int_neg z) (int_add z a)
+      by ← int_neg_add_cancel z a
+  = int_add (int_neg z) (int_add z b)
+      by ap (int_add (int_neg z)) e
+  = b
+      by int_neg_add_cancel z b ∎
+
+def int_add_sub_cancel (z w : Int) : Id Int (int_add z (int_sub w z)) w
+  ≔ int_eq 2 (iadd. (ix 1 0) (isub. (ix 1 1) (ix 1 0))) (ix 1 1) true.
+      (z, (w, ()))
+
+def int_add_neg_sub (z w : Int)
+  : Id Int (int_add w (int_neg (int_sub w z))) z
+  ≔ int_eq 2 (iadd. (ix 1 1) (ineg. (isub. (ix 1 1) (ix 1 0)))) (ix 1 0)
+      true. (z, (w, ()))
+
+{` Integers whose parts cross-add to the same number are equal. `}
+def int_id_from_parts (z w : Int)
+  (e : Id Nat (nat_add (plus_part z) (minus_part w))
+         (nat_add (plus_part w) (minus_part z)))
+  : Id Int z w
+  ≔ calc
+  z
+  = sub_nat (plus_part z) (minus_part z)
+      by ← sub_nat_parts z
+  = sub_nat (plus_part w) (minus_part w)
+      by sub_nat_eq (plus_part z) (minus_part z) (plus_part w)
+           (minus_part w) e
+  = w
+      by sub_nat_parts w ∎
+
+{` The order: z < w when w = z + k + 1 for some natural number k. Any two
+integers compare in exactly one of three ways (int_trichotomy), and no
+integer lies strictly between z and z + 1 (no_int_between). `}
+def IntLt (z w : Int) : Type
+  ≔ Pair Nat (k ↦ Id Int (int_add z (pos. (suc. k))) w)
+
+def int_compare (z w d : Int) (e : Id Int (int_sub w z) d)
+  : Sum (IntLt z w) (Sum (Id Int z w) (IntLt w z))
+  ≔ match d [
+| pos. n ↦ match n [
+  | zero. ↦
+      inr.
+        (inl.
+           (calc
+              z
+              = int_add z (pos. 0)
+                  by ← int_add_zero z
+              = int_add z (int_sub w z)
+                  by ap (int_add z) (inv Int (int_sub w z) (pos. 0) e)
+              = w
+                  by int_add_sub_cancel z w ∎))
+  | suc. k ↦
+      inl.
+        (k,
+         cat Int (int_add z (pos. (suc. k))) (int_add z (int_sub w z)) w
+           (ap (int_add z) (inv Int (int_sub w z) (pos. (suc. k)) e))
+           (int_add_sub_cancel z w))]
+| negsuc. k ↦
+    inr.
+      (inr.
+         (k,
+          cat Int (int_add w (pos. (suc. k)))
+            (int_add w (int_neg (int_sub w z))) z
+            (ap (u ↦ int_add w (int_neg u))
+               (inv Int (int_sub w z) (negsuc. k) e)) (int_add_neg_sub z w)))]
+
+def int_trichotomy (z w : Int)
+  : Sum (IntLt z w) (Sum (Id Int z w) (IntLt w z))
+  ≔ int_compare z w (int_sub w z) (refl (int_sub w z))
+
+def no_int_between (z y : Int) (h : IntLt z y)
+  (k : IntLt y (int_add z (pos. 1)))
+  : Empty
+  ≔
+  let i ≔ h .fst in
+  let j ≔ k .fst in
+  let e
+    : Id Int (int_add z (int_add (pos. (suc. i)) (pos. (suc. j))))
+        (int_add z (pos. 1)) ≔ calc
+    int_add z (int_add (pos. (suc. i)) (pos. (suc. j)))
+    = int_add (int_add z (pos. (suc. i))) (pos. (suc. j))
+        by ← int_add_assoc z (pos. (suc. i)) (pos. (suc. j))
+    = int_add y (pos. (suc. j))
+        by ap (u ↦ int_add u (pos. (suc. j))) (h .snd)
+    = int_add z (pos. 1)
+        by k .snd ∎ in
+  no_suc_eq_zero (nat_add i j)
+    (cat Nat (suc. (nat_add i j)) (nat_add (suc. i) j) zero.
+       (inv Nat (nat_add (suc. i) j) (suc. (nat_add i j))
+          (nat_add_suc_left i j))
+       (suc_injective (nat_add (suc. i) j) zero.
+          (ap plus_part
+             (int_add_cancel_left z
+                (int_add (pos. (suc. i)) (pos. (suc. j))) (pos. 1) e))))
 
 {` Parity: npar n is true when n is odd. The parity of an integer is
 the parity of either of its parts' sum, and it turns sums into exclusive

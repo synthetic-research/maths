@@ -141,11 +141,16 @@ def nat_mul_assoc (a b c : Nat)
          (nat_add (nat_mul a (nat_mul b c)) (nat_mul a b))
          (nat_mul_add_left a (nat_mul b c) b))]
 
-{` Le is decidable, addition and multiplication are monotone, and
-addition cancels on the right. `}
+{` Le is decidable and total, addition and multiplication are monotone,
+and addition cancels on the right. `}
 def le_dec (m n : Nat) : Sum (Le m n) (Not (Le m n)) ≔ match m [
 | zero. ↦ inl. ()
 | suc. m ↦ match n [ zero. ↦ inr. (h ↦ h) | suc. n ↦ le_dec m n ]]
+
+def lt_from_not_le (m n : Nat) (h : Not (Le m n)) : Le (suc. n) m
+  ≔ match m [
+| zero. ↦ absurd (Le (suc. n) zero.) (h ())
+| suc. m ↦ match n [ zero. ↦ () | suc. n ↦ lt_from_not_le m n h ]]
 
 def no_suc_le_self (n : Nat) (h : Le (suc. n) n) : Empty ≔ match n [
 | zero. ↦ h

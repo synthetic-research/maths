@@ -1,8 +1,6 @@
 {` The Morse–Hedlund theorem: a one-sided infinite word that is not
 eventually periodic, or a two-sided one that is not periodic, has at
-least n + 1 factors of each length n. With complexity.ny this shows
-that the Fibonacci word, which has exactly n + 1, is as simple as a word
-without an eventual period can be.
+least n + 1 factors of each length n.
 
 The word is a map w from the natural numbers to an alphabet with
 decidable equality, and its factors of length n are its windows of
@@ -29,14 +27,14 @@ special factor twice (extend). Starting from the empty word, this
 gives n + 1 distinct factors of length n (distinct_nn), all in L: the
 pigeonhole principle again.
 
-The exploration cites the theorem for two-sided words, maps from the
-integers, and periods (morse_hedlund_two_sided). The halves of a
-two-sided word without a period may still be eventually periodic, as in
-… a a a b a a a …, so the one-sided theorem does not apply to them, but
-its proof adapts. Read from −K, a two-sided word is a one-sided word, its
-view from −K, whose windows are windows of the two-sided word. Suppose
-again that a list L with at most n entries contains every window of
-length n.
+For two-sided words, maps from the integers, the theorem holds with
+periods in place of eventual periods (morse_hedlund_two_sided). The
+halves of a two-sided word without a period may still be eventually
+periodic, as in … a a a b a a a …, so the one-sided theorem does not
+apply to them, but its proof adapts. Read from −K, a two-sided word is a
+one-sided word, its view from −K, whose windows are windows of the
+two-sided word. Suppose again that a list L with at most n entries
+contains every window of length n.
 
 - If no window of length m ≤ n is right special, each view repeats a
 window of length n by position n, found by search rather than under
@@ -47,25 +45,14 @@ the right of some −K, so the two-sided word has period n!
 - So without a period there is a right special factor of each length
 m < n, each in some view, and moving views to the left puts them all in
 one view (specials_nn). The extension above then gives n + 1 distinct
-factors of length n in that view (distinct_of).
+factors of length n in that view (distinct_of). `}
 
-The two-sided Fibonacci word of model_set.ny is not periodic, so it too
-has at least n + 1 factors of each length n (two_sided_fib_bound). That
-it has exactly n + 1, those of the one-sided word, is not formalised. `}
-
-import "../../lib/prelude"
-import "../../lib/id"
-import "../../lib/nat"
-import "../../lib/arith"
-import "../../lib/list"
-import "../../lib/golden"
-import "../../lib/int"
-import "fibonacci"
-import "cut_and_project"
-import "complexity"
-import "aperiodicity"
-import "recurrence"
-import "model_set"
+import "prelude"
+import "id"
+import "nat"
+import "arith"
+import "list"
+import "int"
 
 def DecEq (A : Type) : Type ≔ (x y : A) → Sum (Id A x y) (Not (Id A x y))
 
@@ -128,6 +115,62 @@ def shorten (A : Type) (w : Nat → A) (a b n m : Nat) (h : Le m n)
       (cat (List A) (list_take A m (window A w a n))
          (list_take A m (window A w b n)) (window A w b m)
          (ap (list_take A m) e) (window_take A w b n m h))
+
+{` Windows that agree letter by letter are equal (window_pointwise), and
+equal windows agree letter by letter (window_letter), so equal windows
+have equal windows inside them (window_sub). `}
+def window_pointwise (A : Type) (u v : Nat → A) (a b n : Nat)
+  (e : (q : Nat) → Le (suc. q) n → Id A (u (nat_add a q)) (v (nat_add b q)))
+  : Id (List A) (window A u a n) (window A v b n)
+  ≔ match n [
+| zero. ↦ nil.
+| suc. n ↦
+    cons. (e zero. ())
+      (window_pointwise A u v (suc. a) (suc. b) n
+         (q h ↦
+          calc
+            u (nat_add (suc. a) q)
+            = u (suc. (nat_add a q))
+                by ap u (nat_add_suc_left a q)
+            = v (suc. (nat_add b q))
+                by e (suc. q) h
+            = v (nat_add (suc. b) q)
+                by ← ap v (nat_add_suc_left b q) ∎))]
+
+def window_letter (A : Type) (u v : Nat → A) (a b n : Nat)
+  (e : Id (List A) (window A u a n) (window A v b n)) (q : Nat)
+  (h : Le (suc. q) n)
+  : Id A (u (nat_add a q)) (v (nat_add b q))
+  ≔ match n [
+| zero. ↦ match h [ ]
+| suc. n ↦ match q [
+  | zero. ↦ ap (list_head A (u a)) e
+  | suc. q ↦ calc
+      u (suc. (nat_add a q))
+      = u (nat_add (suc. a) q)
+          by ← ap u (nat_add_suc_left a q)
+      = v (nat_add (suc. b) q)
+          by window_letter A u v (suc. a) (suc. b) n (ap (list_tail A) e) q
+               h
+      = v (suc. (nat_add b q))
+          by ap v (nat_add_suc_left b q) ∎]]
+
+def window_sub (A : Type) (u v : Nat → A) (a b n : Nat)
+  (e : Id (List A) (window A u a n) (window A v b n)) (i m : Nat)
+  (h : Le (nat_add i m) n)
+  : Id (List A) (window A u (nat_add a i) m) (window A v (nat_add b i) m)
+  ≔ window_pointwise A u v (nat_add a i) (nat_add b i) m
+      (q k ↦
+       calc
+         u (nat_add (nat_add a i) q)
+         = u (nat_add a (nat_add i q))
+             by ap u (nat_add_assoc a i q)
+         = v (nat_add b (nat_add i q))
+             by window_letter A u v a b n e (nat_add i q)
+                  (le_trans (suc. (nat_add i q)) (nat_add i m) n
+                     (add_le_add_left (suc. q) m i k) h)
+         = v (nat_add (nat_add b i) q)
+             by ← ap v (nat_add_assoc b i q) ∎)
 
 {` Eventual periods. If every window of length m determines the letter
 after it, two equal windows make the word eventually periodic. `}
@@ -571,52 +614,6 @@ def morse_hedlund (A : Type) (dec : DecEq A) (w : Nat → A)
             (D ↦
              too_many A dec w n L cover short (D .pos) (D .len) (D .nodup))))]
 
-{` The Fibonacci word attains the bound. Its windows are the words that
-the walk reads, the factors of complexity.ny, so the list of n + 1
-distinct factors of length n from complexity contains them all, and by
-the theorem no list with fewer entries does (sturmian). `}
-def fib_window (k n : Nat) : Id Word (window Tile fib_word k n) (wread n k)
-  ≔ match n [
-| zero. ↦ nil.
-| suc. n ↦
-    cat Word (window Tile fib_word k (suc. n))
-      (cons. (fib_word k) (wread n (suc. k))) (wread (suc. n) k)
-      (cons. (refl (fib_word k)) (fib_window (suc. k) n))
-      (inv Word (wread (suc. n) k) (cons. (fib_word k) (wread n (suc. k)))
-         (walk_tile_cons n (walk_point k .fst) (walk_point k .snd)
-            (fib_word k)))]
-
-def fib_aperiodic (p N : Nat) (per : Periodic Tile fib_word (suc. p) N)
-  : Empty
-  ≔ not_eventually_periodic p N per
-
-def fib_covered (n i : Nat)
-  : Elem Word (window Tile fib_word i n) (words n (complexity n .factors))
-  ≔ complexity n
-      .complete (window Tile fib_word i n)
-        (factor_rw (wread n i) (window Tile fib_word i n)
-           (inv Word (window Tile fib_word i n) (wread n i)
-              (fib_window i n)) (position_factor i n))
-        (window_length Tile fib_word i n)
-
-def sturmian (n : Nat)
-  : Prod
-      ((i : Nat)
-       → Elem Word (window Tile fib_word i n)
-           (words n (complexity n .factors)))
-      (Prod
-         (Id Nat (length Word (words n (complexity n .factors))) (suc. n))
-         ((L : List Word) →
-          ((i : Nat) → Elem Word (window Tile fib_word i n) L)
-          → Le (suc. n) (length Word L)))
-  ≔ (
-  fib_covered n,
-  (cat Nat (length Word (words n (complexity n .factors)))
-     (length (Entry n) (complexity n .factors)) (suc. n)
-     (length_map (Entry n) Word (entry_word n) (complexity n .factors))
-     (complexity n .count),
-   L cover ↦ morse_hedlund Tile tile_dec fib_word fib_aperiodic n L cover))
-
 {` Two-sided words: maps from the integers. A two-sided word is periodic
 when shifting it by some p ≥ 1 changes no letter. Read from position −K
 it becomes a one-sided word, its view from −K, whose windows are windows
@@ -974,11 +971,3 @@ def morse_hedlund_two_sided (A : Type) (dec : DecEq A) (w : Int → A)
           let D ≔ distinct_of A dec u n (S .snd) n (le_refl n) in
           too_many A dec u n L (cover_view A w n L cover (S .fst)) short
             (D .pos) (D .len) (D .nodup)))]
-
-{` The two-sided Fibonacci word of model_set.ny is not periodic, so it
-too has at least n + 1 factors of each length n. `}
-def two_sided_fib_bound (n : Nat) (L : List Word)
-  (cover : (t : Int) → Elem Word (window2 Tile two_sided_word t n) L)
-  : Le (suc. n) (length Word L)
-  ≔ morse_hedlund_two_sided Tile tile_dec two_sided_word
-      two_sided_aperiodic n L cover

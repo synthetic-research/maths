@@ -2,10 +2,11 @@
 parity arguments use. Equality of booleans is decided by computation:
 false. and true. are distinct (no_false_eq_true), and an identification
 of booleans is proved by the constructor itself, as in true. : Id Bool
-true. true.. `}
+true. true.. Bool is a set (bool_is_set). `}
 
 import "prelude"
 import "id"
+import "hlevel"
 
 def bnot (a : Bool) : Bool ≔ match a [ true. ↦ false. | false. ↦ true. ]
 
@@ -15,11 +16,80 @@ def bxor (a b : Bool) : Bool ≔ match a [ true. ↦ bnot b | false. ↦ b ]
 
 def IsTrue (b : Bool) : Type ≔ match b [ true. ↦ Unit | false. ↦ Empty ]
 
+{` IsTrue b is a proposition: Unit or Empty. `}
+def is_true_prop (b : Bool) : IsProp (IsTrue b) ≔ match b [
+| true. ↦ x y ↦ refl ()
+| false. ↦ x ↦ match x [ ]]
+
+def is_true_band (a b : Bool) (h : IsTrue a) (k : IsTrue b)
+  : IsTrue (band a b)
+  ≔ match a [ true. ↦ k | false. ↦ match h [ ] ]
+
+def is_true_band_fst (a b : Bool) (h : IsTrue (band a b)) : IsTrue a
+  ≔ match a [ true. ↦ () | false. ↦ match h [ ] ]
+
+def is_true_band_snd (a b : Bool) (h : IsTrue (band a b)) : IsTrue b
+  ≔ match a [ true. ↦ h | false. ↦ match h [ ] ]
+
+{` A decision as a boolean: decide A B u is true when u answers A. It is
+true exactly when A holds, if A and B exclude each other. `}
+def decide (A B : Type) (u : Sum A B) : Bool ≔ match u [
+| inl. _ ↦ true.
+| inr. _ ↦ false.]
+
+def decide_sound (A B : Type) (u : Sum A B) (h : IsTrue (decide A B u)) : A
+  ≔ match u [ inl. a ↦ a | inr. _ ↦ match h [ ] ]
+
+def decide_complete (A B : Type) (u : Sum A B) (a : A) (no : B → A → Empty)
+  : IsTrue (decide A B u)
+  ≔ match u [ inl. _ ↦ () | inr. b ↦ match no b a [ ] ]
+
 def no_false_eq_true (p : Id Bool false. true.) : Empty
   ≔ tr Bool IsTrue true. false. (inv Bool false. true. p) ()
 
 def no_true_eq_false (p : Id Bool true. false.) : Empty
   ≔ tr Bool IsTrue true. false. p ()
+
+{` IsTrue b and b = true say the same: each gives the other
+(is_true_from_id, id_from_is_true). Bool is a set, by encode–decode as
+for Nat (bool_is_set), so b = true is a proposition, like IsTrue b. `}
+def is_true_from_id (b : Bool) (e : Id Bool b true.) : IsTrue b
+  ≔ tr Bool IsTrue true. b (inv Bool b true. e) ()
+
+def id_from_is_true (b : Bool) (h : IsTrue b) : Id Bool b true. ≔ match b [
+| true. ↦ true.
+| false. ↦ match h [ ]]
+
+def BoolCode (a b : Bool) : Type ≔ match a, b [
+| true., true. ↦ Unit
+| true., false. ↦ Empty
+| false., true. ↦ Empty
+| false., false. ↦ Unit]
+
+def bool_encode (a b : Bool) (p : Id Bool a b) : BoolCode a b ≔ match p [
+| true. ⤇ ()
+| false. ⤇ ()]
+
+def bool_decode (a b : Bool) (u : BoolCode a b) : Id Bool a b
+  ≔ match a, b [
+| true., true. ↦ true.
+| true., false. ↦ match u [ ]
+| false., true. ↦ match u [ ]
+| false., false. ↦ false.]
+
+def bool_code_prop (a b : Bool) : IsProp (BoolCode a b) ≔ match a, b [
+| true., true. ↦ c d ↦ refl ()
+| true., false. ↦ c ↦ match c [ ]
+| false., true. ↦ c ↦ match c [ ]
+| false., false. ↦ c d ↦ refl ()]
+
+def bool_decode_encode (a b : Bool) (p : Id Bool a b)
+  : Id (Id Bool a b) (bool_decode a b (bool_encode a b p)) p
+  ≔ match p [ true. ⤇ refl _ | false. ⤇ refl _ ]
+
+def bool_is_set : IsSet Bool
+  ≔ is_set_from_codes Bool BoolCode bool_code_prop bool_encode bool_decode
+      bool_decode_encode
 
 def band_fst (a b : Bool) (h : Id Bool (band a b) true.) : Id Bool a true.
   ≔ match a [ true. ↦ true. | false. ↦ h ]
