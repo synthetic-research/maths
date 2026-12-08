@@ -40,12 +40,20 @@ ModelSet l s is a pair of certificates of lib/golden.ny, and those are
 data: a point of Λ has many, so ModelSet l s is not a proposition
 (model_set_not_prop). model_set_point and model_set_onto are about the
 points (l, s). They do not make ℤ equivalent to the type of points
-paired with certificates, which has many elements over each point. A
-type of the points themselves needs a proposition, such as a truncation
-or a computed test of membership, and is not formalised. `}
+paired with certificates, which has many elements over each point.
+
+A type of the points themselves needs a proposition, and a computed test
+gives one. Deciding the two comparisons of ModelSet l s gives a boolean,
+model_set_test l s, true exactly when ModelSet l s has an element
+(model_set_test_sound, model_set_test_complete), and IsTrue of a boolean
+is a proposition. So LambdaPoint, the pairs (l, s) that the test
+accepts, has one element for each point of Λ. The map (l, s) ↦ l + s
+from LambdaPoint to ℤ has contractible fibres, so it is an equivalence,
+and its inverse is the two-sided walk (lambda_point_sum_equiv). `}
 
 import "../../lib/prelude"
 import "../../lib/id"
+import "../../lib/bool"
 import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/golden"
@@ -317,3 +325,148 @@ def two_sided_aperiodic (p : Nat)
        cat Tile (fib_word (nat_add (suc. p) n))
          (fib_word (nat_add n (suc. p))) (fib_word n)
          (ap fib_word (nat_add_comm (suc. p) n)) (per (pos. n)))
+
+{` A test of membership. ModelSet l s says ms_lower l s ≤ ms_middle l s
+< ms_upper l s, for l φ ≤ s + l + 1 < (l + 1) φ. Deciding the two
+comparisons (phi_le_dec, phi_lt_dec) gives a boolean, which is true
+exactly when ModelSet l s has an element (model_set_test_sound,
+model_set_test_complete). `}
+def ms_lower (l s : Int) : NPhi ≔ (
+  nat_add (minus_part s) (minus_part l),
+  plus_part l)
+
+def ms_middle (l s : Int) : NPhi ≔ (
+  suc. (nat_add (plus_part s) (plus_part l)),
+  minus_part l)
+
+def ms_upper (l s : Int) : NPhi ≔ (
+  nat_add (minus_part s) (minus_part l),
+  suc. (plus_part l))
+
+def ms_test_lower (l s : Int) : Bool
+  ≔ decide (PhiLe (ms_lower l s) (ms_middle l s))
+      (PhiLt (ms_middle l s) (ms_lower l s))
+      (phi_le_dec (ms_lower l s) (ms_middle l s))
+
+def ms_test_upper (l s : Int) : Bool
+  ≔ decide (PhiLt (ms_middle l s) (ms_upper l s))
+      (PhiLe (ms_upper l s) (ms_middle l s))
+      (phi_lt_dec (ms_middle l s) (ms_upper l s))
+
+def model_set_test (l s : Int) : Bool
+  ≔ band (ms_test_lower l s) (ms_test_upper l s)
+
+def model_set_test_sound (l s : Int) (h : IsTrue (model_set_test l s))
+  : ModelSet l s
+  ≔ (
+  decide_sound (PhiLe (ms_lower l s) (ms_middle l s))
+    (PhiLt (ms_middle l s) (ms_lower l s))
+    (phi_le_dec (ms_lower l s) (ms_middle l s))
+    (is_true_band_fst (ms_test_lower l s) (ms_test_upper l s) h),
+  decide_sound (PhiLt (ms_middle l s) (ms_upper l s))
+    (PhiLe (ms_upper l s) (ms_middle l s))
+    (phi_lt_dec (ms_middle l s) (ms_upper l s))
+    (is_true_band_snd (ms_test_lower l s) (ms_test_upper l s) h))
+
+def model_set_test_complete (l s : Int) (h : ModelSet l s)
+  : IsTrue (model_set_test l s)
+  ≔ is_true_band (ms_test_lower l s) (ms_test_upper l s)
+      (decide_complete (PhiLe (ms_lower l s) (ms_middle l s))
+         (PhiLt (ms_middle l s) (ms_lower l s))
+         (phi_le_dec (ms_lower l s) (ms_middle l s)) (h .fst)
+         (b a ↦ phi_lt_le_absurd (ms_middle l s) (ms_lower l s) b a))
+      (decide_complete (PhiLt (ms_middle l s) (ms_upper l s))
+         (PhiLe (ms_upper l s) (ms_middle l s))
+         (phi_lt_dec (ms_middle l s) (ms_upper l s)) (h .snd)
+         (b a ↦ phi_lt_le_absurd (ms_middle l s) (ms_upper l s) a b))
+
+{` The test computes: (2, 1) and (0, −1) are points of Λ, while (0, 2),
+which would need the word SS, and (−1, 0) are not. `}
+def two_one_in : IsTrue (model_set_test (pos. 2) (pos. 1)) ≔ ()
+
+def middle_point_in : IsTrue (model_set_test (pos. 0) (negsuc. 0)) ≔ ()
+
+def zero_two_out (h : IsTrue (model_set_test (pos. 0) (pos. 2))) : Empty
+  ≔ h
+
+def upper_left_out (h : IsTrue (model_set_test (negsuc. 0) (pos. 0)))
+  : Empty
+  ≔ h
+
+{` The points of Λ as a type: pairs of integers that the test accepts.
+IsTrue b is a proposition, so each point of Λ is one element of
+LambdaPoint, where ModelSet would give it one for each certificate. `}
+def LambdaPoint : Type
+  ≔ Pair (Prod Int Int) (p ↦ IsTrue (model_set_test (p .fst) (p .snd)))
+
+{` The two-sided walk reaches its step z at a point with l + s = z. `}
+def two_sided_point_sum (z : Int)
+  : Id Int (int_add (two_sided_point z .fst) (two_sided_point z .snd)) z
+  ≔ match z [
+| pos. k ↦ pos. (walk_point_sum k)
+| negsuc. n ↦ match n [
+  | zero. ↦ refl (negsuc. zero. : Int)
+  | suc. k ↦
+      negsuc.
+        (cat Nat (nat_add (suc. (walk_point k .fst)) (walk_point k .snd))
+           (suc. (nat_add (walk_point k .fst) (walk_point k .snd)))
+           (suc. k)
+           (nat_add_suc_left (walk_point k .fst) (walk_point k .snd))
+           (suc. (walk_point_sum k)))]]
+
+{` So a point (l, s) of Λ is the point of the walk at step l + s. `}
+def two_sided_point_at_sum (l s : Int) (h : ModelSet l s)
+  : Id (Prod Int Int) (two_sided_point (int_add l s)) (l, s)
+  ≔
+  let z ≔ model_set_onto l s h .fst in
+  let e ≔ model_set_onto l s h .snd in
+  let sum_z : Id Int (int_add l s) z
+    ≔ cat Int (int_add l s)
+        (int_add (two_sided_point z .fst) (two_sided_point z .snd)) z
+        (inv Int
+           (int_add (two_sided_point z .fst) (two_sided_point z .snd))
+           (int_add l s) (refl int_add (e .fst) (e .snd)))
+        (two_sided_point_sum z) in
+  cat (Prod Int Int) (two_sided_point (int_add l s)) (two_sided_point z)
+    (l, s) (ap two_sided_point sum_z) e
+
+def lambda_point_of_int (z : Int) : LambdaPoint ≔ (
+  two_sided_point z,
+  model_set_test_complete (two_sided_point z .fst) (two_sided_point z .snd)
+    (model_set_point z))
+
+def lambda_point_sum (p : LambdaPoint) : Int
+  ≔ int_add (p .fst .fst) (p .fst .snd)
+
+def lambda_point_of_sum (p : LambdaPoint)
+  : Id LambdaPoint (lambda_point_of_int (lambda_point_sum p)) p
+  ≔
+  let e
+    ≔ two_sided_point_at_sum (p .fst .fst) (p .fst .snd)
+        (model_set_test_sound (p .fst .fst) (p .fst .snd) (p .snd)) in
+  (e,
+   is_prop_over (Prod Int Int)
+     (q ↦ IsTrue (model_set_test (q .fst) (q .snd)))
+     (q ↦ is_true_prop (model_set_test (q .fst) (q .snd)))
+     (two_sided_point (lambda_point_sum p)) (p .fst) e
+     (lambda_point_of_int (lambda_point_sum p) .snd) (p .snd))
+
+{` Λ is ℤ: the map (l, s) ↦ l + s from the points of Λ to the integers
+has contractible fibres, so it is an equivalence, and the two-sided walk
+is its inverse. The fibre over z is centred at the point of the walk at
+step z. `}
+def lambda_point_sum_equiv (z : Int)
+  : Contr (Fibre LambdaPoint Int lambda_point_sum z)
+  ≔ (
+  centre ≔ (lambda_point_of_int z, two_sided_point_sum z),
+  contract ≔ a ↦
+    let p ≔ a .fst in
+    let e : Id LambdaPoint p (lambda_point_of_int z)
+      ≔ cat LambdaPoint p (lambda_point_of_int (lambda_point_sum p))
+          (lambda_point_of_int z)
+          (inv LambdaPoint (lambda_point_of_int (lambda_point_sum p)) p
+             (lambda_point_of_sum p)) (ap lambda_point_of_int (a .snd)) in
+    (e,
+     is_prop_over LambdaPoint (q ↦ Id Int (lambda_point_sum q) z)
+       (q ↦ int_is_set (lambda_point_sum q) z) p (lambda_point_of_int z) e
+       (a .snd) (two_sided_point_sum z)))

@@ -482,6 +482,85 @@ def phi_compare (n m : Nat)
   : Sum (BelowPhi n (suc. m)) (AbovePhi n (suc. m))
   ≔ phi_compare_fuel n n m (le_refl n)
 
+{` Any two numbers compare: x ≤ y or y < x. Comparing n with m φ is
+phi_compare when m ≥ 1. In general, the coordinatewise smaller parts of
+x and y are added to both sides of such a comparison, unless one of x
+and y is coordinatewise below the other. `}
+def phi_nat_le_dec (n m : Nat)
+  : Sum (PhiLe (n, zero.) (zero., m)) (PhiLt (zero., m) (n, zero.))
+  ≔ match m [
+| zero. ↦ match n [
+  | zero. ↦ inl. (phi_le_refl (zero., zero.))
+  | suc. n ↦ inr. (above_phi_zero n)]
+| suc. m ↦ match phi_compare n m [
+  | inl. below ↦ inl. (phi_lt_weaken (n, zero.) (zero., suc. m) below)
+  | inr. above ↦ inr. above]]
+
+def phi_nat_ge_dec (n m : Nat)
+  : Sum (PhiLe (zero., m) (n, zero.)) (PhiLt (n, zero.) (zero., m))
+  ≔ match m [
+| zero. ↦ inl. (phi_le_of_cle (zero., zero.) (n, zero.) ((), ()))
+| suc. m ↦ match phi_compare n m [
+  | inl. below ↦ inr. below
+  | inr. above ↦ inl. (phi_lt_weaken (zero., suc. m) (n, zero.) above)]]
+
+def le_from_not_le (m n : Nat) (h : Not (Le m n)) : Le n m
+  ≔ le_trans n (suc. n) m (le_suc n) (lt_from_not_le m n h)
+
+def phi_le_dec (x y : NPhi) : Sum (PhiLe x y) (PhiLt y x)
+  ≔ match le_dec (x .snd) (y .snd) [
+| inl. bd ↦ match le_dec (y .fst) (x .fst) [
+  | inl. ca ↦
+      let n ≔ nat_sub (x .fst) (y .fst) in
+      let m ≔ nat_sub (y .snd) (x .snd) in
+      let z : NPhi ≔ (y .fst, x .snd) in
+      let ex : Id NPhi (np_add (n, zero.) z) x ≔ (
+        sub_add_from_le (x .fst) (y .fst) ca,
+        nat_add_zero_left (x .snd)) in
+      let ey : Id NPhi (np_add (zero., m) z) y ≔ (
+        nat_add_zero_left (y .fst),
+        sub_add_from_le (y .snd) (x .snd) bd) in
+      match phi_nat_le_dec n m [
+      | inl. le ↦
+          inl.
+            (phi_le_rw (np_add (n, zero.) z) x (np_add (zero., m) z) y ex
+               ey (phi_le_add (n, zero.) (zero., m) z z le (phi_le_refl z)))
+      | inr. lt ↦
+          inr.
+            (phi_lt_rw (np_add (zero., m) z) y (np_add (n, zero.) z) x ey
+               ex (phi_lt_add (zero., m) (n, zero.) z z lt (phi_le_refl z)))]
+  | inr. ac ↦
+      inl. (phi_le_of_cle x y (le_from_not_le (y .fst) (x .fst) ac, bd))]
+| inr. db ↦ match le_dec (x .fst) (y .fst) [
+  | inl. ac ↦
+      let n ≔ nat_sub (y .fst) (x .fst) in
+      let m ≔ nat_sub (x .snd) (y .snd) in
+      let z : NPhi ≔ (x .fst, y .snd) in
+      let ex : Id NPhi (np_add (zero., m) z) x ≔ (
+        nat_add_zero_left (x .fst),
+        sub_add_from_le (x .snd) (y .snd)
+          (le_from_not_le (x .snd) (y .snd) db)) in
+      let ey : Id NPhi (np_add (n, zero.) z) y ≔ (
+        sub_add_from_le (y .fst) (x .fst) ac,
+        nat_add_zero_left (y .snd)) in
+      match phi_nat_ge_dec n m [
+      | inl. le ↦
+          inl.
+            (phi_le_rw (np_add (zero., m) z) x (np_add (n, zero.) z) y ex
+               ey (phi_le_add (zero., m) (n, zero.) z z le (phi_le_refl z)))
+      | inr. lt ↦
+          inr.
+            (phi_lt_rw (np_add (n, zero.) z) y (np_add (zero., m) z) x ey
+               ex (phi_lt_add (n, zero.) (zero., m) z z lt (phi_le_refl z)))]
+  | inr. ca ↦
+      inr.
+        (phi_lt_of_clt y x
+           (le_from_not_le (x .fst) (y .fst) ca,
+            lt_from_not_le (x .snd) (y .snd) db))]]
+
+def phi_lt_dec (x y : NPhi) : Sum (PhiLt x y) (PhiLe y x)
+  ≔ match phi_le_dec y x [ inl. le ↦ inr. le | inr. lt ↦ inl. lt ]
+
 {` Scaling by a natural number commutes with multiplication by φ. `}
 def np_scale (i : Nat) (x : NPhi) : NPhi ≔ (
   nat_mul (x .fst) i,

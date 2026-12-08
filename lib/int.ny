@@ -20,6 +20,7 @@ integer whose fifth power is 1 (fifth_root_one). `}
 
 import "prelude"
 import "id"
+import "hlevel"
 import "nat"
 import "arith"
 import "fin"
@@ -466,6 +467,40 @@ def int_eqb_refl (z : Int) : Id Bool (int_eqb z z) true. ≔ match z [
 def int_eqb_complete (z w : Int) (p : Id Int z w)
   : Id Bool (int_eqb z w) true.
   ≔ tr Int (x ↦ Id Bool (int_eqb z x) true.) z w p (int_eqb_refl z)
+
+{` Int is a set, by encode–decode: an identification of integers is one
+of their natural parts under the same constructor. `}
+def IntCode (z w : Int) : Type ≔ match z, w [
+| pos. m, pos. n ↦ NatCode m n
+| pos. _, negsuc. _ ↦ Empty
+| negsuc. _, pos. _ ↦ Empty
+| negsuc. m, negsuc. n ↦ NatCode m n]
+
+def int_code_prop (z w : Int) : IsProp (IntCode z w) ≔ match z, w [
+| pos. m, pos. n ↦ nat_code_prop m n
+| pos. _, negsuc. _ ↦ c ↦ match c [ ]
+| negsuc. _, pos. _ ↦ c ↦ match c [ ]
+| negsuc. m, negsuc. n ↦ nat_code_prop m n]
+
+def int_encode (z w : Int) (p : Id Int z w) : IntCode z w ≔ match p [
+| pos. q ⤇ nat_encode q.0 q.1 q.2
+| negsuc. q ⤇ nat_encode q.0 q.1 q.2]
+
+def int_decode (z w : Int) (c : IntCode z w) : Id Int z w ≔ match z, w [
+| pos. m, pos. n ↦ pos. (nat_decode m n c)
+| pos. _, negsuc. _ ↦ match c [ ]
+| negsuc. _, pos. _ ↦ match c [ ]
+| negsuc. m, negsuc. n ↦ negsuc. (nat_decode m n c)]
+
+def int_decode_encode (z w : Int) (p : Id Int z w)
+  : Id (Id Int z w) (int_decode z w (int_encode z w p)) p
+  ≔ match p [
+| pos. q ⤇ pos. (nat_decode_encode q.0 q.1 q.2)
+| negsuc. q ⤇ negsuc. (nat_decode_encode q.0 q.1 q.2)]
+
+def int_is_set : IsSet Int
+  ≔ is_set_from_codes Int IntCode int_code_prop int_encode int_decode
+      int_decode_encode
 
 {` Parity: npar n is true when n is odd. The parity of an integer is
 the parity of either of its parts' sum, and it turns sums into exclusive

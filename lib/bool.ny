@@ -6,6 +6,7 @@ true. true.. `}
 
 import "prelude"
 import "id"
+import "hlevel"
 
 def bnot (a : Bool) : Bool ≔ match a [ true. ↦ false. | false. ↦ true. ]
 
@@ -14,6 +15,34 @@ def band (a b : Bool) : Bool ≔ match a [ true. ↦ b | false. ↦ false. ]
 def bxor (a b : Bool) : Bool ≔ match a [ true. ↦ bnot b | false. ↦ b ]
 
 def IsTrue (b : Bool) : Type ≔ match b [ true. ↦ Unit | false. ↦ Empty ]
+
+{` IsTrue b is a proposition: Unit or Empty. `}
+def is_true_prop (b : Bool) : IsProp (IsTrue b) ≔ match b [
+| true. ↦ x y ↦ refl ()
+| false. ↦ x ↦ match x [ ]]
+
+def is_true_band (a b : Bool) (h : IsTrue a) (k : IsTrue b)
+  : IsTrue (band a b)
+  ≔ match a [ true. ↦ k | false. ↦ match h [ ] ]
+
+def is_true_band_fst (a b : Bool) (h : IsTrue (band a b)) : IsTrue a
+  ≔ match a [ true. ↦ () | false. ↦ match h [ ] ]
+
+def is_true_band_snd (a b : Bool) (h : IsTrue (band a b)) : IsTrue b
+  ≔ match a [ true. ↦ h | false. ↦ match h [ ] ]
+
+{` A decision as a boolean: decide A B u is true when u answers A. It is
+true exactly when A holds, if A and B exclude each other. `}
+def decide (A B : Type) (u : Sum A B) : Bool ≔ match u [
+| inl. _ ↦ true.
+| inr. _ ↦ false.]
+
+def decide_sound (A B : Type) (u : Sum A B) (h : IsTrue (decide A B u)) : A
+  ≔ match u [ inl. a ↦ a | inr. _ ↦ match h [ ] ]
+
+def decide_complete (A B : Type) (u : Sum A B) (a : A) (no : B → A → Empty)
+  : IsTrue (decide A B u)
+  ≔ match u [ inl. _ ↦ () | inr. b ↦ match no b a [ ] ]
 
 def no_false_eq_true (p : Id Bool false. true.) : Empty
   ≔ tr Bool IsTrue true. false. (inv Bool false. true. p) ()

@@ -3,6 +3,7 @@ nat_add m (suc. n) is suc. (nat_add m n) by definition. `}
 
 import "prelude"
 import "id"
+import "hlevel"
 
 def Nat : Type ≔ data [ zero. | suc. (_ : Nat) ]
 
@@ -29,6 +30,24 @@ def nat_decode (m n : Nat) (u : NatCode m n) : Id Nat m n ≔ match m, n [
 | zero., suc. _ ↦ match u [ ]
 | suc. _, zero. ↦ match u [ ]
 | suc. m, suc. n ↦ suc. (nat_decode m n u)]
+
+{` So Nat is a set: the codes are propositions, and decoding after
+encoding is the identity, by matching on the identification itself. `}
+def nat_code_prop (m n : Nat) : IsProp (NatCode m n) ≔ match m, n [
+| zero., zero. ↦ c d ↦ refl ()
+| zero., suc. _ ↦ c ↦ match c [ ]
+| suc. _, zero. ↦ c ↦ match c [ ]
+| suc. m, suc. n ↦ nat_code_prop m n]
+
+def nat_decode_encode (m n : Nat) (p : Id Nat m n)
+  : Id (Id Nat m n) (nat_decode m n (nat_encode m n p)) p
+  ≔ match p [
+| zero. ⤇ refl _
+| suc. q ⤇ suc. (nat_decode_encode q.0 q.1 q.2)]
+
+def nat_is_set : IsSet Nat
+  ≔ is_set_from_codes Nat NatCode nat_code_prop nat_encode nat_decode
+      nat_decode_encode
 
 def no_suc_eq_zero (n : Nat) (p : Id Nat (suc. n) zero.) : Empty
   ≔ nat_encode (suc. n) zero. p
