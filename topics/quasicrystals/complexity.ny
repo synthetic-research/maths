@@ -566,13 +566,6 @@ def entry_word (n : Nat) (e : Entry n) : Word ≔ e .word
 def words (n : Nat) (F : List (Entry n)) : List Word
   ≔ list_map (Entry n) Word (entry_word n) F
 
-def tile_dec (x y : Tile) : Sum (Id Tile x y) (Not (Id Tile x y))
-  ≔ match x, y [
-| long., long. ↦ inl. (refl long.)
-| long., short. ↦ inr. no_long_eq_short
-| short., long. ↦ inr. no_short_eq_long
-| short., short. ↦ inl. (refl short.)]
-
 def word_dec (u v : Word) : Sum (Id Word u v) (Not (Id Word u v))
   ≔ list_dec Tile tile_dec u v
 

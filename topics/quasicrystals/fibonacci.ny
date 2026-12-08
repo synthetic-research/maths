@@ -22,6 +22,14 @@ def no_long_eq_short (p : Id Tile long. short.) : Empty
 def no_short_eq_long (p : Id Tile short. long.) : Empty
   ≔ no_long_eq_short (inv Tile short. long. p)
 
+{` Equality of tiles is decidable. `}
+def tile_dec (x y : Tile) : Sum (Id Tile x y) (Not (Id Tile x y))
+  ≔ match x, y [
+| long., long. ↦ inl. (refl long.)
+| long., short. ↦ inr. no_long_eq_short
+| short., long. ↦ inr. no_short_eq_long
+| short., short. ↦ inl. (refl short.)]
+
 {` The substitution L ↦ LS, S ↦ L. `}
 def fib_letter (t : Tile) : Word ≔ match t [
 | long. ↦ cons. long. (cons. short. nil.)

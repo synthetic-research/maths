@@ -34,6 +34,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 
 - **Not eventually periodic**: there are no p ≥ 1 and N with w (n + p) = w n for every n ≥ N (`not_eventually_periodic`), and the same holds for the stream (`fib_stream_not_eventually_periodic`).
 - **The argument**: with such a period the walk would move by the same vector (a, b) in every period, so the points P_N + i (a, b) would all lie in the strip. Along (a, b) the internal coordinate l − s φ moves by a − b φ, which is not 0 because φ is irrational, while the strip is bounded; the Archimedean property of the order (`phi_archimedes` in `lib/golden.ny`) gives an i for which the point has left the strip. This is the exploration's frequency argument in projected form: a period would make the frequency of long tiles rational.
+- **An explicit failure**: for every proposed period p ≥ 1 and every N, `period_fails` computes a position n ≥ N with w(n + p) ≠ w(n), and `stream_period_fails` does the same for the stream. The argument above uses the period only before step N + p i, where i is the index that the Archimedean property computes, so a search of those steps finds the failure. With N = 0 this is the constructive statement that every proposed period fails somewhere. By computation, period 5 first fails at position 6, period 8 at 11 and period 13 at 19.
 
 ## Results in `complexity.ny`: n + 1 factors of length n
 
@@ -51,7 +52,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 | --- | --- |
 | §2 fivefold symmetry ruled out for 2D lattices | not yet |
 | §3 substitution, counts and the matrix | covered: the finite words, the matrix and its eigenvector (φ, 1), the infinite word as the unique fixed point beginning with L, and the ratio of counts tending to φ with an explicit bound |
-| §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate; the statement is negative, and an explicit position where a given period fails is not yet extracted; frequencies as limits are not formalised |
+| §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate, which is the frequency argument in projected form; constructively, an explicit position where any proposed period fails. Recurrence with bounded gaps ("local repetition survives") not yet |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
 | §6 n + 1 patterns of length n | p(n) = n + 1 for the infinite word, as an explicit list without repetition that contains every factor; SS is not a factor; balance; one right special factor of each length. The Morse–Hedlund lower bound for aperiodic words in general is not formalised |
 | §7 Penrose tilings | not yet |

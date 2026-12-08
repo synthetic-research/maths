@@ -179,15 +179,26 @@ def phi_lt_weaken (x y : NPhi) (h : PhiLt x y) : PhiLe x y ≔ (
   h .fst,
   clt_weaken (np_phi_pow (h .fst) x) (np_phi_pow (h .fst) y) (h .snd))
 
+{` Rewriting the two sides keeps the exponent k as it is, so that numbers
+computed from a comparison, such as the index of phi_archimedes, still
+evaluate. `}
 def phi_le_rw (x x' y y' : NPhi) (p : Id NPhi x x') (q : Id NPhi y y')
   (h : PhiLe x y)
   : PhiLe x' y'
-  ≔ tr NPhi (z ↦ PhiLe x' z) y y' q (tr NPhi (z ↦ PhiLe z y) x x' p h)
+  ≔ (
+  h .fst,
+  tr NPhi (z ↦ CLe (np_phi_pow (h .fst) x') (np_phi_pow (h .fst) z)) y y' q
+    (tr NPhi (z ↦ CLe (np_phi_pow (h .fst) z) (np_phi_pow (h .fst) y)) x x'
+       p (h .snd)))
 
 def phi_lt_rw (x x' y y' : NPhi) (p : Id NPhi x x') (q : Id NPhi y y')
   (h : PhiLt x y)
   : PhiLt x' y'
-  ≔ tr NPhi (z ↦ PhiLt x' z) y y' q (tr NPhi (z ↦ PhiLt z y) x x' p h)
+  ≔ (
+  h .fst,
+  tr NPhi (z ↦ CLt (np_phi_pow (h .fst) x') (np_phi_pow (h .fst) z)) y y' q
+    (tr NPhi (z ↦ CLt (np_phi_pow (h .fst) z) (np_phi_pow (h .fst) y)) x x'
+       p (h .snd)))
 
 def phi_le_trans (x y z : NPhi) (h : PhiLe x y) (k : PhiLe y z) : PhiLe x z
   ≔
@@ -422,12 +433,14 @@ def phi_compare_fuel (f n m : Nat) (h : Le n f)
       match phi_compare_fuel f (suc. m) r small [
       | inl. below ↦
           inr.
-            (tr Nat (j ↦ AbovePhi j (suc. m)) (nat_add (suc. r) (suc. m)) n
-               e (euclid_above m r below))
+            (phi_lt_rw (zero., suc. m) (zero., suc. m)
+               (nat_add (suc. r) (suc. m), zero.) (n, zero.)
+               (zero., suc. (refl m)) (e, zero.) (euclid_above m r below))
       | inr. above ↦
           inl.
-            (tr Nat (j ↦ BelowPhi j (suc. m)) (nat_add (suc. r) (suc. m)) n
-               e (euclid_below m r above))]]]
+            (phi_lt_rw (nat_add (suc. r) (suc. m), zero.) (n, zero.)
+               (zero., suc. m) (zero., suc. m) (e, zero.)
+               (zero., suc. (refl m)) (euclid_below m r above))]]]
 
 def phi_compare (n m : Nat)
   : Sum (BelowPhi n (suc. m)) (AbovePhi n (suc. m))
@@ -623,8 +636,9 @@ def phi_mul_lt_double (n : Nat)
          (phi_lt_weaken (zero., 1) (2, zero.) phi_lt_two))]
 
 {` Addition is commutative, so a sum can also be cancelled on the left. `}
-def np_add_comm (x y : NPhi) : Id NPhi (np_add x y) (np_add y x)
-  ≔ (nat_add_comm (x .fst) (y .fst), nat_add_comm (x .snd) (y .snd))
+def np_add_comm (x y : NPhi) : Id NPhi (np_add x y) (np_add y x) ≔ (
+  nat_add_comm (x .fst) (y .fst),
+  nat_add_comm (x .snd) (y .snd))
 
 def phi_lt_cancel_left (x y z : NPhi) (h : PhiLt (np_add z x) (np_add z y))
   : PhiLt x y
