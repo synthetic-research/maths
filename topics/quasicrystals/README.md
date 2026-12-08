@@ -25,6 +25,11 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 - **Uniqueness**: `fib_stream` is the only fixed point of the substitution that begins with a long tile (`fixed_point_unique`), so it is the limit of the generations. Streams with the same finite prefixes are equal (`stream_ext` in `lib/stream.ny`), again by a corecursive bisimulation.
 - **Concrete computations**: the first 21 entries of the stream are generation six, and the substitution fixes the first 55.
 
+## Results in `aperiodicity.ny`: no period
+
+- **Not eventually periodic**: there are no p ≥ 1 and N with w (n + p) = w n for every n ≥ N (`not_eventually_periodic`), and the same holds for the stream (`fib_stream_not_eventually_periodic`).
+- **The argument**: with such a period the walk would move by the same vector (a, b) in every period, so the points P_N + i (a, b) would all lie in the strip. Along (a, b) the internal coordinate l − s φ moves by a − b φ, which is not 0 because φ is irrational, while the strip is bounded; the Archimedean property of the order (`phi_archimedes` in `lib/golden.ny`) gives an i for which the point has left the strip. This is the exploration's frequency argument in projected form: a period would make the frequency of long tiles rational.
+
 `lib/golden.ny` compares numbers a + b φ with a and b natural numbers without real numbers: x ≤ y when φᵏ x ≤ φᵏ y coordinatewise for some k. Comparing n with m φ is Euclid's algorithm on n and m, and it never finds equality, which is the irrationality of φ.
 
 ## Coverage of the exploration
@@ -33,7 +38,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 | --- | --- |
 | §2 fivefold symmetry ruled out for 2D lattices | not yet |
 | §3 substitution, counts and the matrix | the finite words; the infinite word as the unique fixed point beginning with L; the limiting ratio φ not yet |
-| §4 aperiodicity | not yet |
+| §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate; the statement is negative, and an explicit position where a given period fails is not yet extracted; frequencies as limits are not formalised |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
 | §6 n + 1 patterns of length n | not yet |
 | §7 Penrose tilings | not yet |

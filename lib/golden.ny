@@ -432,3 +432,101 @@ def phi_compare_fuel (f n m : Nat) (h : Le n f)
 def phi_compare (n m : Nat)
   : Sum (BelowPhi n (suc. m)) (AbovePhi n (suc. m))
   ≔ phi_compare_fuel n n m (le_refl n)
+
+{` Scaling by a natural number commutes with multiplication by φ. `}
+def np_scale (i : Nat) (x : NPhi) : NPhi ≔ (
+  nat_mul (x .fst) i,
+  nat_mul (x .snd) i)
+
+def np_phi_scale (i : Nat) (x : NPhi)
+  : Id NPhi (np_phi (np_scale i x)) (np_scale i (np_phi x))
+  ≔ (
+  refl (nat_mul (x .snd) i),
+  inv Nat (nat_mul (nat_add (x .fst) (x .snd)) i)
+    (nat_add (nat_mul (x .fst) i) (nat_mul (x .snd) i))
+    (nat_mul_add_right (x .fst) (x .snd) i))
+
+def np_phi_pow_scale (k i : Nat) (x : NPhi)
+  : Id NPhi (np_phi_pow k (np_scale i x)) (np_scale i (np_phi_pow k x))
+  ≔ match k [
+| zero. ↦ refl (np_scale i x)
+| suc. k ↦
+    cat NPhi (np_phi (np_phi_pow k (np_scale i x)))
+      (np_phi (np_scale i (np_phi_pow k x)))
+      (np_scale i (np_phi (np_phi_pow k x)))
+      (ap np_phi (np_phi_pow_scale k i x))
+      (np_phi_scale i (np_phi_pow k x))]
+
+def mul_suc_left (a i : Nat)
+  : Id Nat (nat_mul (suc. a) i) (nat_add (nat_mul a i) i)
+  ≔ cat Nat (nat_mul (suc. a) i) (nat_add (nat_mul a i) (nat_mul 1 i))
+      (nat_add (nat_mul a i) i) (nat_mul_add_right a 1 i)
+      (ap (nat_add (nat_mul a i)) (nat_mul_one_left i))
+
+def nat_add_shuffle (a b c d : Nat)
+  : Id Nat (nat_add a (nat_add c (nat_add b d)))
+      (nat_add (nat_add a b) (nat_add c d))
+  ≔ inv Nat (nat_add (nat_add a b) (nat_add c d))
+      (nat_add a (nat_add c (nat_add b d)))
+      (cat Nat (nat_add (nat_add a b) (nat_add c d))
+         (nat_add (nat_add a c) (nat_add b d))
+         (nat_add a (nat_add c (nat_add b d)))
+         (nat_add_interchange a b c d) (nat_add_assoc a c (nat_add b d)))
+
+{` The Archimedean property: if x < y then i x + z ≤ i y for some i.
+Below, X < Y coordinatewise with the second coordinates at least 1
+apart, and i is the sum of the coordinates of Z; then one
+multiplication by φ gives i X + Z ≤ i Y coordinatewise. `}
+def archimedes_step (X Y Z : NPhi) (h : CLt X Y)
+  : CLe (np_phi (np_add (np_scale (nat_add (Z .fst) (Z .snd)) X) Z))
+      (np_phi (np_scale (nat_add (Z .fst) (Z .snd)) Y))
+  ≔
+  let i ≔ nat_add (Z .fst) (Z .snd) in
+  let gap : Le (nat_add (nat_mul (X .snd) i) i) (nat_mul (Y .snd) i)
+    ≔ le_from_id (nat_mul (suc. (X .snd)) i)
+        (nat_add (nat_mul (X .snd) i) i) (nat_mul (Y .snd) i)
+        (mul_suc_left (X .snd) i)
+        (mul_le_mul_right (suc. (X .snd)) (Y .snd) i (h .snd)) in
+  (le_trans (nat_add (nat_mul (X .snd) i) (Z .snd))
+     (nat_add (nat_mul (X .snd) i) i) (nat_mul (Y .snd) i)
+     (add_le_add_left (Z .snd) i (nat_mul (X .snd) i)
+        (le_add_left (Z .fst) (Z .snd))) gap,
+   le_from_id
+     (nat_add (nat_mul (X .fst) i) (nat_add (nat_mul (X .snd) i) i))
+     (nat_add (nat_add (nat_mul (X .fst) i) (Z .fst))
+        (nat_add (nat_mul (X .snd) i) (Z .snd)))
+     (nat_add (nat_mul (Y .fst) i) (nat_mul (Y .snd) i))
+     (nat_add_shuffle (nat_mul (X .fst) i) (Z .fst) (nat_mul (X .snd) i)
+        (Z .snd))
+     (add_le_add (nat_mul (X .fst) i) (nat_mul (Y .fst) i)
+        (nat_add (nat_mul (X .snd) i) i) (nat_mul (Y .snd) i)
+        (mul_le_mul_right (X .fst) (Y .fst) i (h .fst)) gap))
+
+def phi_archimedes (x y z : NPhi) (h : PhiLt x y)
+  : Pair Nat (i ↦ PhiLe (np_add (np_scale i x) z) (np_scale i y))
+  ≔
+  let k ≔ h .fst in
+  let Z ≔ np_phi_pow k z in
+  let i ≔ nat_add (Z .fst) (Z .snd) in
+  let left
+    : Id NPhi (np_add (np_scale i (np_phi_pow k x)) Z)
+        (np_phi_pow k (np_add (np_scale i x) z))
+    ≔ inv NPhi (np_phi_pow k (np_add (np_scale i x) z))
+        (np_add (np_scale i (np_phi_pow k x)) Z)
+        (cat NPhi (np_phi_pow k (np_add (np_scale i x) z))
+           (np_add (np_phi_pow k (np_scale i x)) Z)
+           (np_add (np_scale i (np_phi_pow k x)) Z)
+           (np_phi_pow_add k (np_scale i x) z)
+           (ap (u ↦ np_add u Z) (np_phi_pow_scale k i x))) in
+  (i,
+   (suc. k,
+    tr NPhi (u ↦ CLe (np_phi u) (np_phi (np_phi_pow k (np_scale i y))))
+      (np_add (np_scale i (np_phi_pow k x)) Z)
+      (np_phi_pow k (np_add (np_scale i x) z)) left
+      (tr NPhi
+         (u ↦
+          CLe (np_phi (np_add (np_scale i (np_phi_pow k x)) Z)) (np_phi u))
+         (np_scale i (np_phi_pow k y)) (np_phi_pow k (np_scale i y))
+         (inv NPhi (np_phi_pow k (np_scale i y))
+            (np_scale i (np_phi_pow k y)) (np_phi_pow_scale k i y))
+         (archimedes_step (np_phi_pow k x) (np_phi_pow k y) Z (h .snd)))))
