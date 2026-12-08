@@ -760,3 +760,126 @@ def phi_lt_cancel_left (x y z : NPhi) (h : PhiLt (np_add z x) (np_add z y))
   ≔ phi_lt_cancel x y z
       (phi_lt_rw (np_add z x) (np_add x z) (np_add z y) (np_add y z)
          (np_add_comm z x) (np_add_comm z y) h)
+
+{` Rearranging sums. `}
+def np_add_right_comm (x y z : NPhi)
+  : Id NPhi (np_add (np_add x y) z) (np_add (np_add x z) y)
+  ≔ (
+  nat_add_right_comm (x .fst) (y .fst) (z .fst),
+  nat_add_right_comm (x .snd) (y .snd) (z .snd))
+
+def np_add_interchange (x y z w : NPhi)
+  : Id NPhi (np_add (np_add x y) (np_add z w))
+      (np_add (np_add x z) (np_add y w))
+  ≔ (
+  nat_add_interchange (x .fst) (y .fst) (z .fst) (w .fst),
+  nat_add_interchange (x .snd) (y .snd) (z .snd) (w .snd))
+
+{` Comparing differences. Read PhiLe (np_add a d) (np_add c b) as
+a − b ≤ c − d: it carries over to any other way a' − b' and c' − d' of
+writing the two differences, that is with a + b' = a' + b and
+c + d' = c' + d (phi_le_diff, phi_lt_diff). In particular L ≤ M gives
+L' ≤ M' when M − L = M' − L' (phi_le_shift, phi_lt_shift). `}
+def diff_shift (a b d a' b' d' : NPhi)
+  (e : Id NPhi (np_add a b') (np_add a' b))
+  : Id NPhi (np_add (np_add a d) (np_add b' d'))
+      (np_add (np_add a' d') (np_add b d))
+  ≔ calc
+  np_add (np_add a d) (np_add b' d')
+  = np_add (np_add a b') (np_add d d')
+      by np_add_interchange a d b' d'
+  = np_add (np_add a' b) (np_add d d')
+      by ap (u ↦ np_add u (np_add d d')) e
+  = np_add (np_add a' b) (np_add d' d)
+      by ap (np_add (np_add a' b)) (np_add_comm d d')
+  = np_add (np_add a' d') (np_add b d)
+      by np_add_interchange a' b d' d ∎
+
+def diff_shift_right (c b d c' b' d' : NPhi)
+  (f : Id NPhi (np_add c d') (np_add c' d))
+  : Id NPhi (np_add (np_add c b) (np_add b' d'))
+      (np_add (np_add c' b') (np_add b d))
+  ≔ calc
+  np_add (np_add c b) (np_add b' d')
+  = np_add (np_add c b) (np_add d' b')
+      by ap (np_add (np_add c b)) (np_add_comm b' d')
+  = np_add (np_add c' b') (np_add d b)
+      by diff_shift c d b c' d' b' f
+  = np_add (np_add c' b') (np_add b d)
+      by ap (np_add (np_add c' b')) (np_add_comm d b) ∎
+
+def phi_le_diff (a b c d a' b' c' d' : NPhi)
+  (e : Id NPhi (np_add a b') (np_add a' b))
+  (f : Id NPhi (np_add c d') (np_add c' d))
+  (h : PhiLe (np_add a d) (np_add c b))
+  : PhiLe (np_add a' d') (np_add c' b')
+  ≔ phi_le_cancel (np_add a' d') (np_add c' b') (np_add b d)
+      (phi_le_rw (np_add (np_add a d) (np_add b' d'))
+         (np_add (np_add a' d') (np_add b d))
+         (np_add (np_add c b) (np_add b' d'))
+         (np_add (np_add c' b') (np_add b d)) (diff_shift a b d a' b' d' e)
+         (diff_shift_right c b d c' b' d' f)
+         (phi_le_add (np_add a d) (np_add c b) (np_add b' d')
+            (np_add b' d') h (phi_le_refl (np_add b' d'))))
+
+def phi_lt_diff (a b c d a' b' c' d' : NPhi)
+  (e : Id NPhi (np_add a b') (np_add a' b))
+  (f : Id NPhi (np_add c d') (np_add c' d))
+  (h : PhiLt (np_add a d) (np_add c b))
+  : PhiLt (np_add a' d') (np_add c' b')
+  ≔ phi_lt_cancel (np_add a' d') (np_add c' b') (np_add b d)
+      (phi_lt_rw (np_add (np_add a d) (np_add b' d'))
+         (np_add (np_add a' d') (np_add b d))
+         (np_add (np_add c b) (np_add b' d'))
+         (np_add (np_add c' b') (np_add b d)) (diff_shift a b d a' b' d' e)
+         (diff_shift_right c b d c' b' d' f)
+         (phi_lt_add (np_add a d) (np_add c b) (np_add b' d')
+            (np_add b' d') h (phi_le_refl (np_add b' d'))))
+
+def phi_le_shift (L M L' M' : NPhi)
+  (e : Id NPhi (np_add M L') (np_add M' L)) (h : PhiLe L M)
+  : PhiLe L' M'
+  ≔ phi_le_cancel L' M' L
+      (phi_le_rw (np_add L L') (np_add L' L) (np_add M L') (np_add M' L)
+         (np_add_comm L L') e (phi_le_add L M L' L' h (phi_le_refl L')))
+
+def phi_lt_shift (L M L' M' : NPhi)
+  (e : Id NPhi (np_add M L') (np_add M' L)) (h : PhiLt L M)
+  : PhiLt L' M'
+  ≔ phi_lt_cancel L' M' L
+      (phi_lt_rw (np_add L L') (np_add L' L) (np_add M L') (np_add M' L)
+         (np_add_comm L L') e (phi_lt_add L M L' L' h (phi_le_refl L')))
+
+{` Antisymmetry: x ≤ y ≤ x only when x and y are the same pair. Read as
+real numbers, a + b φ determines a and b, which is the irrationality of
+φ once more. `}
+def np_phi_injective (x y : NPhi) (e : Id NPhi (np_phi x) (np_phi y))
+  : Id NPhi x y
+  ≔ (
+  nat_add_cancel_right (x .snd) (x .fst) (y .fst)
+    (cat Nat (nat_add (x .fst) (x .snd)) (nat_add (y .fst) (y .snd))
+       (nat_add (y .fst) (x .snd)) (e .snd)
+       (ap (nat_add (y .fst)) (inv Nat (x .snd) (y .snd) (e .fst)))),
+  e .fst)
+
+def np_phi_pow_injective (k : Nat) (x y : NPhi)
+  (e : Id NPhi (np_phi_pow k x) (np_phi_pow k y))
+  : Id NPhi x y
+  ≔ match k [
+| zero. ↦ e
+| suc. k ↦
+    np_phi_pow_injective k x y
+      (np_phi_injective (np_phi_pow k x) (np_phi_pow k y) e)]
+
+def cle_antisym (x y : NPhi) (h : CLe x y) (k : CLe y x) : Id NPhi x y ≔ (
+  le_antisym (x .fst) (y .fst) (h .fst) (k .fst),
+  le_antisym (x .snd) (y .snd) (h .snd) (k .snd))
+
+def phi_le_antisym (x y : NPhi) (h : PhiLe x y) (k : PhiLe y x)
+  : Id NPhi x y
+  ≔
+  let n ≔ nat_add (h .fst) (k .fst) in
+  np_phi_pow_injective n x y
+    (cle_antisym (np_phi_pow n x) (np_phi_pow n y)
+       (lift_left CLe cle_phi (h .fst) (k .fst) x y (h .snd))
+       (lift_right CLe cle_phi (h .fst) (k .fst) y x (k .snd)))

@@ -30,9 +30,7 @@ reflection of the point at step k. Its points are exactly those of Λ
 (model_set_point, model_set_onto), and each step P (z + 1) − P z is a
 tile, L = (1, 0) or S = (0, 1), the letter at z of the two-sided word:
 the Fibonacci word read backwards, then L S, then the word
-(two_sided_word, two_sided_step). Each step adds φ or 1 to x, so P lists
-Λ in increasing order, and neighbours in Λ are φ or 1 apart; the order
-on ℤ[φ] itself is not formalised. The two-sided word is not periodic,
+(two_sided_word, two_sided_step). The two-sided word is not periodic,
 since its right half, the Fibonacci word, is not even eventually
 periodic (two_sided_aperiodic).
 
@@ -49,7 +47,16 @@ model_set_test l s, true exactly when ModelSet l s has an element
 is a proposition. So LambdaPoint, the pairs (l, s) that the test
 accepts, has one element for each point of Λ. The map (l, s) ↦ l + s
 from LambdaPoint to ℤ has contractible fibres, so it is an equivalence,
-and its inverse is the two-sided walk (lambda_point_sum_equiv). `}
+and its inverse is the two-sided walk (lambda_point_sum_equiv).
+
+With the order on ℤ[φ] of lib/zphi.ny, the definition of Λ holds as the
+exploration states it: ModelSet l s exactly when x = s + l φ has x* in
+[−1, φ − 1) (model_set_window, window_model_set). Each step of P adds φ
+or 1 to x, so P lists Λ in increasing order: P z < P w exactly when
+z < w (two_sided_x_lt_from_lt, lt_from_two_sided_x_lt). So the
+equivalence of LambdaPoint with ℤ preserves and reflects the order, and
+neighbours in Λ are φ or 1 apart, with no point of Λ between them
+(no_lambda_point_between). `}
 
 import "../../lib/prelude"
 import "../../lib/id"
@@ -58,6 +65,7 @@ import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/golden"
 import "../../lib/int"
+import "../../lib/zphi"
 import "../../lib/hlevel"
 import "fibonacci"
 import "cut_and_project"
@@ -470,3 +478,255 @@ def lambda_point_sum_equiv (z : Int)
      is_prop_over LambdaPoint (q ↦ Id Int (lambda_point_sum q) z)
        (q ↦ int_is_set (lambda_point_sum q) z) p (lambda_point_of_int z) e
        (a .snd) (two_sided_point_sum z)))
+
+{` Λ inside ℤ[φ], as the exploration defines it: the numbers x whose
+conjugate x* lies in [−1, φ − 1). A point (l, s) is the number
+x = s + l φ (lambda_x), with x* = (s + l) − l φ. The two comparisons of
+InWindow x and those of ModelSet l s compare the same differences
+(window_lower_id, window_upper_id), so each gives the other
+(model_set_window, window_model_set). `}
+def lambda_x (p : Prod Int Int) : ZPhi ≔ (p .snd, p .fst)
+
+def InWindow (x : ZPhi) : Type
+  ≔ Prod (ZPhiLe (negsuc. 0, pos. 0) (zphi_star x))
+      (ZPhiLt (zphi_star x) (negsuc. 0, pos. 1))
+
+def window_lower_id (l s : Int)
+  : Id NPhi
+      (np_add (ms_middle l s)
+         (zphi_cross (negsuc. 0, pos. 0) (zphi_star (s, l))))
+      (np_add (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 0))
+         (ms_lower l s))
+  ≔
+  let sp ≔ plus_part s in
+  let sm ≔ minus_part s in
+  let lp ≔ plus_part l in
+  let lm ≔ minus_part l in
+  let p1 ≔ plus_part (int_add s l) in
+  let m1 ≔ minus_part (int_add s l) in
+  (calc
+     nat_add (suc. (nat_add sp lp)) (nat_add 0 m1)
+     = nat_add (suc. (nat_add sp lp)) m1
+         by ap (nat_add (suc. (nat_add sp lp))) (nat_add_zero_left m1)
+     = suc. (nat_add (nat_add sp lp) m1)
+         by nat_add_suc_left (nat_add sp lp) m1
+     = suc. (nat_add p1 (nat_add sm lm))
+         by suc.
+              (inv Nat (nat_add p1 (nat_add sm lm))
+                 (nat_add (nat_add sp lp) m1)
+                 (parts_sub_nat (nat_add sp lp) (nat_add sm lm)))
+     = nat_add (suc. p1) (nat_add sm lm)
+         by ← nat_add_suc_left p1 (nat_add sm lm) ∎,
+   calc
+     nat_add lm (nat_add 0 (minus_part (int_neg l)))
+     = nat_add lm (minus_part (int_neg l))
+         by ap (nat_add lm) (nat_add_zero_left (minus_part (int_neg l)))
+     = nat_add (plus_part (int_neg l)) lp
+         by ← parts_sub_nat lm lp ∎)
+
+def window_upper_id (l s : Int)
+  : Id NPhi
+      (np_add (ms_upper l s)
+         (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 1)))
+      (np_add (zphi_cross (negsuc. 0, pos. 1) (zphi_star (s, l)))
+         (ms_middle l s))
+  ≔
+  let sp ≔ plus_part s in
+  let sm ≔ minus_part s in
+  let lp ≔ plus_part l in
+  let lm ≔ minus_part l in
+  let p1 ≔ plus_part (int_add s l) in
+  let m1 ≔ minus_part (int_add s l) in
+  let p2 ≔ plus_part (int_neg l) in
+  let m2 ≔ minus_part (int_neg l) in
+  (suc.
+     (calc
+        nat_add (nat_add sm lm) p1
+        = nat_add p1 (nat_add sm lm)
+            by nat_add_comm (nat_add sm lm) p1
+        = nat_add (nat_add sp lp) m1
+            by parts_sub_nat (nat_add sp lp) (nat_add sm lm)
+        = nat_add m1 (nat_add sp lp)
+            by nat_add_comm (nat_add sp lp) m1
+        = nat_add (nat_add 0 m1) (nat_add sp lp)
+            by ap (u ↦ nat_add u (nat_add sp lp))
+                 (inv Nat (nat_add 0 m1) m1 (nat_add_zero_left m1)) ∎),
+   calc
+     nat_add (suc. lp) p2
+     = suc. (nat_add lp p2)
+         by nat_add_suc_left lp p2
+     = suc. (nat_add p2 lp)
+         by suc. (nat_add_comm lp p2)
+     = suc. (nat_add lm m2)
+         by suc. (parts_sub_nat lm lp)
+     = suc. (nat_add m2 lm)
+         by suc. (nat_add_comm lm m2)
+     = nat_add (suc. m2) lm
+         by ← nat_add_suc_left m2 lm
+     = nat_add (nat_add 1 m2) lm
+         by ap (u ↦ nat_add u lm)
+              (inv Nat (nat_add 1 m2) (suc. m2)
+                 (cat Nat (nat_add 1 m2) (suc. (nat_add 0 m2)) (suc. m2)
+                    (nat_add_suc_left 0 m2) (suc. (nat_add_zero_left m2)))) ∎)
+
+def model_set_window (l s : Int) (h : ModelSet l s)
+  : InWindow (lambda_x (l, s))
+  ≔ (
+  phi_le_shift (ms_lower l s) (ms_middle l s)
+    (zphi_cross (negsuc. 0, pos. 0) (zphi_star (s, l)))
+    (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 0))
+    (window_lower_id l s) (h .fst),
+  phi_lt_shift (ms_middle l s) (ms_upper l s)
+    (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 1))
+    (zphi_cross (negsuc. 0, pos. 1) (zphi_star (s, l)))
+    (window_upper_id l s) (h .snd))
+
+def window_model_set (l s : Int) (h : InWindow (lambda_x (l, s)))
+  : ModelSet l s
+  ≔ (
+  phi_le_shift (zphi_cross (negsuc. 0, pos. 0) (zphi_star (s, l)))
+    (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 0)) (ms_lower l s)
+    (ms_middle l s)
+    (inv NPhi
+       (np_add (ms_middle l s)
+          (zphi_cross (negsuc. 0, pos. 0) (zphi_star (s, l))))
+       (np_add (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 0))
+          (ms_lower l s)) (window_lower_id l s)) (h .fst),
+  phi_lt_shift (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 1))
+    (zphi_cross (negsuc. 0, pos. 1) (zphi_star (s, l))) (ms_middle l s)
+    (ms_upper l s)
+    (inv NPhi
+       (np_add (ms_upper l s)
+          (zphi_cross (zphi_star (s, l)) (negsuc. 0, pos. 1)))
+       (np_add (zphi_cross (negsuc. 0, pos. 1) (zphi_star (s, l)))
+          (ms_middle l s)) (window_upper_id l s)) (h .snd))
+
+{` So the points of LambdaPoint are the numbers in the window. `}
+def lambda_point_x (p : LambdaPoint) : ZPhi ≔ lambda_x (p .fst)
+
+def lambda_point_in_window (p : LambdaPoint) : InWindow (lambda_point_x p)
+  ≔ model_set_window (p .fst .fst) (p .fst .snd)
+      (model_set_test_sound (p .fst .fst) (p .fst .snd) (p .snd))
+
+def lambda_point_of_window (x : ZPhi) (h : InWindow x) : LambdaPoint ≔ (
+  (x .snd, x .fst),
+  model_set_test_complete (x .snd) (x .fst)
+    (window_model_set (x .snd) (x .fst) h))
+
+{` The order. Each step of the two-sided walk adds φ to x, for the tile
+L, or 1, for the tile S (two_sided_x_step), and both are positive. So
+the walk lists Λ in increasing order: its point at step z is below its
+point at step w exactly when z < w (two_sided_x_lt_from_lt,
+lt_from_two_sided_x_lt). The correspondence of LambdaPoint with ℤ
+preserves and reflects the order (lambda_x_lt_from_sum_lt,
+sum_lt_from_lambda_x_lt), neighbours are φ or 1 apart as the two-sided
+word says, and no point of Λ lies strictly between them
+(no_lambda_point_between). `}
+def two_sided_x (z : Int) : ZPhi ≔ lambda_x (two_sided_point z)
+
+{` The gap of a tile: φ for L and 1 for S. `}
+def tile_gap (t : Tile) : ZPhi ≔ (tile_vec t .snd, tile_vec t .fst)
+
+def tile_gap_long : Id ZPhi (tile_gap long.) zphi_phi ≔ refl zphi_phi
+
+def tile_gap_short : Id ZPhi (tile_gap short.) zphi_one ≔ refl zphi_one
+
+def tile_gap_pos (t : Tile) : ZPhiLt zphi_zero (tile_gap t) ≔ match t [
+| long. ↦ zphi_zero_lt_phi
+| short. ↦ zphi_zero_lt_one]
+
+def two_sided_x_step (z : Int)
+  : Id ZPhi (two_sided_x (int_add z (pos. 1)))
+      (zphi_add (two_sided_x z) (tile_gap (two_sided_word z)))
+  ≔ ap lambda_x (two_sided_step z)
+
+def two_sided_x_lt_next (z : Int)
+  : ZPhiLt (two_sided_x z) (two_sided_x (int_add z (pos. 1)))
+  ≔ zphi_lt_rw (two_sided_x z) (two_sided_x z)
+      (zphi_add (two_sided_x z) (tile_gap (two_sided_word z)))
+      (two_sided_x (int_add z (pos. 1))) (refl (two_sided_x z))
+      (inv ZPhi (two_sided_x (int_add z (pos. 1)))
+         (zphi_add (two_sided_x z) (tile_gap (two_sided_word z)))
+         (two_sided_x_step z))
+      (zphi_lt_add_pos (two_sided_x z) (tile_gap (two_sided_word z))
+         (tile_gap_pos (two_sided_word z)))
+
+def two_sided_x_increasing (z : Int) (k : Nat)
+  : ZPhiLt (two_sided_x z) (two_sided_x (int_add z (pos. (suc. k))))
+  ≔ match k [
+| zero. ↦ two_sided_x_lt_next z
+| suc. k ↦
+    zphi_lt_trans (two_sided_x z) (two_sided_x (int_add z (pos. (suc. k))))
+      (two_sided_x (int_add z (pos. (suc. (suc. k)))))
+      (two_sided_x_increasing z k)
+      (zphi_lt_rw (two_sided_x (int_add z (pos. (suc. k))))
+         (two_sided_x (int_add z (pos. (suc. k))))
+         (two_sided_x (int_add (int_add z (pos. (suc. k))) (pos. 1)))
+         (two_sided_x (int_add z (pos. (suc. (suc. k)))))
+         (refl (two_sided_x (int_add z (pos. (suc. k)))))
+         (ap two_sided_x (int_add_assoc z (pos. (suc. k)) (pos. 1)))
+         (two_sided_x_lt_next (int_add z (pos. (suc. k)))))]
+
+def two_sided_x_lt_from_lt (z w : Int) (h : IntLt z w)
+  : ZPhiLt (two_sided_x z) (two_sided_x w)
+  ≔ zphi_lt_rw (two_sided_x z) (two_sided_x z)
+      (two_sided_x (int_add z (pos. (suc. (h .fst))))) (two_sided_x w)
+      (refl (two_sided_x z)) (ap two_sided_x (h .snd))
+      (two_sided_x_increasing z (h .fst))
+
+def lt_from_two_sided_x_lt (z w : Int)
+  (h : ZPhiLt (two_sided_x z) (two_sided_x w))
+  : IntLt z w
+  ≔ match int_trichotomy z w [
+| inl. lt ↦ lt
+| inr. r ↦ match r [
+  | inl. e ↦
+    match
+      zphi_lt_irrefl (two_sided_x w)
+        (zphi_lt_rw (two_sided_x z) (two_sided_x w) (two_sided_x w)
+           (two_sided_x w) (ap two_sided_x e) (refl (two_sided_x w)) h) [ ]
+  | inr. gt ↦
+    match
+      zphi_lt_asym (two_sided_x z) (two_sided_x w) h
+        (two_sided_x_lt_from_lt w z gt) [ ]]]
+
+def lambda_point_x_at_sum (p : LambdaPoint)
+  : Id ZPhi (two_sided_x (lambda_point_sum p)) (lambda_point_x p)
+  ≔ ap lambda_x (lambda_point_of_sum p .fst)
+
+def lambda_x_lt_from_sum_lt (p q : LambdaPoint)
+  (h : IntLt (lambda_point_sum p) (lambda_point_sum q))
+  : ZPhiLt (lambda_point_x p) (lambda_point_x q)
+  ≔ zphi_lt_rw (two_sided_x (lambda_point_sum p)) (lambda_point_x p)
+      (two_sided_x (lambda_point_sum q)) (lambda_point_x q)
+      (lambda_point_x_at_sum p) (lambda_point_x_at_sum q)
+      (two_sided_x_lt_from_lt (lambda_point_sum p) (lambda_point_sum q) h)
+
+def sum_lt_from_lambda_x_lt (p q : LambdaPoint)
+  (h : ZPhiLt (lambda_point_x p) (lambda_point_x q))
+  : IntLt (lambda_point_sum p) (lambda_point_sum q)
+  ≔ lt_from_two_sided_x_lt (lambda_point_sum p) (lambda_point_sum q)
+      (zphi_lt_rw (lambda_point_x p) (two_sided_x (lambda_point_sum p))
+         (lambda_point_x q) (two_sided_x (lambda_point_sum q))
+         (inv ZPhi (two_sided_x (lambda_point_sum p)) (lambda_point_x p)
+            (lambda_point_x_at_sum p))
+         (inv ZPhi (two_sided_x (lambda_point_sum q)) (lambda_point_x q)
+            (lambda_point_x_at_sum q)) h)
+
+def no_lambda_point_between (z : Int) (p : LambdaPoint)
+  (h : ZPhiLt (two_sided_x z) (lambda_point_x p))
+  (k : ZPhiLt (lambda_point_x p) (two_sided_x (int_add z (pos. 1))))
+  : Empty
+  ≔
+  let e
+    ≔ inv ZPhi (two_sided_x (lambda_point_sum p)) (lambda_point_x p)
+        (lambda_point_x_at_sum p) in
+  no_int_between z (lambda_point_sum p)
+    (lt_from_two_sided_x_lt z (lambda_point_sum p)
+       (zphi_lt_rw (two_sided_x z) (two_sided_x z) (lambda_point_x p)
+          (two_sided_x (lambda_point_sum p)) (refl (two_sided_x z)) e h))
+    (lt_from_two_sided_x_lt (lambda_point_sum p) (int_add z (pos. 1))
+       (zphi_lt_rw (lambda_point_x p) (two_sided_x (lambda_point_sum p))
+          (two_sided_x (int_add z (pos. 1)))
+          (two_sided_x (int_add z (pos. 1))) e
+          (refl (two_sided_x (int_add z (pos. 1)))) k))
