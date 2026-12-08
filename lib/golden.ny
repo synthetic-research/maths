@@ -7,7 +7,12 @@ real numbers they stand for would be, but without real numbers: x ≤ y
 when φᵏ x ≤ φᵏ y coordinatewise for some k, and x < y when moreover
 the second coordinates differ. For real numbers this is the usual
 order: if y − x is positive, the coordinates of φᵏ (y − x) are
-eventually both positive.
+eventually both positive. That is an argument, not a proof, as the
+library has no real numbers. What is proved, in zphi_ring.ny, is that
+the order of ℤ[φ] built from this one is the order of the values
+a + b r in every ordered commutative ring with an element r > 1 such
+that r² = r + 1: evaluation at r preserves and reflects it. The real
+numbers with r = φ would be such a ring.
 
 The order is preserved and reflected by multiplication by φ and by
 adding a number to both sides. Comparing a natural number n with m φ
