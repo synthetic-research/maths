@@ -164,11 +164,14 @@ def move (l s : Nat) (t : Tile) : Prod Nat Nat ≔ match t [
 | long. ↦ (suc. l, s)
 | short. ↦ (l, suc. s)]
 
+{` One step of the walk. The walk passes the point to step once, so that
+evaluating it takes linear rather than exponential time. `}
+def step (p : Prod Nat Nat) : Prod Nat Nat
+  ≔ move (p .fst) (p .snd) (next_tile (p .fst) (p .snd))
+
 def walk_point (k : Nat) : Prod Nat Nat ≔ match k [
 | zero. ↦ (zero., zero.)
-| suc. k ↦
-    move (walk_point k .fst) (walk_point k .snd)
-      (next_tile (walk_point k .fst) (walk_point k .snd))]
+| suc. k ↦ step (walk_point k)]
 
 {` The infinite Fibonacci word, letter by letter. `}
 def fib_word (k : Nat) : Tile

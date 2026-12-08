@@ -18,6 +18,13 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 - **Substitution is projection**: the map (l, s) ↦ (s + l, l) multiplies x by φ, and sends the word read by the walk from a point of the strip to its substitute, read from the image point (`inflate_legal`). So the walk reads every generation: its first fib (n + 2) tiles are generation n (`walk_reads_generation`).
 - **Concrete computations**: evaluating the comparisons gives the first 21 and 55 tiles, generations six and eight.
 
+## Results in `infinite_word.ny`: the infinite word
+
+- **The stream**: unfolding the walk corecursively gives the infinite Fibonacci word as a stream of tiles, `fib_stream`. Its first fib (n + 2) entries are generation n, and its entries are the letters `fib_word` of the walk.
+- **Self-similarity**: the substitution acts on streams, and it fixes `fib_stream` (`sigma_fixes_fib_stream`). In Narya an identification of two streams is, by definition, a bisimulation, a stream of identifications of their entries. The proof is therefore a corecursive definition, with no axiom: from each point of the strip, the substitute of the walk is the walk from the image point.
+- **Uniqueness**: `fib_stream` is the only fixed point of the substitution that begins with a long tile (`fixed_point_unique`), so it is the limit of the generations. Streams with the same finite prefixes are equal (`stream_ext` in `lib/stream.ny`), again by a corecursive bisimulation.
+- **Concrete computations**: the first 21 entries of the stream are generation six, and the substitution fixes the first 55.
+
 `lib/golden.ny` compares numbers a + b φ with a and b natural numbers without real numbers: x ≤ y when φᵏ x ≤ φᵏ y coordinatewise for some k. Comparing n with m φ is Euclid's algorithm on n and m, and it never finds equality, which is the irrationality of φ.
 
 ## Coverage of the exploration
@@ -25,7 +32,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 | Section | Status |
 | --- | --- |
 | §2 fivefold symmetry ruled out for 2D lattices | not yet |
-| §3 substitution, counts and the matrix | the finite words, as above; the limiting ratio φ not yet |
+| §3 substitution, counts and the matrix | the finite words; the infinite word as the unique fixed point beginning with L; the limiting ratio φ not yet |
 | §4 aperiodicity | not yet |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
 | §6 n + 1 patterns of length n | not yet |
@@ -37,7 +44,7 @@ Avoiding SS does not imply aperiodicity: LSLSLS… avoids it too.
 
 ## Verification
 
-The sources use no axioms or holes, and take `Nat`, `Bool`, `List`, the Fibonacci numbers `fib` and the comparisons with φ from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; every recursive call here is on a structurally smaller word or number. See `lib/README.md` for details. Narya's ambient theory is experimental.
+The sources use no axioms or holes, and take `Nat`, `Bool`, `List`, the Fibonacci numbers `fib` and the comparisons with φ from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination, nor productivity, nor strict positivity, so a passing check shows that the sources type-check. Every recursive call here is on a structurally smaller word or number, and every corecursive call in `infinite_word.ny` (in `sigma`, `walk_stream` and `sigma_walk`) is the whole value of a field of a comatch. See `lib/README.md` for details. Narya's ambient theory is experimental.
 
 ## Reading
 

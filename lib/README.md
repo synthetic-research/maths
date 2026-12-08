@@ -8,8 +8,9 @@ Narya definitions shared by the topics in this repository. CI checks every file 
 | `id.ny` | transport `tr`, inverse `inv`, composition `cat`, function extensionality `funext` and its converse `happly`, `Contr`, `Fibre` |
 | `nat.ny` | `Nat`, addition and its laws, encode–decode for `Id Nat`, the order `Le`, `length` |
 | `hlevel.ny` | propositions `IsProp` and sets `IsSet`, the encode–decode criterion `is_set_from_codes`, filling squares in a set `is_set_square`, and identifications over an identification in a family of propositions `is_prop_over` |
-| `arith.ny` | rearranging sums, truncated subtraction `nat_sub` and its laws under `Le`, multiplication `nat_mul` and distributivity, `le_add_right`, `le_from_id_upper`, decidability of `Le` (`le_dec`), monotonicity of addition and multiplication (`add_le_add`, `mul_le_mul_right`), cancellation (`le_from_add_le_add_right`), antisymmetry (`le_antisym`) and uniqueness of proofs of `Le`, also over identifications (`le_is_prop`, `le_is_prop_over`), the Fibonacci numbers `fib` |
-| `list.ny` | concatenation `append` and its laws, `length_append`, prefixes `IsPrefix`, and substitutions `substitute`, which preserve concatenation (`substitute_append`) |
+| `arith.ny` | rearranging sums, truncated subtraction `nat_sub` and its laws under `Le`, multiplication `nat_mul` and distributivity, `le_add_right`, `le_from_id_upper`, decidability of `Le` (`le_dec`), monotonicity of addition and multiplication (`add_le_add`, `mul_le_mul_right`), cancellation (`le_from_add_le_add_right`), antisymmetry (`le_antisym`) and uniqueness of proofs of `Le`, also over identifications (`le_is_prop`, `le_is_prop_over`), the Fibonacci numbers `fib`, with `fib_pos` and `fib_gt` |
+| `list.ny` | concatenation `append` and its laws, `length_append`, `list_head` and `list_tail`, prefixes `IsPrefix` and `list_take`, and substitutions `substitute`, which preserve concatenation (`substitute_append`) |
+| `stream.ny` | the codatatype `Stream`, its prefixes `take` and entries `nth`, `take_take`, and `stream_ext`: streams with the same finite prefixes are equal, by a corecursive bisimulation |
 | `golden.ny` | numbers a + b φ with a, b natural (`NPhi`), multiplication by φ (`np_phi`), and their order without real numbers: `PhiLe` and `PhiLt` compare φᵏ x and φᵏ y coordinatewise for some k; transitivity, addition and cancellation, multiplication and division by φ, irreflexivity, and Euclid's algorithm `phi_compare`, which decides n < m φ or m φ < n and never finds equality |
 | `fin.ny` | `Fin n` by recursion on `n`, disjointness and injectivity for `Option` with `option_get`, decidable equality `fin_dec` with `dec_elim`, search for an element with a decidable property `fin_search`, `bool_case`, vectors `Fin n → A` with `update` and `point`, pointwise addition `vadd` and its laws, finite sums `fin_sum` and their laws and bounds (`le_fin_sum`, `fin_sum_le`), the value `fin_val` of an element and the last element `fin_last`, and `fin_is_set`: every `Fin n` is a set |
 | `group.ny` | the structure `AbelianGroup` on a set, with the laws as fields, so that transport along an identification of types moves a whole group |
@@ -37,7 +38,7 @@ Narya 900e3a0 checks types and the coverage of every match. It checks neither te
 
 - every recursive call, here and in the topics, is on a structurally smaller argument: a constructor argument of a natural number, list or configuration, also when the call sits inside a function passed as an induction hypothesis to a helper lemma;
 - every datatype is strictly positive;
-- the one corecursive definition, `bisim_from_one_to_one` in `univalence.ny`, into Narya's built-in codatatype `isBisim`, is guarded: its corecursive call is the whole value of the higher field `id`.
+- every corecursive definition is guarded: in `bisim_from_one_to_one` in `univalence.ny`, into Narya's built-in codatatype `isBisim`, the corecursive call is the whole value of the higher field `id`, and in `stream_ext` in `stream.ny` and in the topics it is the whole value of the field `tail` of a comatch.
 
 Narya also has `Type : Type`, so it is not a consistency proof of anything stated here.
 

@@ -162,3 +162,15 @@ sum of the two before it. `}
 def fib (n : Nat) : Nat ≔ match n [
 | zero. ↦ zero.
 | suc. m ↦ match m [ zero. ↦ 1 | suc. k ↦ nat_add (fib (suc. k)) (fib k) ]]
+
+{` Every Fibonacci number after the first is positive, and
+fib (n + 2) > n. `}
+def fib_pos (n : Nat) : Le 1 (fib (suc. n)) ≔ match n [
+| zero. ↦ ()
+| suc. m ↦ le_add_right 1 (fib (suc. m)) (fib m) (fib_pos m)]
+
+def fib_gt (n : Nat) : Le (suc. n) (fib (suc. (suc. n))) ≔ match n [
+| zero. ↦ ()
+| suc. n ↦
+    add_le_add (suc. n) (fib (suc. (suc. n))) 1 (fib (suc. n)) (fib_gt n)
+      (fib_pos n)]

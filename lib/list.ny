@@ -1,4 +1,5 @@
-{` Lists: concatenation and its laws, prefixes, and substitutions. A
+{` Lists: concatenation and its laws, heads, tails and prefixes, and
+substitutions. A
 substitution sends each letter to a word; extended letter by letter it
 becomes a map of words that preserves concatenation, that is, a
 homomorphism of free monoids. `}
@@ -55,6 +56,21 @@ def prefix_trans (A : Type) (u v w : List A) (p : IsPrefix A u v)
         by ap (x ↦ append A x (q .fst)) (p .snd)
     = w
         by q .snd ∎)
+
+{` The head of a list, with a default, and its tail. Applied to
+identifications with ap, they give the injectivity of cons. `}
+def list_head (A : Type) (d : A) (u : List A) : A ≔ match u [
+| nil. ↦ d
+| cons. x _ ↦ x]
+
+def list_tail (A : Type) (u : List A) : List A ≔ match u [
+| nil. ↦ nil.
+| cons. _ v ↦ v]
+
+{` The first k entries of a list. `}
+def list_take (A : Type) (k : Nat) (u : List A) : List A ≔ match k [
+| zero. ↦ nil.
+| suc. k ↦ match u [ nil. ↦ nil. | cons. x v ↦ cons. x (list_take A k v) ]]
 
 {` The substitution determined by a map from letters to words. `}
 def substitute (A B : Type) (s : A → List B) (u : List A) : List B
