@@ -17,7 +17,13 @@ differences are written (phi_le_diff, phi_lt_diff), which gives
 transitivity and compatibility with addition. The order is total,
 decided by Euclid's algorithm (zphi_le_dec), and antisymmetric
 (zphi_le_antisym), so any two elements compare in exactly one of three
-ways (zphi_trichotomy). 1 and φ are positive.
+ways (zphi_trichotomy). 1 and φ are positive, and products of positive
+numbers are positive (zphi_mul_pos). With the ring laws, these are the
+laws of an ordered ring, each proved as a separate theorem: no structure
+packages them. zphi_mul_pos rests on a comparison in golden.ny's terms:
+if u < v and w < t then u t + v w < v t + u w (phi_lt_mul), since at the
+sum of the exponents of the two certificates the two sides differ by a
+product with positive second coordinate.
 
 As in golden.ny, a comparison is a certificate, which is data: ZPhiLe
 and ZPhiLt are not propositions (zphi_le_not_prop, zphi_lt_not_prop). `}
@@ -27,6 +33,7 @@ import "id"
 import "nat"
 import "arith"
 import "hlevel"
+import "poly"
 import "int"
 import "golden"
 
@@ -399,3 +406,305 @@ def zphi_lt_add_pos (x g : ZPhi) (h : ZPhiLt zphi_zero g)
   ≔ zphi_lt_rw (zphi_add x zphi_zero) x (zphi_add x g) (zphi_add x g)
       (zphi_add_zero x) (refl (zphi_add x g))
       (zphi_le_lt_add x x zphi_zero g (zphi_le_refl x) h)
+
+{` Products of numbers with natural coordinates, and their identities by
+poly_eq on each coordinate. `}
+def np_mul (x y : NPhi) : NPhi ≔ (
+  nat_add (nat_mul (x .fst) (y .fst)) (nat_mul (x .snd) (y .snd)),
+  nat_add (nat_add (nat_mul (x .fst) (y .snd)) (nat_mul (x .snd) (y .fst)))
+    (nat_mul (x .snd) (y .snd)))
+
+def NExpr (n : Nat) : Type ≔ Prod (Expr n) (Expr n)
+
+def neval (n : Nat) (env : Env n) (e : NExpr n) : NPhi ≔ (
+  eeval n env (e .fst),
+  eeval n env (e .snd))
+
+def nx (n i j : Nat) : NExpr (suc. n) ≔ (
+  var. (fin_at n i),
+  var. (fin_at n j))
+
+def nx_add (n : Nat) (e f : NExpr n) : NExpr n ≔ (
+  add. (e .fst) (f .fst),
+  add. (e .snd) (f .snd))
+
+def nx_mul (n : Nat) (e f : NExpr n) : NExpr n ≔ (
+  add. (mul. (e .fst) (f .fst)) (mul. (e .snd) (f .snd)),
+  add. (add. (mul. (e .fst) (f .snd)) (mul. (e .snd) (f .fst)))
+    (mul. (e .snd) (f .snd)))
+
+def nx_phi (n : Nat) (e : NExpr n) : NExpr n ≔ (
+  e .snd,
+  add. (e .fst) (e .snd))
+
+def np_eq (n : Nat) (e f : NExpr n)
+  (h1 : Id Bool (peq n (norm n (e .fst)) (norm n (f .fst))) true.)
+  (h2 : Id Bool (peq n (norm n (e .snd)) (norm n (f .snd))) true.)
+  (env : Env n)
+  : Id NPhi (neval n env e) (neval n env f)
+  ≔ (
+  poly_eq n (e .fst) (f .fst) h1 env,
+  poly_eq n (e .snd) (f .snd) h2 env)
+
+def np_phi_mul_left (x y : NPhi)
+  : Id NPhi (np_phi (np_mul x y)) (np_mul (np_phi x) y)
+  ≔ np_eq 4 (nx_phi 4 (nx_mul 4 (nx 3 0 1) (nx 3 2 3)))
+      (nx_mul 4 (nx_phi 4 (nx 3 0 1)) (nx 3 2 3)) true. true.
+      (x .fst, (x .snd, (y .fst, (y .snd, ()))))
+
+def np_phi_mul_right (x y : NPhi)
+  : Id NPhi (np_phi (np_mul x y)) (np_mul x (np_phi y))
+  ≔ np_eq 4 (nx_phi 4 (nx_mul 4 (nx 3 0 1) (nx 3 2 3)))
+      (nx_mul 4 (nx 3 0 1) (nx_phi 4 (nx 3 2 3))) true. true.
+      (x .fst, (x .snd, (y .fst, (y .snd, ()))))
+
+def np_phi_pow_mul_left (i : Nat) (x y : NPhi)
+  : Id NPhi (np_phi_pow i (np_mul x y)) (np_mul (np_phi_pow i x) y)
+  ≔ match i [
+| zero. ↦ refl (np_mul x y)
+| suc. i ↦
+    cat NPhi (np_phi (np_phi_pow i (np_mul x y)))
+      (np_phi (np_mul (np_phi_pow i x) y))
+      (np_mul (np_phi (np_phi_pow i x)) y)
+      (ap np_phi (np_phi_pow_mul_left i x y))
+      (np_phi_mul_left (np_phi_pow i x) y)]
+
+def np_phi_pow_mul (i j : Nat) (x y : NPhi)
+  : Id NPhi (np_phi_pow (nat_add i j) (np_mul x y))
+      (np_mul (np_phi_pow i x) (np_phi_pow j y))
+  ≔ match j [
+| zero. ↦ np_phi_pow_mul_left i x y
+| suc. j ↦
+    cat NPhi (np_phi (np_phi_pow (nat_add i j) (np_mul x y)))
+      (np_phi (np_mul (np_phi_pow i x) (np_phi_pow j y)))
+      (np_mul (np_phi_pow i x) (np_phi (np_phi_pow j y)))
+      (ap np_phi (np_phi_pow_mul i j x y))
+      (np_phi_mul_right (np_phi_pow i x) (np_phi_pow j y))]
+
+{` A coordinatewise comparison that holds splits off the difference. `}
+def clt_split (x y : NPhi) (h : CLt x y)
+  : Id NPhi
+      (np_add x
+         (nat_sub (y .fst) (x .fst),
+          suc. (nat_sub (y .snd) (suc. (x .snd))))) y
+  ≔ (
+  cat Nat (nat_add (x .fst) (nat_sub (y .fst) (x .fst)))
+    (nat_add (nat_sub (y .fst) (x .fst)) (x .fst)) (y .fst)
+    (nat_add_comm (x .fst) (nat_sub (y .fst) (x .fst)))
+    (sub_add_from_le (y .fst) (x .fst) (h .fst)),
+  cat Nat (suc. (nat_add (x .snd) (nat_sub (y .snd) (suc. (x .snd)))))
+    (suc. (nat_add (nat_sub (y .snd) (suc. (x .snd))) (x .snd))) (y .snd)
+    (suc. (nat_add_comm (x .snd) (nat_sub (y .snd) (suc. (x .snd)))))
+    (sub_add_from_le (y .snd) (suc. (x .snd)) (h .snd)))
+
+def le_suc_add (m n : Nat) (h : Le 1 n) : Le (suc. m) (nat_add m n)
+  ≔ match n [
+| zero. ↦ match h [ ]
+| suc. n ↦ le_add_right m m n (le_refl m)]
+
+def clt_add_pos (x d : NPhi) (h : Le 1 (d .snd)) : CLt x (np_add x d) ≔ (
+  le_add_right (x .fst) (x .fst) (d .fst) (le_refl (x .fst)),
+  le_suc_add (x .snd) (d .snd) h)
+
+{` (U + D) (W + E) + U W = U (W + E) + (U + D) W + D E. `}
+def np_mul_expand (U D W E : NPhi)
+  : Id NPhi (np_add (np_mul (np_add U D) (np_add W E)) (np_mul U W))
+      (np_add (np_add (np_mul U (np_add W E)) (np_mul (np_add U D) W))
+         (np_mul D E))
+  ≔
+  let U' ≔ nx 7 0 1 in
+  let D' ≔ nx 7 2 3 in
+  let W' ≔ nx 7 4 5 in
+  let E' ≔ nx 7 6 7 in
+  np_eq 8
+    (nx_add 8 (nx_mul 8 (nx_add 8 U' D') (nx_add 8 W' E')) (nx_mul 8 U' W'))
+    (nx_add 8
+       (nx_add 8 (nx_mul 8 U' (nx_add 8 W' E'))
+          (nx_mul 8 (nx_add 8 U' D') W')) (nx_mul 8 D' E')) true. true.
+    (U .fst,
+     (U .snd,
+      (D .fst, (D .snd, (W .fst, (W .snd, (E .fst, (E .snd, ()))))))))
+
+{` If u < v and w < t then u t + v w < v t + u w: the product of the
+positive differences v − u and t − w is positive. At the sum of the two
+exponents, v = u + d and t = w + e coordinatewise, with the second
+coordinates of d and e positive, and the two sides differ by d e. `}
+def phi_lt_mul (u v w t : NPhi) (h : PhiLt u v) (k : PhiLt w t)
+  : PhiLt (np_add (np_mul u t) (np_mul v w))
+      (np_add (np_mul v t) (np_mul u w))
+  ≔
+  let i ≔ h .fst in
+  let j ≔ k .fst in
+  let n ≔ nat_add i j in
+  let U ≔ np_phi_pow i u in
+  let V ≔ np_phi_pow i v in
+  let W ≔ np_phi_pow j w in
+  let T ≔ np_phi_pow j t in
+  let D : NPhi ≔ (
+    nat_sub (V .fst) (U .fst),
+    suc. (nat_sub (V .snd) (suc. (U .snd)))) in
+  let E : NPhi ≔ (
+    nat_sub (T .fst) (W .fst),
+    suc. (nat_sub (T .snd) (suc. (W .snd)))) in
+  let eV : Id NPhi (np_add U D) V ≔ clt_split U V (h .snd) in
+  let eT : Id NPhi (np_add W E) T ≔ clt_split W T (k .snd) in
+  let X ≔ np_add (np_mul U (np_add W E)) (np_mul (np_add U D) W) in
+  let eL : Id NPhi X (np_phi_pow n (np_add (np_mul u t) (np_mul v w)))
+    ≔ calc
+    X
+    = np_add (np_mul U T) (np_mul V W)
+        by refl np_add (refl np_mul (refl U) eT) (refl np_mul eV (refl W))
+    = np_add (np_phi_pow n (np_mul u t)) (np_phi_pow n (np_mul v w))
+        by refl np_add
+             (inv NPhi (np_phi_pow n (np_mul u t)) (np_mul U T)
+                (np_phi_pow_mul i j u t))
+             (inv NPhi (np_phi_pow n (np_mul v w)) (np_mul V W)
+                (np_phi_pow_mul i j v w))
+    = np_phi_pow n (np_add (np_mul u t) (np_mul v w))
+        by ← np_phi_pow_add n (np_mul u t) (np_mul v w) ∎ in
+  let eR
+    : Id NPhi (np_add X (np_mul D E))
+        (np_phi_pow n (np_add (np_mul v t) (np_mul u w))) ≔ calc
+    np_add X (np_mul D E)
+    = np_add (np_mul (np_add U D) (np_add W E)) (np_mul U W)
+        by ← np_mul_expand U D W E
+    = np_add (np_mul V T) (np_mul U W)
+        by refl np_add (refl np_mul eV eT) (refl (np_mul U W))
+    = np_add (np_phi_pow n (np_mul v t)) (np_phi_pow n (np_mul u w))
+        by refl np_add
+             (inv NPhi (np_phi_pow n (np_mul v t)) (np_mul V T)
+                (np_phi_pow_mul i j v t))
+             (inv NPhi (np_phi_pow n (np_mul u w)) (np_mul U W)
+                (np_phi_pow_mul i j u w))
+    = np_phi_pow n (np_add (np_mul v t) (np_mul u w))
+        by ← np_phi_pow_add n (np_mul v t) (np_mul u w) ∎ in
+  (n,
+   tr NPhi (z ↦ CLt z (np_phi_pow n (np_add (np_mul v t) (np_mul u w)))) X
+     (np_phi_pow n (np_add (np_mul u t) (np_mul v w))) eL
+     (tr NPhi (z ↦ CLt X z) (np_add X (np_mul D E))
+        (np_phi_pow n (np_add (np_mul v t) (np_mul u w))) eR
+        (clt_add_pos X (np_mul D E) ())))
+
+{` The value of an integer expression as a difference of two given
+natural numbers: enough that they agree with its positive and negative
+parts as polynomials (ieval_rep, poly_eq). `}
+def ieval_as_diff (n : Nat) (env : IEnv n) (e : IExpr n)
+  (A B : Expr (double n))
+  (h : Id Bool
+         (peq (double n) (norm (double n) (add. (tpos n e) B))
+            (norm (double n) (add. A (tneg n e)))) true.)
+  : Id Int (ieval n env e)
+      (sub_nat (eeval (double n) (split_env n env) A)
+         (eeval (double n) (split_env n env) B))
+  ≔
+  let S ≔ split_env n env in
+  cat Int (ieval n env e)
+    (sub_nat (eeval (double n) S (tpos n e))
+       (eeval (double n) S (tneg n e)))
+    (sub_nat (eeval (double n) S A) (eeval (double n) S B))
+    (ieval_rep n env e)
+    (sub_nat_eq (eeval (double n) S (tpos n e))
+       (eeval (double n) S (tneg n e)) (eeval (double n) S A)
+       (eeval (double n) S B)
+       (poly_eq (double n) (add. (tpos n e) B) (add. A (tneg n e)) h S))
+
+def diff_of_id (z : Int) (A B : Nat) (e : Id Int z (sub_nat A B))
+  : Id Nat (nat_add A (minus_part z)) (nat_add (plus_part z) B)
+  ≔ calc
+  nat_add A (minus_part z)
+  = nat_add A (minus_part (sub_nat A B))
+      by ap (u ↦ nat_add A (minus_part u)) e
+  = nat_add (plus_part (sub_nat A B)) B
+      by ← parts_sub_nat A B
+  = nat_add (plus_part z) B
+      by ap (u ↦ nat_add (plus_part u) B) (inv Int z (sub_nat A B) e) ∎
+
+{` The parts of a product: x y = (x⁺ y⁺ + x⁻ y⁻) − (x⁻ y⁺ + x⁺ y⁻). `}
+def zphi_mul_parts (x y : ZPhi)
+  : Id NPhi
+      (np_add
+         (np_add (np_mul (zphi_plus x) (zphi_plus y))
+            (np_mul (zphi_minus x) (zphi_minus y)))
+         (zphi_minus (zphi_mul x y)))
+      (np_add (zphi_plus (zphi_mul x y))
+         (np_add (np_mul (zphi_minus x) (zphi_plus y))
+            (np_mul (zphi_plus x) (zphi_minus y))))
+  ≔
+  let env : IEnv 4 ≔ (x .fst, (x .snd, (y .fst, (y .snd, ())))) in
+  let S ≔ split_env 4 env in
+  let XP ≔ nx 7 0 2 in
+  let XM ≔ nx 7 1 3 in
+  let YP ≔ nx 7 4 6 in
+  let YM ≔ nx 7 5 7 in
+  let M ≔ nx_add 8 (nx_mul 8 XP YP) (nx_mul 8 XM YM) in
+  let N ≔ nx_add 8 (nx_mul 8 XM YP) (nx_mul 8 XP YM) in
+  let P ≔ zx_mul 4 (zx 3 0 1) (zx 3 2 3) in
+  (diff_of_id (zphi_mul x y .fst) (eeval 8 S (M .fst)) (eeval 8 S (N .fst))
+     (ieval_as_diff 4 env (P .fst) (M .fst) (N .fst) true.),
+   diff_of_id (zphi_mul x y .snd) (eeval 8 S (M .snd)) (eeval 8 S (N .snd))
+     (ieval_as_diff 4 env (P .snd) (M .snd) (N .snd) true.))
+
+{` Positivity through the parts: 0 < x exactly when x⁻ < x⁺. `}
+def zphi_zero_cross (x : ZPhi)
+  : Id NPhi (zphi_cross zphi_zero x) (zphi_minus x)
+  ≔ (
+  nat_add_zero_left (minus_part (x .fst)),
+  nat_add_zero_left (minus_part (x .snd)))
+
+def zphi_pos_parts (x : ZPhi) (h : ZPhiLt zphi_zero x)
+  : PhiLt (zphi_minus x) (zphi_plus x)
+  ≔ phi_lt_rw (zphi_cross zphi_zero x) (zphi_minus x)
+      (zphi_cross x zphi_zero) (zphi_plus x) (zphi_zero_cross x)
+      (refl (zphi_plus x)) h
+
+def zphi_pos_of_parts (x : ZPhi) (h : PhiLt (zphi_minus x) (zphi_plus x))
+  : ZPhiLt zphi_zero x
+  ≔ phi_lt_rw (zphi_minus x) (zphi_cross zphi_zero x) (zphi_plus x)
+      (zphi_cross x zphi_zero)
+      (inv NPhi (zphi_cross zphi_zero x) (zphi_minus x) (zphi_zero_cross x))
+      (refl (zphi_plus x)) h
+
+{` Products of positive numbers are positive, so that ℤ[φ] is an ordered
+ring, and multiplying by a positive number preserves the order. `}
+def zphi_mul_pos (x y : ZPhi) (h : ZPhiLt zphi_zero x)
+  (k : ZPhiLt zphi_zero y)
+  : ZPhiLt zphi_zero (zphi_mul x y)
+  ≔ zphi_pos_of_parts (zphi_mul x y)
+      (phi_lt_shift
+         (np_add (np_mul (zphi_minus x) (zphi_plus y))
+            (np_mul (zphi_plus x) (zphi_minus y)))
+         (np_add (np_mul (zphi_plus x) (zphi_plus y))
+            (np_mul (zphi_minus x) (zphi_minus y)))
+         (zphi_minus (zphi_mul x y)) (zphi_plus (zphi_mul x y))
+         (zphi_mul_parts x y)
+         (phi_lt_mul (zphi_minus x) (zphi_plus x) (zphi_minus y)
+            (zphi_plus y) (zphi_pos_parts x h) (zphi_pos_parts y k)))
+
+def zphi_lt_sub_pos (x y : ZPhi) (h : ZPhiLt x y)
+  : ZPhiLt zphi_zero (zphi_add y (zphi_neg x))
+  ≔ zphi_lt_rw (zphi_add x (zphi_neg x)) zphi_zero
+      (zphi_add y (zphi_neg x)) (zphi_add y (zphi_neg x)) (zphi_add_neg x)
+      (refl (zphi_add y (zphi_neg x)))
+      (zphi_lt_add x y (zphi_neg x) (zphi_neg x) h
+         (zphi_le_refl (zphi_neg x)))
+
+def zphi_mul_sub_add (x y z : ZPhi)
+  : Id ZPhi
+      (zphi_add (zphi_mul x z) (zphi_mul (zphi_add y (zphi_neg x)) z))
+      (zphi_mul y z)
+  ≔ zphi_eq 6
+      (zx_add 6 (zx_mul 6 (zx 5 0 1) (zx 5 4 5))
+         (zx_mul 6 (zx_add 6 (zx 5 2 3) (zx_neg 6 (zx 5 0 1))) (zx 5 4 5)))
+      (zx_mul 6 (zx 5 2 3) (zx 5 4 5)) true. true.
+      (x .fst, (x .snd, (y .fst, (y .snd, (z .fst, (z .snd, ()))))))
+
+def zphi_lt_mul_pos (x y z : ZPhi) (h : ZPhiLt x y)
+  (k : ZPhiLt zphi_zero z)
+  : ZPhiLt (zphi_mul x z) (zphi_mul y z)
+  ≔ zphi_lt_rw (zphi_mul x z) (zphi_mul x z)
+      (zphi_add (zphi_mul x z) (zphi_mul (zphi_add y (zphi_neg x)) z))
+      (zphi_mul y z) (refl (zphi_mul x z)) (zphi_mul_sub_add x y z)
+      (zphi_lt_add_pos (zphi_mul x z)
+         (zphi_mul (zphi_add y (zphi_neg x)) z)
+         (zphi_mul_pos (zphi_add y (zphi_neg x)) z (zphi_lt_sub_pos x y h)
+            k))
