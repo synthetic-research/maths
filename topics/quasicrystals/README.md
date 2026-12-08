@@ -73,6 +73,13 @@ This exploration studies why crystals cannot have fivefold symmetry, the Fibonac
 - **The areas are in the golden ratio**: with unit edges along the powers of ζ = e^{2πi/5}, the thick rhomb is spanned by 1 and ζ and the thin one by 1 and ζ², so their areas are (ζ − ζ⁴) / 2i and (ζ² − ζ³) / 2i. In ℤ[ζ], the lattice of `crystallographic.ny`, g = −(ζ² + ζ³) satisfies g² = g + 1 (`golden_square`) and ζ − ζ⁴ = g (ζ² − ζ³) (`area_ratio`). The trace of the rotation by 2π / 5 is ζ + ζ⁴ = g − 1 (`trace_golden`), a root of t² + t − 1 (`trace_root`). These are identities in ℤ[ζ]: the embedding ζ ↦ e^{2πi/5}, under which g is 2 cos(π / 5) = φ, needs the complex numbers and is not formalised.
 - **Not formalised**: the tilings themselves; that the two rhombs alone tile the plane periodically; the matching rules, and that they force aperiodicity; de Bruijn's projection from five dimensions, and the formulations with the root lattice A₄.
 
+## Results in `phasons.ny`: shifting the window
+
+- **The shifted window**: a point (l, s) is kept when its internal coordinate l − s φ lies in (−1, φ), which is the strip. Shifting the window down by c = a − b φ, with natural numbers a and b and 0 ≤ c < 1 (`Shift`), keeps (l, s) when (a + l, b + s) lies in the strip. These points are those of the walk from step a + b on, translated back by (a, b) (`shifted_window`), so the shifted window reads the Fibonacci word from position a + b.
+- **Points leave and enter**: on each antidiagonal the shifted window keeps either the point P_k of the walk or its neighbour P_k + (−1, 1), whose internal coordinate is lower by φ² (`stays_or_moves`). A vertex moves only if it lies high in the window, (s + 1) φ < l + 1 (`moves_high`); then the walk leaves it by a short step and the next vertex stays (`moves_isolated`).
+- **LS ↔ SL**: where the vertex of step k + 1 moves, the vertices of steps k and k + 2 stay, the walk reads LS and the shifted walk SL (`phason_flip`). Everywhere else the two read the same letter (`phason_agree`), so at every position the letters agree or belong to one such flip (`phason`). For c = 2 − φ the first 18 letters differ at positions 3, 4, 11, 12, 16 and 17 (`example_flips`).
+- **Not formalised**: shifts by other real numbers (the shifts above are dense in [0, 1), which is not formalised either); shifts by b φ − a, which need the points of the strip outside the quadrant; and shifts by 1 or more, under which neighbouring vertices can move together.
+
 `lib/golden.ny` compares numbers a + b φ with a and b natural numbers without real numbers: x ≤ y when φᵏ x ≤ φᵏ y coordinatewise for some k. Comparing n with m φ is Euclid's algorithm on n and m, and it never finds equality, which is the irrationality of φ.
 
 ## Coverage of the exploration
@@ -86,7 +93,7 @@ This exploration studies why crystals cannot have fivefold symmetry, the Fibonac
 | §6 n + 1 patterns of length n | p(n) = n + 1 for the infinite word, as an explicit list without repetition that contains every factor; SS is not a factor; balance; one right special factor of each length; the Morse–Hedlund theorem for one-sided words, that a word without an eventual period has at least n + 1 factors of each length n, so that the Fibonacci word attains the bound. Not formalised: the two-sided form of the theorem that the exploration cites |
 | §7 Penrose tilings | partial: the inflation matrix as the square of the Fibonacci matrix, the counts from one thick rhomb as Fibonacci numbers, their ratio tending to φ, the area multiplied by φ² with φ² a root of λ² − 3 λ + 1, and the areas and the trace as identities in ℤ[ζ]. Not formalised: the tilings, the matching rules and the aperiodicity they force, de Bruijn's projection and A₄, the embedding of ℤ[ζ] in ℂ, and the dominance of φ² |
 | §8 diffraction | not yet |
-| §9 phasons | the LS ↔ SL flip in word form, above; window shifts not yet |
+| §9 phasons | window shifts by c = a − b φ with 0 ≤ c < 1: on each antidiagonal a point leaves the window and its neighbour enters, or nothing changes; the moving vertices are isolated, and each turns LS into SL with the neighbouring vertices fixed. Also the LS ↔ SL flip in word form. Not formalised: shifts by other real numbers, shifts by b φ − a, and shifts by 1 or more |
 
 Avoiding SS does not imply aperiodicity: LSLSLS… avoids it too.
 
