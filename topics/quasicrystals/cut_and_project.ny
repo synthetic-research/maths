@@ -27,7 +27,10 @@ import "../../lib/list"
 import "../../lib/golden"
 import "fibonacci"
 
-{` The strip, and the window on the conjugate. `}
+{` The strip, and the window on the conjugate. Their elements are pairs of
+certificates of lib/golden.ny, which are data, so Strip l s and
+Window l s are not propositions: an element says how (l, s) lies in the
+strip, not only that it does. `}
 def Strip (l s : Nat) : Type
   ≔ Prod (AbovePhi (suc. l) s) (BelowPhi l (suc. s))
 

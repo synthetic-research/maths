@@ -44,7 +44,10 @@ import "../../lib/golden"
 import "fibonacci"
 import "cut_and_project"
 
-{` Factors: words read by the walk from a point of the strip. `}
+{` Factors: words read by the walk from a point of the strip. An element
+of IsFactor u is an occurrence of u, a point of the strip with its
+certificate, so it is data: two occurrences of u are different
+elements. `}
 def IsFactor (u : Word) : Type ≔ sig (
   l : Nat,
   s : Nat,

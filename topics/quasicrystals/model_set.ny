@@ -34,7 +34,15 @@ the Fibonacci word read backwards, then L S, then the word
 Λ in increasing order, and neighbours in Λ are φ or 1 apart; the order
 on ℤ[φ] itself is not formalised. The two-sided word is not periodic,
 since its right half, the Fibonacci word, is not even eventually
-periodic (two_sided_aperiodic). `}
+periodic (two_sided_aperiodic).
+
+ModelSet l s is a pair of certificates of lib/golden.ny, and those are
+data: a point of Λ has many, so ModelSet l s is not a proposition
+(model_set_not_prop). model_set_point and model_set_onto are about the
+points (l, s). They do not make ℤ equivalent to the type of points
+paired with certificates, which has many elements over each point. A
+type of the points themselves needs a proposition, such as a truncation
+or a computed test of membership, and is not formalised. `}
 
 import "../../lib/prelude"
 import "../../lib/id"
@@ -42,6 +50,7 @@ import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/golden"
 import "../../lib/int"
+import "../../lib/hlevel"
 import "fibonacci"
 import "cut_and_project"
 import "aperiodicity"
@@ -52,6 +61,20 @@ def ModelSet (l s : Int) : Type
          (suc. (nat_add (plus_part s) (plus_part l)), minus_part l))
       (PhiLt (suc. (nat_add (plus_part s) (plus_part l)), minus_part l)
          (nat_add (minus_part s) (minus_part l), suc. (plus_part l)))
+
+{` A point of Λ has many certificates: raising the exponent of the
+first comparison gives another one. `}
+def model_set_not_prop (l s : Int) (h : ModelSet l s)
+  (p : IsProp (ModelSet l s))
+  : Empty
+  ≔ phi_le_next_differs
+      (nat_add (minus_part s) (minus_part l), plus_part l)
+      (suc. (nat_add (plus_part s) (plus_part l)), minus_part l) (h .fst)
+      (p h
+         (phi_le_next (nat_add (minus_part s) (minus_part l), plus_part l)
+            (suc. (nat_add (plus_part s) (plus_part l)), minus_part l)
+            (h .fst),
+          h .snd) .fst)
 
 {` The quadrant: the window of cut_and_project.ny. `}
 def right_in (a b : Nat) (h : Strip a b) : ModelSet (pos. a) (pos. b)

@@ -13,12 +13,20 @@ The order is preserved and reflected by multiplication by φ and by
 adding a number to both sides. Comparing a natural number n with m φ
 is Euclid's algorithm on n and m, which is phi_compare: it always
 finds n < m φ or m φ < n, never equality. That is the irrationality
-of φ. `}
+of φ.
+
+A certificate of a comparison is data, not a proof of a proposition:
+its exponent k is part of it, and where k works so does k + 1, which
+gives a different certificate. So PhiLe x y and PhiLt x y are not
+propositions (phi_le_not_prop, phi_lt_not_prop). The computations use
+this: rewriting a comparison keeps its exponent, so that indices
+computed from comparisons evaluate. `}
 
 import "prelude"
 import "id"
 import "nat"
 import "arith"
+import "hlevel"
 
 def NPhi : Type ≔ Prod Nat Nat
 
@@ -174,6 +182,34 @@ multiplication by φ in both directions. `}
 def phi_le_of_cle (x y : NPhi) (h : CLe x y) : PhiLe x y ≔ (zero., h)
 
 def phi_lt_of_clt (x y : NPhi) (h : CLt x y) : PhiLt x y ≔ (zero., h)
+
+{` Certificates are data: raising the exponent by one gives another
+certificate of the same comparison, which differs from the first. `}
+def phi_le_next (x y : NPhi) (h : PhiLe x y) : PhiLe x y ≔ (
+  suc. (h .fst),
+  cle_phi (np_phi_pow (h .fst) x) (np_phi_pow (h .fst) y) (h .snd))
+
+def phi_lt_next (x y : NPhi) (h : PhiLt x y) : PhiLt x y ≔ (
+  suc. (h .fst),
+  clt_phi (np_phi_pow (h .fst) x) (np_phi_pow (h .fst) y) (h .snd))
+
+def phi_le_next_differs (x y : NPhi) (h : PhiLe x y)
+  (e : Id (PhiLe x y) h (phi_le_next x y h))
+  : Empty
+  ≔ nat_neq_suc (h .fst) (e .fst)
+
+def phi_lt_next_differs (x y : NPhi) (h : PhiLt x y)
+  (e : Id (PhiLt x y) h (phi_lt_next x y h))
+  : Empty
+  ≔ nat_neq_suc (h .fst) (e .fst)
+
+def phi_le_not_prop (x y : NPhi) (h : PhiLe x y) (p : IsProp (PhiLe x y))
+  : Empty
+  ≔ phi_le_next_differs x y h (p h (phi_le_next x y h))
+
+def phi_lt_not_prop (x y : NPhi) (h : PhiLt x y) (p : IsProp (PhiLt x y))
+  : Empty
+  ≔ phi_lt_next_differs x y h (p h (phi_lt_next x y h))
 
 def phi_lt_weaken (x y : NPhi) (h : PhiLt x y) : PhiLe x y ≔ (
   h .fst,
