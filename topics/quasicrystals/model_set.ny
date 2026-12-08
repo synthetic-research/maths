@@ -479,6 +479,58 @@ def lambda_point_sum_equiv (z : Int)
        (q ↦ int_is_set (lambda_point_sum q) z) p (lambda_point_of_int z) e
        (a .snd) (two_sided_point_sum z)))
 
+{` Membership can also be stated as an identification: the points whose
+test returns true, Id Bool (model_set_test l s) true. (LambdaPointId).
+IsTrue b and Id Bool b true. imply each other (is_true_from_id,
+id_from_is_true), and both are propositions (is_true_prop, bool_is_set),
+so the maps between the two types of points are inverse to each other
+(lambda_point_of_to_id, lambda_point_to_of_id). LambdaPoint is a set
+(lambda_point_is_set): pairs of integers form a set, and IsTrue has
+unique identifications over each identification of booleans
+(is_true_over_prop). So the map from LambdaPointId to LambdaPoint has
+contractible fibres (lambda_point_of_id_equiv): the two types of points
+are equivalent. `}
+def LambdaPointId : Type
+  ≔ Pair (Prod Int Int)
+      (p ↦ Id Bool (model_set_test (p .fst) (p .snd)) true.)
+
+def lambda_point_of_id (p : LambdaPointId) : LambdaPoint ≔ (
+  p .fst,
+  is_true_from_id (model_set_test (p .fst .fst) (p .fst .snd)) (p .snd))
+
+def lambda_point_to_id (p : LambdaPoint) : LambdaPointId ≔ (
+  p .fst,
+  id_from_is_true (model_set_test (p .fst .fst) (p .fst .snd)) (p .snd))
+
+def lambda_point_of_to_id (p : LambdaPoint)
+  : Id LambdaPoint (lambda_point_of_id (lambda_point_to_id p)) p
+  ≔ (
+  refl (p .fst),
+  is_true_prop (model_set_test (p .fst .fst) (p .fst .snd))
+    (lambda_point_of_id (lambda_point_to_id p) .snd) (p .snd))
+
+def lambda_point_to_of_id (p : LambdaPointId)
+  : Id LambdaPointId (lambda_point_to_id (lambda_point_of_id p)) p
+  ≔ (
+  refl (p .fst),
+  bool_is_set (model_set_test (p .fst .fst) (p .fst .snd)) true.
+    (lambda_point_to_id (lambda_point_of_id p) .snd) (p .snd))
+
+def lambda_point_is_set : IsSet LambdaPoint
+  ≔ pair_is_set (Prod Int Int) (prod_is_set Int Int int_is_set int_is_set)
+      (p ↦ IsTrue (model_set_test (p .fst) (p .snd)))
+      (p ↦ is_true_prop (model_set_test (p .fst) (p .snd)))
+      (p0 p1 e ↦
+       is_true_over_prop (model_set_test (p0 .fst) (p0 .snd))
+         (model_set_test (p1 .fst) (p1 .snd))
+         (refl model_set_test (e .fst) (e .snd)))
+
+def lambda_point_of_id_equiv (p : LambdaPoint)
+  : Contr (Fibre LambdaPointId LambdaPoint lambda_point_of_id p)
+  ≔ contr_fibre_from_inverse LambdaPointId LambdaPoint lambda_point_is_set
+      lambda_point_of_id lambda_point_to_id lambda_point_to_of_id
+      lambda_point_of_to_id p
+
 {` Λ inside ℤ[φ], as the exploration defines it: the numbers x whose
 conjugate x* lies in [−1, φ − 1). A point (l, s) is the number
 x = s + l φ (lambda_x), with x* = (s + l) − l φ. The two comparisons of
