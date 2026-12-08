@@ -4,13 +4,14 @@ chip_firing.ny and stabilisation.ny treat any finite graph with a sink
 and import nothing about the triangle; this file compares them with
 triangle.ny and triangle_cokernel.ny. The triangle is the complete graph
 on two vertices and the sink. Under the correspondence below, toppling,
-legality, endpoints and stability agree, and the stabilisation map of
-stabilisation.ny is the closed-form stabiliser of triangle_cokernel.ny.
-The legal sequences that stabilise a configuration do not form a
-proposition, unlike its least stabilising vectors. Two configurations
-lie in the same class of chip_firing.ny exactly when they have the same
-residue in ℤ/3, and for this graph the quotient by the relation is
-constructed: ℤ/3 with the residue has its universal property.
+legality and stability agree, and so do the endpoints of legal words;
+the stabilisation map of stabilisation.ny is the closed-form stabiliser
+of triangle_cokernel.ny. The legal sequences that stabilise a
+configuration need not form a proposition, unlike its least stabilising
+vectors. Two configurations lie in the same class of chip_firing.ny
+exactly when they have the same residue in ℤ/3, and for this graph the
+quotient by the relation is constructed: ℤ/3 with the residue has its
+universal property.
 
 Every recursion is structural, on a word. `}
 
@@ -28,9 +29,9 @@ import "triangle_cokernel" | renaming . tri
 is the complete graph on two vertices and the sink. Its vertices A and B
 are vertex_a and vertex_b, and a configuration pile. a b is the vector
 chips_of (pile. a b). Under this correspondence toppling agrees with
-fire_a and fire_b; legality, endpoints and stability agree; and two
-configurations lie in the same class exactly when they have the same
-residue in ℤ/3. `}
+fire_a and fire_b; legality and stability agree, and so do the endpoints
+of legal words; and two configurations lie in the same class exactly
+when they have the same residue in ℤ/3. `}
 def triangle_graph : Graph 2 ≔ complete_graph 2
 
 def vertex_a : Fin 2 ≔ none.
@@ -256,10 +257,10 @@ def stab_triangle (c : tri.Config)
     = chips_of (tri.stab c)
         by ap chips_of (tri.endpoint_stab_word c) ∎
 
-{` Different orders of toppling give different stabilisations, so their
-type is not a proposition, unlike Odometer in stabilisation.ny: from two
-grains at each vertex, toppling A then B and toppling B then A both end
-with one grain at each vertex. `}
+{` Different orders of toppling can give different stabilisations, so
+their type need not be a proposition, unlike Odometer in
+stabilisation.ny: from two grains at each vertex, toppling A then B and
+toppling B then A both end with one grain at each vertex. `}
 def first_vertex (w : List (Fin 2)) : Fin 2 ≔ match w [
 | nil. ↦ vertex_a
 | cons. i _ ↦ i]
