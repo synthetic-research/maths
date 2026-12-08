@@ -23,9 +23,17 @@ with a linear order (int_trichotomous). Into any commutative ring there
 are casts from ℕ and ℤ: n ↦ 1 + ⋯ + 1 (nat_cast) and its negatives
 (int_cast). They preserve sums and products (nat_cast_add,
 nat_cast_mul, int_cast_add, int_cast_mul), and int_cast is the only map
-from ℤ that preserves sums and sends 1 to 1 (int_cast_unique): ℤ is
-initial among commutative rings. In an ordered commutative ring the
-cast of a successor is positive (order_pos_nat_cast_suc). `}
+from ℤ that preserves sums and sends 1 to 1 (int_cast_unique). In an
+ordered commutative ring the cast of a successor is positive
+(order_pos_nat_cast_suc).
+
+A ring homomorphism (RingHom) is a map that preserves sums and products
+and sends 1 to 1, with these laws as fields. Two homomorphisms are
+identified as soon as their maps are (ring_hom_id_from_map): over an
+identification of the maps, the laws are identified by squares in the
+target, which fill as it is a set. So the ring homomorphisms from ℤ to
+any commutative ring form a contractible type, centred at int_cast
+(int_ring_hom_contr): ℤ is initial among commutative rings. `}
 
 import "prelude"
 import "id"
@@ -543,6 +551,72 @@ def int_cast_unique (X : Type) (R : CommRing X) (h : Int → X)
     = R .additive .neg (nat_cast X R (suc. n))
         by ap (R .additive .neg)
              (int_cast_unique_pos X R h h_add h_one (suc. n)) ∎]
+
+{` Ring homomorphisms: maps that preserve sums and products and send 1
+to 1, with these laws as fields. `}
+def RingHom (X : Type) (R : CommRing X) (Y : Type) (S : CommRing Y) : Type
+  ≔ sig (
+  map : X → Y,
+  map_add : (x y : X)
+            → Id Y (map (R .additive .add x y))
+                (S .additive .add (map x) (map y)),
+  map_mul : (x y : X) → Id Y (map (R .mul x y)) (S .mul (map x) (map y)),
+  map_one : Id Y (map (R .one)) (S .one) )
+
+{` Two homomorphisms are identified as soon as their maps are. An
+identification of homomorphisms is one of their maps together with
+identifications of the laws over it, and those are squares in the
+target, which is a set, so they fill. `}
+def ring_hom_id_from_map (X : Type) (R : CommRing X) (Y : Type)
+  (S : CommRing Y) (f g : RingHom X R Y S)
+  (e : Id (X → Y) (f .map) (g .map))
+  : Id (RingHom X R Y S) f g
+  ≔
+  let s ≔ S .additive .is_set in
+  (e,
+   x y ⤇
+     is_set_square Y s (f .map (R .additive .add x.0 y.0))
+       (g .map (R .additive .add x.1 y.1))
+       (S .additive .add (f .map x.0) (f .map y.0))
+       (S .additive .add (g .map x.1) (g .map y.1))
+       (e (refl (R .additive .add) x.2 y.2))
+       (refl (S .additive .add) (e x.2) (e y.2)) (f .map_add x.0 y.0)
+       (g .map_add x.1 y.1),
+   x y ⤇
+     is_set_square Y s (f .map (R .mul x.0 y.0)) (g .map (R .mul x.1 y.1))
+       (S .mul (f .map x.0) (f .map y.0))
+       (S .mul (g .map x.1) (g .map y.1)) (e (refl (R .mul) x.2 y.2))
+       (refl (S .mul) (e x.2) (e y.2)) (f .map_mul x.0 y.0)
+       (g .map_mul x.1 y.1),
+   is_set_square Y s (f .map (R .one)) (g .map (R .one)) (S .one) (S .one)
+     (e (refl (R .one))) (refl (S .one)) (f .map_one) (g .map_one))
+
+def ring_hom_identity (X : Type) (R : CommRing X) : RingHom X R X R ≔ (
+  map ≔ x ↦ x,
+  map_add ≔ x y ↦ refl (R .additive .add x y),
+  map_mul ≔ x y ↦ refl (R .mul x y),
+  map_one ≔ refl (R .one))
+
+{` ℤ is initial among commutative rings: the ring homomorphisms from ℤ to
+any commutative ring form a contractible type, centred at int_cast. Any
+other one has the same map, by int_cast_unique and function
+extensionality, and so is identified with it. `}
+def int_ring_hom (Y : Type) (S : CommRing Y)
+  : RingHom Int int_comm_ring Y S
+  ≔ (
+  map ≔ int_cast Y S,
+  map_add ≔ int_cast_add Y S,
+  map_mul ≔ int_cast_mul Y S,
+  map_one ≔ int_cast_one Y S)
+
+def int_ring_hom_contr (Y : Type) (S : CommRing Y)
+  : Contr (RingHom Int int_comm_ring Y S)
+  ≔ (
+  centre ≔ int_ring_hom Y S,
+  contract ≔ f ↦
+    ring_hom_id_from_map Int int_comm_ring Y S f (int_ring_hom Y S)
+      (funext Int Y (f .map) (int_cast Y S)
+         (int_cast_unique Y S (f .map) (f .map_add) (f .map_one))))
 
 {` Casts and the order: the cast of a successor is positive, and so is
 the cast of a natural number plus a positive element. `}
