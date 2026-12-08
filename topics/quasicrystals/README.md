@@ -1,6 +1,6 @@
 # Quasicrystals and aperiodic order
 
-This exploration studies the Fibonacci substitution, the simplest model of aperiodic order, and the tilings it is compared with. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does.
+This exploration studies the Fibonacci substitution, the simplest model of aperiodic order, and the tilings it is compared with. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does, in `cut_and_project.ny`, through the comparisons of `lib/golden.ny`.
 
 ## Results in `fibonacci.ny`: finite words
 
@@ -11,6 +11,15 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 - **Forbidden factor**: the output of substitution never contains SS. The induction proves a stronger pair of properties, for the output and for the output preceded by S, so every generation avoids SS.
 - **Concrete computations**: the first generations, and the counts 13, 8 and 21 at generation six.
 
+## Results in `cut_and_project.ny`: the model set
+
+- **Window and strip**: a point (l, s) of ℕ², the end of l long and s short tiles, sits at x = s + l φ. Its conjugate x* = (s + l) − l φ lies in the window [−1, φ − 1) exactly when s φ < l + 1 and l < (s + 1) φ, the strip (`strip_window`, `window_strip`). The converse uses the irrationality of φ.
+- **The walk**: from the origin, take a long step when it stays in the strip and a short step otherwise. Every point of the walk lies in the strip, and every point of the strip in ℕ² lies on the walk (`strip_on_walk`), because the strip meets each antidiagonal l + s = k only once (`strip_unique`). So the vertices of the tiling are exactly the model set in the quadrant.
+- **Substitution is projection**: the map (l, s) ↦ (s + l, l) multiplies x by φ, and sends the word read by the walk from a point of the strip to its substitute, read from the image point (`inflate_legal`). So the walk reads every generation: its first fib (n + 2) tiles are generation n (`walk_reads_generation`).
+- **Concrete computations**: evaluating the comparisons gives the first 21 and 55 tiles, generations six and eight.
+
+`lib/golden.ny` compares numbers a + b φ with a and b natural numbers without real numbers: x ≤ y when φᵏ x ≤ φᵏ y coordinatewise for some k. Comparing n with m φ is Euclid's algorithm on n and m, and it never finds equality, which is the irrationality of φ.
+
 ## Coverage of the exploration
 
 | Section | Status |
@@ -18,7 +27,7 @@ This exploration studies the Fibonacci substitution, the simplest model of aperi
 | §2 fivefold symmetry ruled out for 2D lattices | not yet |
 | §3 substitution, counts and the matrix | the finite words, as above; the limiting ratio φ not yet |
 | §4 aperiodicity | not yet |
-| §5 projection from ℤ² and ℤ[φ] | not yet |
+| §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
 | §6 n + 1 patterns of length n | not yet |
 | §7 Penrose tilings | not yet |
 | §8 diffraction | not yet |
@@ -28,7 +37,7 @@ Avoiding SS does not imply aperiodicity: LSLSLS… avoids it too.
 
 ## Verification
 
-The sources use no axioms or holes, and take `Nat`, `Bool`, `List` and the Fibonacci numbers `fib` from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; every recursive call here is on a structurally smaller word or number. See `lib/README.md` for details. Narya's ambient theory is experimental.
+The sources use no axioms or holes, and take `Nat`, `Bool`, `List`, the Fibonacci numbers `fib` and the comparisons with φ from the shared `lib/`. CI checks them, together with `lib/`, with the pinned Narya 900e3a0; to run the same check locally, use `bash scripts/check-narya.sh`. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; every recursive call here is on a structurally smaller word or number. See `lib/README.md` for details. Narya's ambient theory is experimental.
 
 ## Reading
 

@@ -1,0 +1,434 @@
+{` The golden ratio without real numbers.
+
+An element (a, b) of NPhi stands for a + b φ, with a and b natural
+numbers and φ the golden ratio. As φ² = φ + 1, multiplying by φ sends
+(a, b) to (b, a + b): this is np_phi. Such numbers are compared as the
+real numbers they stand for would be, but without real numbers: x ≤ y
+when φᵏ x ≤ φᵏ y coordinatewise for some k, and x < y when moreover
+the second coordinates differ. For real numbers this is the usual
+order: if y − x is positive, the coordinates of φᵏ (y − x) are
+eventually both positive.
+
+The order is preserved and reflected by multiplication by φ and by
+adding a number to both sides. Comparing a natural number n with m φ
+is Euclid's algorithm on n and m, which is phi_compare: it always
+finds n < m φ or m φ < n, never equality. That is the irrationality
+of φ. `}
+
+import "prelude"
+import "id"
+import "nat"
+import "arith"
+
+def NPhi : Type ≔ Prod Nat Nat
+
+def np_add (x y : NPhi) : NPhi ≔ (
+  nat_add (x .fst) (y .fst),
+  nat_add (x .snd) (y .snd))
+
+def np_phi (x : NPhi) : NPhi ≔ (x .snd, nat_add (x .fst) (x .snd))
+
+def np_phi_pow (k : Nat) (x : NPhi) : NPhi ≔ match k [
+| zero. ↦ x
+| suc. k ↦ np_phi (np_phi_pow k x)]
+
+{` Coordinatewise comparisons. `}
+def CLe (x y : NPhi) : Type
+  ≔ Prod (Le (x .fst) (y .fst)) (Le (x .snd) (y .snd))
+
+def CLt (x y : NPhi) : Type
+  ≔ Prod (Le (x .fst) (y .fst)) (Le (suc. (x .snd)) (y .snd))
+
+{` The order. `}
+def PhiLe (x y : NPhi) : Type
+  ≔ Pair Nat (k ↦ CLe (np_phi_pow k x) (np_phi_pow k y))
+
+def PhiLt (x y : NPhi) : Type
+  ≔ Pair Nat (k ↦ CLt (np_phi_pow k x) (np_phi_pow k y))
+
+{` Two facts about Le that keep a strict inequality strict. `}
+def le_suc_add_right (a b c : Nat) (h : Le (suc. a) b)
+  : Le (suc. (nat_add a c)) (nat_add b c)
+  ≔ match c [ zero. ↦ h | suc. c ↦ le_suc_add_right a b c h ]
+
+def le_suc_cancel_right (a b c : Nat)
+  (h : Le (suc. (nat_add a c)) (nat_add b c))
+  : Le (suc. a) b
+  ≔ match c [ zero. ↦ h | suc. c ↦ le_suc_cancel_right a b c h ]
+
+def lt_from_not_le (m n : Nat) (h : Not (Le m n)) : Le (suc. n) m
+  ≔ match m [
+| zero. ↦ absurd (Le (suc. n) zero.) (h ())
+| suc. m ↦ match n [ zero. ↦ () | suc. n ↦ lt_from_not_le m n h ]]
+
+{` Coordinatewise comparisons: transitivity, addition, cancellation and
+multiplication by φ. `}
+def cle_refl (x : NPhi) : CLe x x ≔ (le_refl (x .fst), le_refl (x .snd))
+
+def clt_weaken (x y : NPhi) (h : CLt x y) : CLe x y ≔ (
+  h .fst,
+  le_trans (x .snd) (suc. (x .snd)) (y .snd) (le_suc (x .snd)) (h .snd))
+
+def cle_trans (x y z : NPhi) (h : CLe x y) (k : CLe y z) : CLe x z ≔ (
+  le_trans (x .fst) (y .fst) (z .fst) (h .fst) (k .fst),
+  le_trans (x .snd) (y .snd) (z .snd) (h .snd) (k .snd))
+
+def clt_cle_trans (x y z : NPhi) (h : CLt x y) (k : CLe y z) : CLt x z ≔ (
+  le_trans (x .fst) (y .fst) (z .fst) (h .fst) (k .fst),
+  le_trans (suc. (x .snd)) (y .snd) (z .snd) (h .snd) (k .snd))
+
+def cle_clt_trans (x y z : NPhi) (h : CLe x y) (k : CLt y z) : CLt x z ≔ (
+  le_trans (x .fst) (y .fst) (z .fst) (h .fst) (k .fst),
+  le_trans (suc. (x .snd)) (suc. (y .snd)) (z .snd) (h .snd) (k .snd))
+
+def cle_phi (x y : NPhi) (h : CLe x y) : CLe (np_phi x) (np_phi y) ≔ (
+  h .snd,
+  add_le_add (x .fst) (y .fst) (x .snd) (y .snd) (h .fst) (h .snd))
+
+def clt_phi (x y : NPhi) (h : CLt x y) : CLt (np_phi x) (np_phi y) ≔ (
+  clt_weaken x y h .snd,
+  add_le_add (x .fst) (y .fst) (suc. (x .snd)) (y .snd) (h .fst) (h .snd))
+
+def cle_add (x y z w : NPhi) (h : CLe x y) (k : CLe z w)
+  : CLe (np_add x z) (np_add y w)
+  ≔ (
+  add_le_add (x .fst) (y .fst) (z .fst) (w .fst) (h .fst) (k .fst),
+  add_le_add (x .snd) (y .snd) (z .snd) (w .snd) (h .snd) (k .snd))
+
+def clt_add (x y z w : NPhi) (h : CLt x y) (k : CLe z w)
+  : CLt (np_add x z) (np_add y w)
+  ≔ (
+  add_le_add (x .fst) (y .fst) (z .fst) (w .fst) (h .fst) (k .fst),
+  le_trans (suc. (nat_add (x .snd) (z .snd))) (nat_add (y .snd) (z .snd))
+    (nat_add (y .snd) (w .snd))
+    (le_suc_add_right (x .snd) (y .snd) (z .snd) (h .snd))
+    (add_le_add_left (z .snd) (w .snd) (y .snd) (k .snd)))
+
+def cle_cancel (x y z : NPhi) (h : CLe (np_add x z) (np_add y z)) : CLe x y
+  ≔ (
+  le_from_add_le_add_right (z .fst) (x .fst) (y .fst) (h .fst),
+  le_from_add_le_add_right (z .snd) (x .snd) (y .snd) (h .snd))
+
+def clt_cancel (x y z : NPhi) (h : CLt (np_add x z) (np_add y z)) : CLt x y
+  ≔ (
+  le_from_add_le_add_right (z .fst) (x .fst) (y .fst) (h .fst),
+  le_suc_cancel_right (x .snd) (y .snd) (z .snd) (h .snd))
+
+{` Multiplication by φ is additive and commutes with its powers. `}
+def np_phi_add (x y : NPhi)
+  : Id NPhi (np_phi (np_add x y)) (np_add (np_phi x) (np_phi y))
+  ≔ (
+  refl (nat_add (x .snd) (y .snd)),
+  nat_add_interchange (x .fst) (y .fst) (x .snd) (y .snd))
+
+def np_phi_pow_add (k : Nat) (x y : NPhi)
+  : Id NPhi (np_phi_pow k (np_add x y))
+      (np_add (np_phi_pow k x) (np_phi_pow k y))
+  ≔ match k [
+| zero. ↦ refl (np_add x y)
+| suc. k ↦
+    cat NPhi (np_phi (np_phi_pow k (np_add x y)))
+      (np_phi (np_add (np_phi_pow k x) (np_phi_pow k y)))
+      (np_add (np_phi (np_phi_pow k x)) (np_phi (np_phi_pow k y)))
+      (ap np_phi (np_phi_pow_add k x y))
+      (np_phi_add (np_phi_pow k x) (np_phi_pow k y))]
+
+def np_phi_pow_phi (k : Nat) (x : NPhi)
+  : Id NPhi (np_phi_pow k (np_phi x)) (np_phi (np_phi_pow k x))
+  ≔ match k [
+| zero. ↦ refl (np_phi x)
+| suc. k ↦ ap np_phi (np_phi_pow_phi k x)]
+
+{` A coordinatewise comparison at level k persists at every higher
+level, and two levels have a common one above them. `}
+def raise (R : NPhi → NPhi → Type)
+  (pres : (x y : NPhi) → R x y → R (np_phi x) (np_phi y)) (m k : Nat)
+  (x y : NPhi) (h : R (np_phi_pow k x) (np_phi_pow k y))
+  : R (np_phi_pow (nat_add k m) x) (np_phi_pow (nat_add k m) y)
+  ≔ match m [
+| zero. ↦ h
+| suc. m ↦
+    pres (np_phi_pow (nat_add k m) x) (np_phi_pow (nat_add k m) y)
+      (raise R pres m k x y h)]
+
+def level (R : NPhi → NPhi → Type) (n n' : Nat) (e : Id Nat n n')
+  (x y : NPhi) (h : R (np_phi_pow n x) (np_phi_pow n y))
+  : R (np_phi_pow n' x) (np_phi_pow n' y)
+  ≔ tr Nat (j ↦ R (np_phi_pow j x) (np_phi_pow j y)) n n' e h
+
+def lift_left (R : NPhi → NPhi → Type)
+  (pres : (x y : NPhi) → R x y → R (np_phi x) (np_phi y)) (k m : Nat)
+  (x y : NPhi) (h : R (np_phi_pow k x) (np_phi_pow k y))
+  : R (np_phi_pow (nat_add k m) x) (np_phi_pow (nat_add k m) y)
+  ≔ raise R pres m k x y h
+
+def lift_right (R : NPhi → NPhi → Type)
+  (pres : (x y : NPhi) → R x y → R (np_phi x) (np_phi y)) (k m : Nat)
+  (x y : NPhi) (h : R (np_phi_pow m x) (np_phi_pow m y))
+  : R (np_phi_pow (nat_add k m) x) (np_phi_pow (nat_add k m) y)
+  ≔ level R (nat_add m k) (nat_add k m) (nat_add_comm m k) x y
+      (raise R pres k m x y h)
+
+{` The order: rewriting, transitivity, addition, cancellation, and
+multiplication by φ in both directions. `}
+def phi_le_of_cle (x y : NPhi) (h : CLe x y) : PhiLe x y ≔ (zero., h)
+
+def phi_lt_of_clt (x y : NPhi) (h : CLt x y) : PhiLt x y ≔ (zero., h)
+
+def phi_lt_weaken (x y : NPhi) (h : PhiLt x y) : PhiLe x y ≔ (
+  h .fst,
+  clt_weaken (np_phi_pow (h .fst) x) (np_phi_pow (h .fst) y) (h .snd))
+
+def phi_le_rw (x x' y y' : NPhi) (p : Id NPhi x x') (q : Id NPhi y y')
+  (h : PhiLe x y)
+  : PhiLe x' y'
+  ≔ tr NPhi (z ↦ PhiLe x' z) y y' q (tr NPhi (z ↦ PhiLe z y) x x' p h)
+
+def phi_lt_rw (x x' y y' : NPhi) (p : Id NPhi x x') (q : Id NPhi y y')
+  (h : PhiLt x y)
+  : PhiLt x' y'
+  ≔ tr NPhi (z ↦ PhiLt x' z) y y' q (tr NPhi (z ↦ PhiLt z y) x x' p h)
+
+def phi_le_trans (x y z : NPhi) (h : PhiLe x y) (k : PhiLe y z) : PhiLe x z
+  ≔
+  let n ≔ nat_add (h .fst) (k .fst) in
+  (n,
+   cle_trans (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+     (lift_left CLe cle_phi (h .fst) (k .fst) x y (h .snd))
+     (lift_right CLe cle_phi (h .fst) (k .fst) y z (k .snd)))
+
+def phi_lt_le_trans (x y z : NPhi) (h : PhiLt x y) (k : PhiLe y z)
+  : PhiLt x z
+  ≔
+  let n ≔ nat_add (h .fst) (k .fst) in
+  (n,
+   clt_cle_trans (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+     (lift_left CLt clt_phi (h .fst) (k .fst) x y (h .snd))
+     (lift_right CLe cle_phi (h .fst) (k .fst) y z (k .snd)))
+
+def phi_le_lt_trans (x y z : NPhi) (h : PhiLe x y) (k : PhiLt y z)
+  : PhiLt x z
+  ≔
+  let n ≔ nat_add (h .fst) (k .fst) in
+  (n,
+   cle_clt_trans (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+     (lift_left CLe cle_phi (h .fst) (k .fst) x y (h .snd))
+     (lift_right CLt clt_phi (h .fst) (k .fst) y z (k .snd)))
+
+def phi_lt_trans (x y z : NPhi) (h : PhiLt x y) (k : PhiLt y z) : PhiLt x z
+  ≔ phi_lt_le_trans x y z h (phi_lt_weaken y z k)
+
+{` Adding to both sides. The sums are rewritten through the additivity
+of the powers of φ. `}
+def phi_le_add (x y z w : NPhi) (h : PhiLe x y) (k : PhiLe z w)
+  : PhiLe (np_add x z) (np_add y w)
+  ≔
+  let n ≔ nat_add (h .fst) (k .fst) in
+  (n,
+   tr NPhi (u ↦ CLe u (np_phi_pow n (np_add y w)))
+     (np_add (np_phi_pow n x) (np_phi_pow n z)) (np_phi_pow n (np_add x z))
+     (inv NPhi (np_phi_pow n (np_add x z))
+        (np_add (np_phi_pow n x) (np_phi_pow n z)) (np_phi_pow_add n x z))
+     (tr NPhi (u ↦ CLe (np_add (np_phi_pow n x) (np_phi_pow n z)) u)
+        (np_add (np_phi_pow n y) (np_phi_pow n w))
+        (np_phi_pow n (np_add y w))
+        (inv NPhi (np_phi_pow n (np_add y w))
+           (np_add (np_phi_pow n y) (np_phi_pow n w))
+           (np_phi_pow_add n y w))
+        (cle_add (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+           (np_phi_pow n w)
+           (lift_left CLe cle_phi (h .fst) (k .fst) x y (h .snd))
+           (lift_right CLe cle_phi (h .fst) (k .fst) z w (k .snd)))))
+
+def phi_lt_add (x y z w : NPhi) (h : PhiLt x y) (k : PhiLe z w)
+  : PhiLt (np_add x z) (np_add y w)
+  ≔
+  let n ≔ nat_add (h .fst) (k .fst) in
+  (n,
+   tr NPhi (u ↦ CLt u (np_phi_pow n (np_add y w)))
+     (np_add (np_phi_pow n x) (np_phi_pow n z)) (np_phi_pow n (np_add x z))
+     (inv NPhi (np_phi_pow n (np_add x z))
+        (np_add (np_phi_pow n x) (np_phi_pow n z)) (np_phi_pow_add n x z))
+     (tr NPhi (u ↦ CLt (np_add (np_phi_pow n x) (np_phi_pow n z)) u)
+        (np_add (np_phi_pow n y) (np_phi_pow n w))
+        (np_phi_pow n (np_add y w))
+        (inv NPhi (np_phi_pow n (np_add y w))
+           (np_add (np_phi_pow n y) (np_phi_pow n w))
+           (np_phi_pow_add n y w))
+        (clt_add (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+           (np_phi_pow n w)
+           (lift_left CLt clt_phi (h .fst) (k .fst) x y (h .snd))
+           (lift_right CLe cle_phi (h .fst) (k .fst) z w (k .snd)))))
+
+def phi_le_cancel (x y z : NPhi) (h : PhiLe (np_add x z) (np_add y z))
+  : PhiLe x y
+  ≔
+  let n ≔ h .fst in
+  (n,
+   cle_cancel (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+     (tr NPhi (u ↦ CLe (np_add (np_phi_pow n x) (np_phi_pow n z)) u)
+        (np_phi_pow n (np_add y z))
+        (np_add (np_phi_pow n y) (np_phi_pow n z)) (np_phi_pow_add n y z)
+        (tr NPhi (u ↦ CLe u (np_phi_pow n (np_add y z)))
+           (np_phi_pow n (np_add x z))
+           (np_add (np_phi_pow n x) (np_phi_pow n z))
+           (np_phi_pow_add n x z) (h .snd))))
+
+def phi_lt_cancel (x y z : NPhi) (h : PhiLt (np_add x z) (np_add y z))
+  : PhiLt x y
+  ≔
+  let n ≔ h .fst in
+  (n,
+   clt_cancel (np_phi_pow n x) (np_phi_pow n y) (np_phi_pow n z)
+     (tr NPhi (u ↦ CLt (np_add (np_phi_pow n x) (np_phi_pow n z)) u)
+        (np_phi_pow n (np_add y z))
+        (np_add (np_phi_pow n y) (np_phi_pow n z)) (np_phi_pow_add n y z)
+        (tr NPhi (u ↦ CLt u (np_phi_pow n (np_add y z)))
+           (np_phi_pow n (np_add x z))
+           (np_add (np_phi_pow n x) (np_phi_pow n z))
+           (np_phi_pow_add n x z) (h .snd))))
+
+def phi_lt_phi (x y : NPhi) (h : PhiLt x y) : PhiLt (np_phi x) (np_phi y)
+  ≔
+  let n ≔ h .fst in
+  (n,
+   tr NPhi (u ↦ CLt u (np_phi_pow n (np_phi y))) (np_phi (np_phi_pow n x))
+     (np_phi_pow n (np_phi x))
+     (inv NPhi (np_phi_pow n (np_phi x)) (np_phi (np_phi_pow n x))
+        (np_phi_pow_phi n x))
+     (tr NPhi (u ↦ CLt (np_phi (np_phi_pow n x)) u)
+        (np_phi (np_phi_pow n y)) (np_phi_pow n (np_phi y))
+        (inv NPhi (np_phi_pow n (np_phi y)) (np_phi (np_phi_pow n y))
+           (np_phi_pow_phi n y))
+        (clt_phi (np_phi_pow n x) (np_phi_pow n y) (h .snd))))
+
+def phi_lt_unphi (x y : NPhi) (h : PhiLt (np_phi x) (np_phi y)) : PhiLt x y
+  ≔
+  let n ≔ h .fst in
+  (suc. n,
+   tr NPhi (u ↦ CLt (np_phi (np_phi_pow n x)) u) (np_phi_pow n (np_phi y))
+     (np_phi (np_phi_pow n y)) (np_phi_pow_phi n y)
+     (tr NPhi (u ↦ CLt u (np_phi_pow n (np_phi y)))
+        (np_phi_pow n (np_phi x)) (np_phi (np_phi_pow n x))
+        (np_phi_pow_phi n x) (h .snd)))
+
+def phi_le_unphi (x y : NPhi) (h : PhiLe (np_phi x) (np_phi y)) : PhiLe x y
+  ≔
+  let n ≔ h .fst in
+  (suc. n,
+   tr NPhi (u ↦ CLe (np_phi (np_phi_pow n x)) u) (np_phi_pow n (np_phi y))
+     (np_phi (np_phi_pow n y)) (np_phi_pow_phi n y)
+     (tr NPhi (u ↦ CLe u (np_phi_pow n (np_phi y)))
+        (np_phi_pow n (np_phi x)) (np_phi (np_phi_pow n x))
+        (np_phi_pow_phi n x) (h .snd)))
+
+def phi_le_refl (x : NPhi) : PhiLe x x ≔ (zero., cle_refl x)
+
+def phi_le_phi (x y : NPhi) (h : PhiLe x y) : PhiLe (np_phi x) (np_phi y)
+  ≔
+  let n ≔ h .fst in
+  (n,
+   tr NPhi (u ↦ CLe u (np_phi_pow n (np_phi y))) (np_phi (np_phi_pow n x))
+     (np_phi_pow n (np_phi x))
+     (inv NPhi (np_phi_pow n (np_phi x)) (np_phi (np_phi_pow n x))
+        (np_phi_pow_phi n x))
+     (tr NPhi (u ↦ CLe (np_phi (np_phi_pow n x)) u)
+        (np_phi (np_phi_pow n y)) (np_phi_pow n (np_phi y))
+        (inv NPhi (np_phi_pow n (np_phi y)) (np_phi (np_phi_pow n y))
+           (np_phi_pow_phi n y))
+        (cle_phi (np_phi_pow n x) (np_phi_pow n y) (h .snd))))
+
+{` Nothing is below itself, so < and ≥ exclude each other. `}
+def phi_lt_irrefl (x : NPhi) (h : PhiLt x x) : Empty
+  ≔ no_suc_le_self (np_phi_pow (h .fst) x .snd) (h .snd .snd)
+
+def phi_lt_le_absurd (x y : NPhi) (h : PhiLt x y) (k : PhiLe y x) : Empty
+  ≔ phi_lt_irrefl x (phi_lt_le_trans x y x h k)
+
+def phi_lt_asym (x y : NPhi) (h : PhiLt x y) (k : PhiLt y x) : Empty
+  ≔ phi_lt_irrefl x (phi_lt_trans x y x h k)
+
+{` Comparing a natural number n with m φ. `}
+def BelowPhi (n m : Nat) : Type ≔ PhiLt (n, zero.) (zero., m)
+
+def AbovePhi (n m : Nat) : Type ≔ PhiLt (zero., m) (n, zero.)
+
+def one_lt_phi : BelowPhi 1 1 ≔ (2, ((), ()))
+
+def phi_lt_two : AbovePhi 2 1 ≔ (3, ((), ()))
+
+def above_phi_zero (n : Nat) : AbovePhi (suc. n) zero. ≔ (1, ((), ()))
+
+def below_phi_zero (m : Nat) : BelowPhi zero. (suc. m) ≔ (zero., ((), ()))
+
+{` Raising n or m keeps the comparison. `}
+def above_phi_suc (n m : Nat) (h : AbovePhi n m) : AbovePhi (suc. n) m
+  ≔ phi_lt_le_trans (zero., m) (n, zero.) (suc. n, zero.) h
+      (phi_le_of_cle (n, zero.) (suc. n, zero.) (le_suc n, ()))
+
+def below_phi_suc (n m : Nat) (h : BelowPhi n m) : BelowPhi n (suc. m)
+  ≔ phi_lt_le_trans (n, zero.) (zero., m) (zero., suc. m) h
+      (phi_le_of_cle (zero., m) (zero., suc. m) ((), le_suc m))
+
+{` n < n φ for n ≥ 1, by adding 1 < φ to itself. `}
+def nat_below_phi (n : Nat) : BelowPhi (suc. n) (suc. n) ≔ match n [
+| zero. ↦ one_lt_phi
+| suc. n ↦
+    phi_lt_add (suc. n, zero.) (zero., suc. n) (1, zero.) (zero., 1)
+      (nat_below_phi n) (phi_lt_weaken (1, zero.) (zero., 1) one_lt_phi)]
+
+{` Euclid's algorithm. If n ≤ m + 1 then n < (m + 1) φ. Otherwise
+n = (m + 1) + (r + 1), and comparing m + 1 with (r + 1) φ decides the
+comparison of n with (m + 1) φ, the other way round: multiply both
+sides by φ and use φ² = φ + 1. The first argument decreases. `}
+def euclid_below (m r : Nat) (h : AbovePhi (suc. m) (suc. r))
+  : BelowPhi (nat_add (suc. r) (suc. m)) (suc. m)
+  ≔ phi_lt_unphi (nat_add (suc. r) (suc. m), zero.) (zero., suc. m)
+      (phi_lt_add (zero., suc. r) (suc. m, zero.) (zero., suc. m)
+         (zero., suc. m) h
+         (phi_le_of_cle (zero., suc. m) (zero., suc. m)
+            (cle_refl (zero., suc. m))))
+
+def euclid_above (m r : Nat) (h : BelowPhi (suc. m) (suc. r))
+  : AbovePhi (nat_add (suc. r) (suc. m)) (suc. m)
+  ≔ phi_lt_unphi (zero., suc. m) (nat_add (suc. r) (suc. m), zero.)
+      (phi_lt_add (suc. m, zero.) (zero., suc. r) (zero., suc. m)
+         (zero., suc. m) h
+         (phi_le_of_cle (zero., suc. m) (zero., suc. m)
+            (cle_refl (zero., suc. m))))
+
+def phi_compare_fuel (f n m : Nat) (h : Le n f)
+  : Sum (BelowPhi n (suc. m)) (AbovePhi n (suc. m))
+  ≔ match le_dec n (suc. m) [
+| inl. le ↦
+    inl.
+      (phi_le_lt_trans (n, zero.) (suc. m, zero.) (zero., suc. m)
+         (phi_le_of_cle (n, zero.) (suc. m, zero.) (le, ()))
+         (nat_below_phi m))
+| inr. gt ↦ match f [
+  | zero. ↦
+      absurd (Sum (BelowPhi n (suc. m)) (AbovePhi n (suc. m)))
+        (gt (le_trans n zero. (suc. m) h ()))
+  | suc. f ↦
+      let r ≔ nat_sub n (suc. (suc. m)) in
+      let e : Id Nat (nat_add (suc. r) (suc. m)) n
+        ≔ cat Nat (nat_add (suc. r) (suc. m)) (nat_add r (suc. (suc. m))) n
+            (nat_add_suc_left r (suc. m))
+            (sub_add_from_le n (suc. (suc. m))
+               (lt_from_not_le n (suc. m) gt)) in
+      let small : Le (suc. m) f
+        ≔ le_trans (suc. (suc. m)) n (suc. f)
+            (lt_from_not_le n (suc. m) gt) h in
+      match phi_compare_fuel f (suc. m) r small [
+      | inl. below ↦
+          inr.
+            (tr Nat (j ↦ AbovePhi j (suc. m)) (nat_add (suc. r) (suc. m)) n
+               e (euclid_above m r below))
+      | inr. above ↦
+          inl.
+            (tr Nat (j ↦ BelowPhi j (suc. m)) (nat_add (suc. r) (suc. m)) n
+               e (euclid_below m r above))]]]
+
+def phi_compare (n m : Nat)
+  : Sum (BelowPhi n (suc. m)) (AbovePhi n (suc. m))
+  ≔ phi_compare_fuel n n m (le_refl n)
