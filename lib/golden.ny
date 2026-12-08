@@ -64,11 +64,6 @@ def le_suc_cancel_right (a b c : Nat)
   : Le (suc. a) b
   ≔ match c [ zero. ↦ h | suc. c ↦ le_suc_cancel_right a b c h ]
 
-def lt_from_not_le (m n : Nat) (h : Not (Le m n)) : Le (suc. n) m
-  ≔ match m [
-| zero. ↦ absurd (Le (suc. n) zero.) (h ())
-| suc. m ↦ match n [ zero. ↦ () | suc. n ↦ lt_from_not_le m n h ]]
-
 {` Coordinatewise comparisons: transitivity, addition, cancellation and
 multiplication by φ. `}
 def cle_refl (x : NPhi) : CLe x x ≔ (le_refl (x .fst), le_refl (x .snd))
