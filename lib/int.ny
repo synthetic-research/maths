@@ -714,3 +714,97 @@ def no_integer_root (t : Int)
                 by ← ipar_add (int_mul t t) t
             = true.
                 by ap ipar h ∎))
+
+{` The triangle inequality, squares, and small integers. `}
+def iabs_parts (z : Int)
+  : Id Nat (iabs z) (nat_add (plus_part z) (minus_part z))
+  ≔ match z [
+| pos. n ↦ refl n
+| negsuc. n ↦
+    inv Nat (nat_add zero. (suc. n)) (suc. n) (nat_add_zero_left (suc. n))]
+
+def iabs_sub_nat_le (a b : Nat) : Le (iabs (sub_nat a b)) (nat_add a b)
+  ≔ match b [
+| zero. ↦ le_refl a
+| suc. b ↦ match a [
+  | zero. ↦
+      le_from_id_upper (suc. b) (suc. b) (nat_add zero. (suc. b))
+        (inv Nat (nat_add zero. (suc. b)) (suc. b)
+           (nat_add_zero_left (suc. b))) (le_refl (suc. b))
+  | suc. a ↦
+      le_trans (iabs (sub_nat a b)) (nat_add a b)
+        (nat_add (suc. a) (suc. b)) (iabs_sub_nat_le a b)
+        (le_from_id_upper (nat_add a b) (suc. (suc. (nat_add a b)))
+           (nat_add (suc. a) (suc. b))
+           (inv Nat (suc. (nat_add (suc. a) b)) (suc. (suc. (nat_add a b)))
+              (suc. (nat_add_suc_left a b)))
+           (le_trans (nat_add a b) (suc. (nat_add a b))
+              (suc. (suc. (nat_add a b))) (le_suc (nat_add a b))
+              (le_suc (suc. (nat_add a b)))))]]
+
+def abs_add_le (x y : Int)
+  : Le (iabs (int_add x y)) (nat_add (iabs x) (iabs y))
+  ≔
+  let xp ≔ plus_part x in
+  let xm ≔ minus_part x in
+  let yp ≔ plus_part y in
+  let ym ≔ minus_part y in
+  le_from_id_upper (iabs (int_add x y))
+    (nat_add (nat_add xp yp) (nat_add xm ym)) (nat_add (iabs x) (iabs y))
+    (calc
+       nat_add (nat_add xp yp) (nat_add xm ym)
+       = nat_add (nat_add xp xm) (nat_add yp ym)
+           by nat_add_interchange xp yp xm ym
+       = nat_add (iabs x) (iabs y)
+           by ← refl nat_add (iabs_parts x) (iabs_parts y) ∎)
+    (iabs_sub_nat_le (nat_add xp yp) (nat_add xm ym))
+
+def sq_nonneg (t : Int)
+  : Id Int (int_mul t t) (pos. (nat_mul (iabs t) (iabs t)))
+  ≔ match t [
+| pos. n ↦ ap (k ↦ sub_nat (nat_mul n n) k) (zero_mul_sum n)
+| negsuc. n ↦
+    refl sub_nat (nat_add_zero_left (nat_mul (suc. n) (suc. n)))
+      (nat_mul_zero_left n)]
+
+def int_zero_dec (z : Int) : Sum (Id Int z (pos. 0)) (Le 1 (iabs z))
+  ≔ match z [
+| pos. n ↦ match n [ zero. ↦ inl. (pos. zero.) | suc. _ ↦ inr. () ]
+| negsuc. _ ↦ inr. ()]
+
+{` An integer of absolute value less than 2 is 0, 1 or −1. `}
+def small_int (z : Int) (h : Not (Le 2 (iabs z)))
+  : Sum (Id Int z (pos. 0))
+      (Sum (Id Int z (pos. 1)) (Id Int z (negsuc. 0)))
+  ≔ match z [
+| pos. n ↦ match n [
+  | zero. ↦ inl. (pos. zero.)
+  | suc. n ↦ match n [
+    | zero. ↦ inr. (inl. (pos. (suc. zero.)))
+    | suc. n ↦
+        absurd
+          (Sum (Id Int (pos. (suc. (suc. n))) (pos. 0))
+             (Sum (Id Int (pos. (suc. (suc. n))) (pos. 1))
+                (Id Int (pos. (suc. (suc. n))) (negsuc. 0)))) (h ())]]
+| negsuc. n ↦ match n [
+  | zero. ↦ inr. (inr. (negsuc. zero.))
+  | suc. n ↦
+      absurd
+        (Sum (Id Int (negsuc. (suc. n)) (pos. 0))
+           (Sum (Id Int (negsuc. (suc. n)) (pos. 1))
+              (Id Int (negsuc. (suc. n)) (negsuc. 0)))) (h ())]]
+
+{` The units: an integer with a positive power equal to 1 is 1 or −1. `}
+def unit_from_abs (z : Int) (one : Id Nat (iabs z) 1)
+  : Sum (Id Int z (pos. 1)) (Id Int z (negsuc. 0))
+  ≔ match z [
+| pos. n ↦ inl. (pos. one)
+| negsuc. n ↦ inr. (negsuc. (suc_injective n zero. one))]
+
+def unit_of_pow (z : Int) (m : Nat) (h : Id Int (ipow z (suc. m)) (pos. 1))
+  : Sum (Id Int z (pos. 1)) (Id Int z (negsuc. 0))
+  ≔ unit_from_abs z
+      (nat_mul_eq_one_right (npow (iabs z) m) (iabs z)
+         (cat Nat (npow (iabs z) (suc. m)) (iabs (ipow z (suc. m))) 1
+            (inv Nat (iabs (ipow z (suc. m))) (npow (iabs z) (suc. m))
+               (abs_pow z (suc. m))) (ap iabs h)))

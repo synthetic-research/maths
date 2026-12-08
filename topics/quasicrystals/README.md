@@ -2,14 +2,14 @@
 
 This exploration studies why crystals cannot have fivefold symmetry, and the Fibonacci substitution, the simplest model of the aperiodic order that quasicrystals have instead. Long and short tiles are symbols in a word. Their lengths, the golden ratio φ and 1, enter only where the geometry does, in `cut_and_project.ny`, through the comparisons of `lib/golden.ny`.
 
-## Results in `crystallographic.ny`: no fivefold symmetry in a plane lattice
+## Results in `crystallographic.ny`: orders 1, 2, 3, 4 and 6 only
 
 - **Integer matrices**: a symmetry of a lattice ℤ v₁ + ℤ v₂ is, in the basis v₁, v₂, a 2 × 2 integer matrix. Its trace does not depend on the basis: if Q P = I, then P M Q has the trace of M (`trace_change_of_basis`).
 - **Orders 1, 2, 3, 4 and 6 occur**: the rotations of ℤ² by π and π / 2 and of the hexagonal lattice by 2π / 3 and π / 3 have these orders (`order_two`, `order_three`, `order_four`, `order_six`), and their traces 2, −2, −1, 0 and 1 are the values of 2 cos θ (`traces`).
 - **Order five does not**: if M⁵ = I for a 2 × 2 integer matrix M, then M = I (`no_order_five`). By the Cayley–Hamilton theorem M² = t M − d I, where t is the trace and d the determinant, so M⁵ = α M + β I with integers α and β computed from t and d (`mpow_comb`). Modulo 2, α = t + d t + d and β = d t, so α is not 0. Then M⁵ = I forces M to be diagonal, with fifth powers 1 on the diagonal, so M = I.
 - **The exploration's argument**: a rotation by 2π / 5 would have trace 2 cos(2π / 5) = φ − 1, a root of t² + t − 1, and no integer is one (`no_integer_root` in `lib/int.ny`, by parity). That a rotation of the plane has trace 2 cos θ needs the real numbers, and is not formalised.
 - **Fivefold symmetry in four dimensions**: multiplication by ζ = e^{2πi/5} on ℤ[ζ], a lattice of rank four, has order five (`zeta_order`). In the basis 1, ζ, ζ², ζ³ its matrix is the companion matrix of 1 + x + x² + x³ + x⁴. The vertices of a Penrose tiling lie in ℤ[ζ], and multiplication by ζ rotates it by 2π / 5.
-- **Not formalised yet**: that 1, 2, 3, 4 and 6 are the only finite orders of 2 × 2 integer matrices.
+- **No other order**: if Mⁿ = I for a 2 × 2 integer matrix M and some n ≥ 1, then M⁴ = I or M⁶ = I (`crystallographic`), so the order of M is 1, 2, 3, 4 or 6 (`order_values`). The determinant is multiplicative, so d = ±1. If αₙ ≠ 0, M is diagonal with ±1 on the diagonal. Otherwise, when d = 1 and |t| ≥ 2 the coefficients grow, |α_{k+1}| ≥ |α_k| + 1, so αₙ ≠ 0; hence t is −1, 0 or 1, and M⁶ = I or M⁴ = I. When d = −1 and t ≠ 0, M² would have determinant 1, finite order and trace t² + 2 ≥ 3, which the case d = 1 excludes; so t = 0 and M² = I.
 - **Algebra by computation**: Narya has no ring tactic, so `lib/poly.ny` and `lib/int.ny` prove identities between polynomial expressions by reflection. Each expression is normalised to a polynomial, and the comparison of the two normal forms evaluates to true. Each matrix identity above is four such checks.
 
 ## Results in `fibonacci.ny`: finite words
@@ -60,7 +60,7 @@ This exploration studies why crystals cannot have fivefold symmetry, and the Fib
 
 | Section | Status |
 | --- | --- |
-| §2 fivefold symmetry ruled out for 2D lattices | in integer-matrix form: no 2 × 2 integer matrix has order five; orders 1, 2, 3, 4 and 6 occur, with traces 2 cos θ; the trace does not depend on the basis; φ − 1 is not an integer; order five occurs in rank four. That no other order occurs, not yet. The passage from rotations of the plane to integer matrices with trace 2 cos θ needs the real numbers and is not formalised |
+| §2 fivefold symmetry ruled out for 2D lattices | covered in integer-matrix form: the finite orders of 2 × 2 integer matrices are exactly 1, 2, 3, 4 and 6, so none is five; the matrices of these orders, with traces 2 cos θ; the trace does not depend on the basis; φ − 1 is not an integer; order five occurs in rank four. Not formalised: the passage from rotations of the real plane to integer matrices with trace 2 cos θ, which needs the real numbers |
 | §3 substitution, counts and the matrix | covered: the finite words, the matrix and its eigenvector (φ, 1), the infinite word as the unique fixed point beginning with L, and the ratio of counts tending to φ with an explicit bound |
 | §4 aperiodicity | not eventually periodic, for the letters and for the stream, by the drift of the internal coordinate, which is the frequency argument in projected form; constructively, an explicit position where any proposed period fails. Recurrence with bounded gaps ("local repetition survives") not yet |
 | §5 projection from ℤ² and ℤ[φ] | the window, the strip and the walk for the one-sided word, in the quadrant l, s ≥ 0, and substitution as the action of (l, s) ↦ (s + l, l); the two-sided model set, with integer coordinates, not yet |
