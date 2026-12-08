@@ -1,34 +1,69 @@
 #!/usr/bin/env python3
-"""List the recursive definitions of the Narya sources and why they stop.
+"""List the recursive definitions and datatypes of the Narya sources,
+each with the argument the script found that it is acceptable.
 
 Narya checks neither termination, nor productivity, nor strict
 positivity. This script is a reading aid for those conditions, not a
-checker: it parses the sources itself, trusts its parse, and CI does not
-run it.
+checker, and CI does not run it. That it accepts a definition means it
+found a candidate argument, not that the definition is sound. It prints
+everything it does not accept for reading by hand.
 
-For each group of definitions (a def and the ands after it) that refers
-to itself, it records every call between members of the group. An
-argument of a call is smaller than parameter i when it is a variable
-bound by a constructor pattern of a match on parameter i, or on a
-variable that is itself smaller than parameter i, and it is no larger
-when it is parameter i itself. Two more cases count as smaller: suc. v,
-when v lies at least two constructors below parameter i, and v.2, the
-identification bound by a pattern C. v ⤇ in a match on an identification
-that is parameter i or smaller. A recursive group is accepted when every
-cycle of calls makes some parameter smaller (the size-change principle
-of Lee, Jones and Ben-Amram). A group is corecursive when some call is
-the whole value of a field of a comatch at the head of a definition; it
-is accepted when no call stands anywhere else than there or at the head
-of a body, and the calls at the head obey the size-change principle, so
-that every cycle passes through a field. Datatypes are listed with any
-occurrence of the type in its own constructors other than as the whole
-type of an argument, which would need reading for strict positivity.
+Recursion. For each group of definitions (a def and the ands after it)
+that refers to itself, it records every call between members of the
+group. An argument of a call is smaller than parameter i when it is a
+variable bound under a constructor in a pattern of a match on parameter
+i, or on a variable that is itself smaller than parameter i, and it is
+no larger when it is parameter i itself. Parentheses in a pattern only
+group: k lies one constructor down in suc. k, suc. (k) and (suc. k).
+Two more cases count as smaller: suc. v, when v lies at least two
+constructors below parameter i, and v.2, the identification bound by a
+pattern C. v ⤇ in a match on an identification that is parameter i or
+smaller. A recursive group is accepted when every cycle of calls makes
+some parameter smaller (the size-change principle of Lee, Jones and
+Ben-Amram).
 
-Everything not accepted is printed for reading by hand.
+Corecursion. A group is corecursive when some call is the whole value of
+a field of a comatch at the head of a definition. It is accepted when no
+call stands anywhere else than there or at the head of a body, and the
+calls at the head obey the size-change principle, so that every cycle
+passes through a field.
+
+Positivity. A datatype is accepted when it occurs in its own
+constructors only as the whole type of an argument or of a result,
+applied to arguments that do not mention it. A datatype defined together
+with other definitions, with and, is printed for reading, since it could
+occur in its own constructors through them.
+
+Limits. These make it print definitions that it could have accepted:
+- suc. is the only constructor it sees rebuilt; another rebuilt
+  argument, such as cons. a p, does not count as smaller;
+- it does not look inside other definitions, so an argument computed by
+  one, such as nat_pred n, does not count as smaller, and a call through
+  a helper that takes a function is not followed;
+- it accepts a datatype in its own constructors only as the whole type
+  of an argument, so it prints strictly positive ones such as
+  (_ : Nat → T) and (_ : List T).
+It trusts its own parser, and that limit works the other way: a call
+that it misreads can make it accept a definition that does not
+terminate. Counting the parentheses of suc. (k) as a constructor did
+so until a review found it. Its guards are that it prints any
+definition it cannot parse, compares the calls it finds with the
+mentions of the group's names, and compares the occurrences of a
+datatype in the types it reads with those in its whole declaration.
+
+Tests. In scripts/recursion-audit-tests, flagged.ny holds mistakes that
+the pinned Narya accepts: definitions that do not terminate or are not
+productive, and datatypes that are not strictly positive. accepted.ny
+holds definitions that are acceptable, and helpers.ny what both use.
+With --test the script checks that it prints every recursive group and
+datatype of flagged.ny, accepts every one of accepted.ny, and that each
+definition in these two files is one of them; with --test --list it
+also shows its reason for each.
 
 Usage: python3 scripts/recursion-audit.py [--list] [file.ny ...]
+       python3 scripts/recursion-audit.py --test [--list]
 With no files it reads lib/*.ny and topics/*/*.ny. With --list it also
-prints every accepted group and its reason.
+prints every accepted group and its reason, and every datatype.
 """
 import glob
 import os
@@ -325,28 +360,66 @@ def origin_of(atom, env):
     return None
 
 
+def pattern_vars(pat):
+    """The variables of a pattern, each with the number of constructors
+    applied around it. Parentheses only group."""
+    pos = 0
+
+    def peek():
+        if pos >= len(pat):
+            raise Parse('unfinished pattern')
+        return pat[pos]
+
+    def is_ctor(tok):
+        return tok[0] == 'num' or (tok[0] == 'id' and tok[1].endswith('.'))
+
+    def atom(depth):
+        nonlocal pos
+        tok = peek()
+        pos += 1
+        if tok[1] == '(':
+            out = whole(depth)
+            if peek()[1] != ')':
+                raise Parse(f'unbalanced pattern at line {tok[2]}')
+            pos += 1
+            return out
+        if is_ctor(tok) or tok[1] == '_':
+            return []
+        if tok[0] == 'id':
+            return [(tok[1], depth)]
+        raise Parse(f'unexpected {tok[1]} in a pattern at line {tok[2]}')
+
+    def whole(depth):
+        nonlocal pos
+        if is_ctor(peek()) and peek()[0] == 'id':
+            pos += 1
+            out = []
+            while pos < len(pat) and pat[pos][1] != ')':
+                out += atom(depth + 1)
+            return out
+        return atom(depth)
+
+    out = whole(0)
+    if pos != len(pat):
+        raise Parse(f'unexpected {pat[pos][1]} in a pattern at line {pat[pos][2]}')
+    return out
+
+
 def bind_pattern(pat, cube, origin, env):
-    ctor = any(t[0] == 'id' and t[1].endswith('.') for t in pat)
-    depth = 0
-    for t in pat:
-        if t[1] in '({':
-            depth += 1
-        elif t[1] in ')}':
-            depth -= 1
-        elif t[0] == 'id' and not t[1].endswith('.') and t[1] != '_':
-            if cube:
-                # a cube of variables: v.0 and v.1 are the ends, v.2 the
-                # identification, a constructor argument of the discriminee
-                for suffix in ('0', '1', '2'):
-                    env[f'{t[1]}.{suffix}'] = None
-                if origin is not None and ctor:
-                    env[f'{t[1]}.2'] = ('sub', origin[1], origin[2] + depth + 1)
-            elif origin is None:
-                env[t[1]] = None
-            elif ctor:
-                env[t[1]] = ('sub', origin[1], origin[2] + depth + 1)
-            else:
-                env[t[1]] = origin
+    for name, depth in pattern_vars(pat):
+        if cube:
+            # a cube of variables: v.0 and v.1 are the ends, v.2 the
+            # identification, a constructor argument of the discriminee
+            for suffix in ('0', '1', '2'):
+                env[f'{name}.{suffix}'] = None
+            if origin is not None and depth >= 1:
+                env[f'{name}.2'] = ('sub', origin[1], origin[2] + depth)
+        elif origin is None:
+            env[name] = None
+        elif depth >= 1:
+            env[name] = ('sub', origin[1], origin[2] + depth)
+        else:
+            env[name] = origin
 
 
 def visit(node, env, pos, ctx):
@@ -506,7 +579,7 @@ def audit_group(path, group):
     mentions = sum(len(mention.findall(body_text(t))) for _, t in group)
     if mentions == 0:
         return None
-    if re.search(r'≔\s*(data|codata)\s*\[', group[0][1]):
+    if re.match(r'\s*(data|codata)\s*\[', body_text(group[0][1])):
         return None
     label = ', '.join(names)
     where = f'{path}:{group[0][0]}'
@@ -514,9 +587,13 @@ def audit_group(path, group):
         return dict(where=where, label=label, ok=False,
                     why=f'could not parse {failed[0][1]} ({failed[0][2]})')
     ctx = dict(names=set(names), calls=[], values=[])
-    for n, name, params, body in parsed:
-        ctx['me'] = name
-        visit(body, {p: ('param', i, 0) for i, p in enumerate(params) if p != '_'}, 'head', ctx)
+    try:
+        for n, name, params, body in parsed:
+            ctx['me'] = name
+            visit(body, {p: ('param', i, 0) for i, p in enumerate(params) if p != '_'},
+                  'head', ctx)
+    except Parse as e:
+        return dict(where=where, label=label, ok=False, why=f'could not parse {name} ({e})')
     calls = ctx['calls']
     arity = {name: len(params) for _, name, params, _ in parsed}
     problems = []
@@ -572,31 +649,151 @@ def audit_group(path, group):
     return dict(where=where, label=label, ok=True, why=why, kind=kind)
 
 
-def datatypes(path):
-    """Each datatype with the types of its constructor arguments that
-    mention it other than as the whole type of the argument."""
+def top_split(text, sep):
+    """Split text at the occurrences of sep outside brackets."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in '([{':
+            depth += 1
+        elif ch in ')]}':
+            depth -= 1
+        elif ch == sep and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return parts
+
+
+def declared_types(decl, kind):
+    """The types in the body of a data or codata declaration: of each
+    argument of each constructor and of the type it returns, or of each
+    field."""
     out = []
-    text = open(path, encoding='utf-8').read()
-    text = re.sub(r'\{`.*?`\}', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
-    for m in re.finditer(r'^def\s+(\S+)[^≔]*≔\s*(data|codata)\s*\[', text, flags=re.M):
-        name, kind = m.group(1), m.group(2)
-        depth, i = 1, m.end()
-        while depth and i < len(text):
-            depth += {'[': 1, ']': -1}.get(text[i], 0)
-            i += 1
-        decl = ' '.join(text[m.end():i - 1].split())
-        self_name = re.compile(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'(?![A-Za-z0-9_])')
-        args = re.findall(r':\s*([^()|]*(?:\([^()]*\)[^()|]*)*)', decl)
-        uses = [a.strip() for a in args if self_name.search(a)]
-        other = [a for a in uses if not a.startswith(name) or '→' in a]
-        out.append(dict(where=f'{path}:{text[:m.start()].count(chr(10)) + 1}',
-                        name=name, kind=kind, other=other))
+    for clause in top_split(decl, '|'):
+        if kind == 'data':
+            depth, start = 0, None
+            for i, ch in enumerate(clause):
+                if ch in '([{':
+                    if depth == 0 and ch == '(':
+                        start = i
+                    depth += 1
+                elif ch in ')]}':
+                    depth -= 1
+                    if depth == 0 and ch == ')' and start is not None:
+                        parts = top_split(clause[start + 1:i], ':')
+                        if len(parts) > 1:
+                            out.append(':'.join(parts[1:]).strip())
+                        start = None
+        parts = top_split(clause, ':')
+        if len(parts) > 1:
+            out.append(':'.join(parts[1:]).strip())
     return out
+
+
+def whole_type(name, ty):
+    """Whether ty is name applied to arguments that do not mention it."""
+    m = re.match(re.escape(name) + r"(?![A-Za-z0-9_'])", ty)
+    if not m or occurrences(name, ty[m.end():]):
+        return False
+    # the arguments: names, numerals and parenthesised terms
+    rest = ty[m.end():]
+    while True:
+        flat = re.sub(r'\([^()]*\)', ' x ', rest)
+        if flat == rest:
+            break
+        rest = flat
+    return re.fullmatch(r"(?:\s+(?:[A-Za-z_][A-Za-z0-9_']*\.?|[0-9]+))*\s*", rest) is not None
+
+
+def occurrences(name, text):
+    return len(re.findall(r"(?<![A-Za-z0-9_'.])" + re.escape(name) + r"(?![A-Za-z0-9_'])",
+                          text))
+
+
+def datatypes(path):
+    """Each datatype, with the types in its declaration that mention it
+    other than as the whole type, and the definitions made with it."""
+    out = []
+    for group in split(path):
+        names = [re.match(r'(?:def|and)\s+(\S+)', text).group(1) for _, text in group]
+        for n, text in group:
+            m = re.match(r'(?:def|and)\s+(\S+)[^≔]*≔\s*(data|codata)\s*\[', text)
+            if not m:
+                continue
+            name, kind = m.group(1), m.group(2)
+            depth, i = 1, m.end()
+            while depth and i < len(text):
+                depth += {'[': 1, ']': -1}.get(text[i], 0)
+                i += 1
+            decl = ' '.join(text[m.end():i - 1].split())
+            types = declared_types(decl, kind)
+            other = [t for t in types if occurrences(name, t) and not whole_type(name, t)]
+            if occurrences(name, decl) != sum(occurrences(name, t) for t in types):
+                other.append('an occurrence outside the types the script reads')
+            out.append(dict(where=f'{path}:{n}', name=name, kind=kind, other=other,
+                            together=[x for x in names if x != name],
+                            recursive=occurrences(name, decl) > 0))
+    return out
+
+
+def type_problem(t):
+    why = []
+    if t['other']:
+        why.append('occurs in its own constructors other than as the whole type: '
+                   + '; '.join(t['other']))
+    if t['together']:
+        why.append('defined together with ' + ', '.join(t['together'])
+                   + ', through which it could occur in its own constructors')
+    return '; '.join(why)
+
+
+def type_reason(t):
+    return type_problem(t) or (
+        'occurs in its own constructors only as the whole type of an argument, result or field'
+        if t['recursive'] else 'does not occur in its own constructors')
+
+
+def self_test(show):
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'recursion-audit-tests')
+    failures, total = [], 0
+    for name, want in (('flagged.ny', False), ('accepted.ny', True)):
+        path = os.path.join(here, name)
+        types = {t['name']: t for t in datatypes(path)}
+        tests = 0
+        for group in split(path):
+            members = [re.match(r'(?:def|and)\s+(\S+)', text).group(1) for _, text in group]
+            label = ', '.join(members)
+            r = audit_group(path, group)
+            ts = [types[m] for m in members if m in types]
+            problems = [type_problem(t) for t in ts]
+            if r is None and not ts:
+                failures.append(f'{name}: {label} is neither recursive nor a datatype')
+                continue
+            tests += 1
+            if r is not None and r['why'].startswith('could not parse'):
+                failures.append(f"{name}: {label}: {r['why']}")
+            reasons = [r['why']] if r is not None else []
+            reasons += [f"{t['name']} {type_reason(t)}" for t in ts]
+            ok = (r is None or r['ok']) and not any(problems)
+            if show:
+                print(f"{name}:{group[0][0]}  {label}: {'accepted' if ok else 'printed'}: "
+                      + '; '.join(reasons))
+            if ok != want:
+                failures.append(f"{name}: {label} was {'accepted' if ok else 'printed'}: "
+                                + '; '.join(reasons))
+        print(f"{name}: {tests} tests, each to be {'accepted' if want else 'printed'}")
+        total += tests
+    for f in failures:
+        print('FAIL ' + f)
+    print(f'{len(failures)} of {total} tests failed' if failures else f'all {total} tests pass')
+    return 1 if failures else 0
 
 
 def main(argv):
     show = '--list' in argv
-    files = [a for a in argv if a != '--list']
+    if '--test' in argv:
+        return self_test(show)
+    files = [a for a in argv if a not in ('--list', '--test')]
     if not files:
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
         os.chdir(root)
@@ -625,13 +822,17 @@ def main(argv):
     print(f'{len(rest)} to read by hand:')
     for r in rest:
         print(f"  {r['where']}  {r['label']}: {r['why']}")
-    print(f'{len(types)} datatypes; occurrences in their own constructors other than as the '
-          'whole type of an argument: '
-          + (', '.join(f"{t['name']} in {t['other']}" for t in types if t['other']) or 'none'))
     if show:
+        print()
         for t in types:
-            print(f"  {t['where']}  {t['name']} ({t['kind']})")
+            if not type_problem(t):
+                print(f"{t['where']}  {t['name']} ({t['kind']}): {type_reason(t)}")
+    odd = [t for t in types if type_problem(t)]
+    print(f'{len(types)} datatypes; {len(odd)} to read by hand' + (':' if odd else ''))
+    for t in odd:
+        print(f"  {t['where']}  {t['name']}: {type_reason(t)}")
+    return 0
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
