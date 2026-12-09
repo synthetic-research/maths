@@ -62,7 +62,13 @@ which is an axiom there; here it is one use of is_set_square.
 
 In a family of propositions, a pair is determined by its first component
 (pair_id_from_fst), so pairs over a proposition form a proposition
-(pair_is_prop), and so do functions into the family (pi_is_prop). `}
+(pair_is_prop), and so do functions into the family (pi_is_prop). A sum
+of two propositions that exclude each other is a proposition
+(sum_is_prop).
+
+A map q : A → B with a section i presents B as a quotient of A: a map
+from A into a set that takes the same value at a and at i (q a) factors
+through q in one way only (section_universal). `}
 
 import "prelude"
 import "id"
@@ -187,3 +193,40 @@ def contr_fibre_from_inverse (A B : Type) (s : IsSet B) (f : A → B)
     (e,
      is_prop_over A (a ↦ Id B (f a) b) (a ↦ s (f a) b) (w .fst) (g b) e
        (w .snd) (fg b)))
+
+{` A sum of two propositions that exclude each other is a proposition
+(sum_is_prop). `}
+def sum_is_prop (A B : Type) (pa : IsProp A) (pb : IsProp B)
+  (d : A → B → Empty)
+  : IsProp (Sum A B)
+  ≔ x y ↦ match x, y [
+| inl. a, inl. a' ↦ inl. (pa a a')
+| inl. a, inr. b ↦ absurd (Id (Sum A B) (inl. a) (inr. b)) (d a b)
+| inr. b, inl. a ↦ absurd (Id (Sum A B) (inr. b) (inl. a)) (d a b)
+| inr. b, inr. b' ↦ inr. (pb b b')]
+
+{` Quotients by a section. Let q : A → B have a section i, so that
+q (i b) = b for every b. A map f from A to a set X that agrees at each a
+with its value at i (q a) factors through q in one way only: the
+factorisations of f through q form a contractible type
+(section_universal), centred at the composite of f with i. `}
+def Factorisation (A B X : Type) (q : A → B) (f : A → X) : Type
+  ≔ Pair (B → X) (g ↦ (a : A) → Id X (f a) (g (q a)))
+
+def section_universal (A B X : Type) (s : IsSet X) (q : A → B) (i : B → A)
+  (qi : (b : B) → Id B (q (i b)) b) (f : A → X)
+  (h : (a : A) → Id X (f a) (f (i (q a))))
+  : Contr (Factorisation A B X q f)
+  ≔ (
+  centre ≔ (b ↦ f (i b), h),
+  contract ≔ v ↦
+    let e : Id (B → X) (v .fst) (b ↦ f (i b))
+      ≔ funext B X (v .fst) (b ↦ f (i b))
+          (b ↦
+           cat X (v .fst b) (v .fst (q (i b))) (f (i b))
+             (ap (v .fst) (inv B (q (i b)) b (qi b)))
+             (inv X (f (i b)) (v .fst (q (i b))) (v .snd (i b)))) in
+    (e,
+     a ⤇
+       is_set_square X s (f a.0) (f a.1) (v .fst (q a.0)) (f (i (q a.1)))
+         (refl f a.2) (e (refl q a.2)) (v .snd a.0) (h a.1)))

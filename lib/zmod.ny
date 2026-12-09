@@ -2,8 +2,9 @@
 some. i is i + 1. The successor wraps the last element round to 0, and
 addition iterates the successor. The laws hold for every m, by
 induction rather than by tables, and zmod_group packages them as an
-abelian group. The file ends with the predecessor and Euclidean division
-by m + 1. `}
+abelian group. The file ends with the predecessor, Euclidean division
+by m + 1, and the cancellation of iterated successors: k steps fix an
+element only when m + 1 divides k. `}
 
 import "prelude"
 import "id"
@@ -485,3 +486,71 @@ def zmod_add_sub (m : Nat) (r x : Fin (suc. m))
       by ap (zmod_add m x) (zmod_neg_add m r)
   = x
       by zmod_add_zero_right m x ∎
+
+{` Iterated successors cancel: m k further steps undo k steps
+(zmod_iter_undo), so each iterate is injective (zmod_iter_injective). If
+k steps fix an element, then k is 0 mod (m + 1)
+(zmod_of_nat_zero_from_iter), and m + 1 divides k
+(dvd_from_zmod_of_nat_zero). `}
+def zmod_iter_undo (m k : Nat) (x : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_iter m (nat_mul m k) (zmod_iter m k x)) x
+  ≔ calc
+  zmod_iter m (nat_mul m k) (zmod_iter m k x)
+  = zmod_iter m (nat_add k (nat_mul m k)) x
+      by zmod_iter_iter m (nat_mul m k) k x
+  = zmod_iter m (nat_mul (suc. m) k) x
+      by ap (j ↦ zmod_iter m j x)
+           (cat Nat (nat_add k (nat_mul m k)) (nat_add (nat_mul m k) k)
+              (nat_mul (suc. m) k) (nat_add_comm k (nat_mul m k))
+              (inv Nat (nat_mul (suc. m) k) (nat_add (nat_mul m k) k)
+                 (nat_mul_suc_left m k)))
+  = x
+      by zmod_iter_mul m k x ∎
+
+def zmod_iter_injective (m k : Nat) (x y : Fin (suc. m))
+  (e : Id (Fin (suc. m)) (zmod_iter m k x) (zmod_iter m k y))
+  : Id (Fin (suc. m)) x y
+  ≔ calc
+  x
+  = zmod_iter m (nat_mul m k) (zmod_iter m k x)
+      by ← zmod_iter_undo m k x
+  = zmod_iter m (nat_mul m k) (zmod_iter m k y)
+      by ap (zmod_iter m (nat_mul m k)) e
+  = y
+      by zmod_iter_undo m k y ∎
+
+def zmod_of_nat_zero_from_iter (m k : Nat) (x : Fin (suc. m))
+  (e : Id (Fin (suc. m)) (zmod_iter m k x) x)
+  : Id (Fin (suc. m)) (zmod_of_nat m k) none.
+  ≔ zmod_iter_injective m (fin_val (suc. m) x) (zmod_of_nat m k) none.
+      (calc
+         zmod_iter m (fin_val (suc. m) x) (zmod_of_nat m k)
+         = zmod_iter m (nat_add k (fin_val (suc. m) x)) none.
+             by zmod_iter_iter m (fin_val (suc. m) x) k none.
+         = zmod_iter m (nat_add (fin_val (suc. m) x) k) none.
+             by ap (j ↦ zmod_iter m j none.)
+                  (nat_add_comm k (fin_val (suc. m) x))
+         = zmod_iter m k (zmod_of_nat m (fin_val (suc. m) x))
+             by ← zmod_iter_iter m k (fin_val (suc. m) x) none.
+         = zmod_iter m k x
+             by ap (zmod_iter m k) (zmod_section m x)
+         = x
+             by e
+         = zmod_of_nat m (fin_val (suc. m) x)
+             by ← zmod_section m x ∎)
+
+def dvd_from_zmod_of_nat_zero (m k : Nat)
+  (e : Id (Fin (suc. m)) (zmod_of_nat m k) none.)
+  : Id Nat k (nat_mul (suc. m) (nat_div m k))
+  ≔ calc
+  k
+  = nat_add (fin_val (suc. m) (zmod_of_nat m k))
+      (nat_mul (suc. m) (nat_div m k))
+      by ← nat_div_mod m k
+  = nat_add zero. (nat_mul (suc. m) (nat_div m k))
+      by ap
+           (x ↦
+            nat_add (fin_val (suc. m) x) (nat_mul (suc. m) (nat_div m k)))
+           e
+  = nat_mul (suc. m) (nat_div m k)
+      by nat_add_zero_left (nat_mul (suc. m) (nat_div m k)) ∎
