@@ -34,7 +34,11 @@ the elements that are least on their cycle (Cycle), and cycle_of sends
 each element to the least element of its cycle. Two elements have the
 same image exactly when they lie on the same cycle
 (cycle_of_id_from_same_cycle, same_cycle_from_cycle_of_id), and cycle_of
-fixes the representatives (cycle_of_cycle). So Cycle is the quotient of
+fixes the representatives (cycle_of_cycle). An element represents its
+cycle when cycle_of sends it to itself (IsCycleRep), which is decidable
+(cycle_rep_dec) and holds exactly when it is least on its cycle
+(cycle_min_from_rep, rep_from_cycle_min); the least element of each cycle
+represents it (cycle_rep_cycle_of). So Cycle is the quotient of
 Fin n by lying on the same cycle: a map out of Fin n into a set that is
 constant on cycles factors through cycle_of in one way only
 (cycle_universal). `}
@@ -469,6 +473,28 @@ def cycle_of_cycle (n : Nat) (s : Perm n) (c : Cycle n s)
                (same_cycle_refl n s (c .fst)))
             (c .snd (cycle_of n s (c .fst) .fst)
                (same_cycle_cycle_of n s (c .fst)))))
+
+def IsCycleRep (n : Nat) (s : Perm n) (r : Fin n) : Type
+  ≔ Id (Fin n) (cycle_of n s r .fst) r
+
+def cycle_rep_dec (n : Nat) (s : Perm n) (r : Fin n)
+  : Dec (IsCycleRep n s r)
+  ≔ fin_dec n (cycle_of n s r .fst) r
+
+def cycle_rep_cycle_of (n : Nat) (s : Perm n) (r : Fin n)
+  : IsCycleRep n s (cycle_of n s r .fst)
+  ≔ cycle_of_cycle n s (cycle_of n s r) .fst
+
+def cycle_min_from_rep (n : Nat) (s : Perm n) (r : Fin n)
+  (e : IsCycleRep n s r)
+  : CycleMin n s r
+  ≔ tr (Fin n) (CycleMin n s) (cycle_of n s r .fst) r e
+      (cycle_min_least n s r)
+
+def rep_from_cycle_min (n : Nat) (s : Perm n) (r : Fin n)
+  (h : CycleMin n s r)
+  : IsCycleRep n s r
+  ≔ cycle_of_cycle n s (r, h) .fst
 
 def RespectsCycles (n : Nat) (s : Perm n) (X : Type) (f : Fin n → X) : Type
   ≔ (r r' : Fin n) → SameCycle n s r r' → Id X (f r) (f r')

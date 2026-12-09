@@ -7,9 +7,11 @@ ball that lands at f i = i + a i, with a i read at the residue of i
 int_unland, int_land_unland). Here a ball is a trajectory: an orbit of f
 through the beats with a nonzero throw. The balls form the quotient of
 those beats by lying on the same trajectory, built from one beat of each
-trajectory, and there are as many as siteswap.ny counts. Sorted by the
-cycles of the landing permutation of the residues, each cycle carries as
-many balls as its winding number.
+trajectory, and there are as many as siteswap.ny counts. Following the
+trajectories matches the beats in the states at any two times. Sorted
+by the cycles of the landing permutation of the residues, each cycle
+carries as many balls as its winding number, so the winding numbers add
+up to the number of balls.
 
 Residues. f moves residues by the landing permutation of siteswap.ny
 (int_land_residue, iter_land_residue), as the residue of i + k is the
@@ -76,6 +78,20 @@ them (card_state_beats, by card_ones of cardinality.ny). In particular
 Ball has balls m a 0 elements, the number of balls of the siteswap
 (card_ball).
 
+The states at all times. Each beat in the state at t goes to the beat of
+its trajectory in the state at u (state_crossing, state_move,
+same_ball_state_move), the only beat of that trajectory there
+(state_move_unique). Moving from t to t changes nothing, and moving from
+s to t and then to u is moving from s to u (state_move_id,
+state_move_comp). So moving from t to u is a bijection, with moving back
+as its inverse (state_move_inverse, state_move_bijective), and, the
+states being sets (state_beats_is_set), its fibres are contractible
+(state_move_equiv). The state at every integer t, negative ones
+included, has balls m a 0 beats (card_state_beats_int). For natural t
+this proves again that balls m a t does not depend on t
+(balls_from_state_move), which siteswap.ny proves from one beat to the
+next (balls_from_valid).
+
 Cycles and winding numbers. Let σ be the landing permutation and L the
 length of the cycle of the residue r (cycles.ny). The cycle sum adds the
 throws a r, a (σ r), …, a (σ^(L − 1) r) along the cycle (cycle_sum).
@@ -108,24 +124,32 @@ balls_in_move_bijective), so the winding number, and with it the cycle
 sum, is the same at every element of the cycle (winding_same_cycle,
 cycle_sum_same_cycle).
 
+The winding numbers of the cycles add up to the number of balls. Each
+cycle is counted once, at its least element, the one that cycle_of
+fixes (IsCycleRep, cycle_rep_dec of cycles.ny): winding_total adds the
+winding numbers at those elements, and 0 at the others (cycle_winding).
+Sending each ball to the least element of the cycle of its residue
+(ball_cycle) sorts the balls. The balls sent to a least element r are
+the balls of its cycle (BallsAt, balls_in_from_at, balls_at_from_in,
+balls_in_from_at_bijective), w of them, and no ball is sent to an
+element that is not least on its cycle (no_balls_at). So Ball has
+winding_total elements (card_balls_at, card_ball_winding, by
+card_classified of cardinality.ny), and winding_total is balls m a 0
+(winding_total_balls).
+
 For 531, σ swaps 0 and 2 and fixes 1. The cycle (0 2) has sum 6 and
 winding number 2, the cycle (1) has sum 3 and winding number 1, and the
 two winding numbers add up to the 3 balls (cycles_531, windings_531,
-balls_in_531_02, balls_in_531_1). The beats 5 and −6 lie on the trajectory of the ball at
-beat 0 in the state at 0, 4 on that of the ball at 1, and 3 on that of
-the ball at 2 (trajectories_531), and the cycle (0 2) carries the balls
-at 0 and 2 (balls_of_cycles_531). 441 has a single cycle, of length 3
-and winding number 3 (windings_441), and 000 has no balls (balls_000).
-
-That the winding numbers of all the cycles add up to the number of
-balls is checked by computation, not proved. Among the vectors of n
-numbers that add up to n·b, total_by_enumeration counts the valid
-siteswaps whose winding numbers, one for each cycle, add up to b
-(winding_total, total_ind, sum_compositions of fin.ny). For period 2
-with 1 ball and period 3 with 2 balls it finds 3 and 19
-(totals_by_enumeration): all the valid siteswaps with b balls, which
-cards.ny counts, since their throws add up to n·b (average_from_valid of
-siteswap.ny). `}
+balls_in_531_02, balls_in_531_1). The beats 5 and −6 lie on the
+trajectory of the ball at beat 0 in the state at 0, 4 on that of the
+ball at 1, and 3 on that of the ball at 2 (trajectories_531), and the
+cycle (0 2) carries the balls at 0 and 2 (balls_of_cycles_531). The
+trajectory of the ball at beat 0 in the state at 0 is at beat 11 in the
+state at 7 and at beat −1 in the state at −3 (moves_531), and the
+state at −3 has 3 beats (state_531_negative). 441 has a single cycle, of
+length 3 and winding number 3 (windings_441). For both 531 and 441 the
+winding numbers add up to 3 (winding_totals), and 000 has no balls
+(balls_000). `}
 
 import "../../lib/prelude"
 import "../../lib/id"
@@ -884,6 +908,93 @@ def card_ball (m : Nat) (a : Siteswap m) (v : Valid m a)
   : Card (Ball m a) (balls m a zero.)
   ≔ card_state_beats m a v zero.
 
+{` Moving between the states at two times. `}
+def state_crossing (m : Nat) (a : Siteswap m) (v : Valid m a) (t u : Int)
+  (x : StateBeats m a t)
+  : Crossing m a (x .fst) u
+  ≔ crossing m a v (x .fst)
+      (nonzero_from_in_state m a v t (x .fst) (x .snd)) u
+
+def state_move (m : Nat) (a : Siteswap m) (v : Valid m a) (t u : Int)
+  (x : StateBeats m a t)
+  : StateBeats m a u
+  ≔ (state_crossing m a v t u x .fst, state_crossing m a v t u x .snd .fst)
+
+def same_ball_state_move (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (t u : Int) (x : StateBeats m a t)
+  : SameBall m a (x .fst) (state_move m a v t u x .fst)
+  ≔ state_crossing m a v t u x .snd .snd
+
+def state_move_unique (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (t u : Int) (x : StateBeats m a t) (y : StateBeats m a u)
+  (b : SameBall m a (x .fst) (y .fst))
+  : Id (StateBeats m a u) (state_move m a v t u x) y
+  ≔
+  let x' ≔ state_move m a v t u x in
+  state_beats_id_from_fst m a v u x' y
+    (in_state_unique m a v u (x' .fst) (y .fst) (x' .snd) (y .snd)
+       (same_ball_trans m a v (x' .fst) (x .fst) (y .fst)
+          (same_ball_sym m a (x .fst) (x' .fst)
+             (same_ball_state_move m a v t u x)) b))
+
+def state_move_id (m : Nat) (a : Siteswap m) (v : Valid m a) (t : Int)
+  (x : StateBeats m a t)
+  : Id (StateBeats m a t) (state_move m a v t t x) x
+  ≔ state_move_unique m a v t t x x (same_ball_refl m a (x .fst))
+
+def state_move_comp (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (s t u : Int) (x : StateBeats m a s)
+  : Id (StateBeats m a u) (state_move m a v t u (state_move m a v s t x))
+      (state_move m a v s u x)
+  ≔
+  let y ≔ state_move m a v s t x in
+  let z ≔ state_move m a v t u y in
+  inv (StateBeats m a u) (state_move m a v s u x) z
+    (state_move_unique m a v s u x z
+       (same_ball_trans m a v (x .fst) (y .fst) (z .fst)
+          (same_ball_state_move m a v s t x)
+          (same_ball_state_move m a v t u y)))
+
+def state_move_inverse (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (t u : Int) (x : StateBeats m a t)
+  : Id (StateBeats m a t) (state_move m a v u t (state_move m a v t u x)) x
+  ≔ cat (StateBeats m a t) (state_move m a v u t (state_move m a v t u x))
+      (state_move m a v t t x) x (state_move_comp m a v t u t x)
+      (state_move_id m a v t x)
+
+def state_move_bijective (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (t u : Int)
+  : Bijective (StateBeats m a t) (StateBeats m a u) (state_move m a v t u)
+  ≔ bijective_from_inverse (StateBeats m a t) (StateBeats m a u)
+      (state_move m a v t u) (state_move m a v u t)
+      (state_move_inverse m a v t u) (state_move_inverse m a v u t)
+
+def state_beats_is_set (m : Nat) (a : Siteswap m) (v : Valid m a) (t : Int)
+  : IsSet (StateBeats m a t)
+  ≔ pair_is_set Int int_is_set (InState m a t) (in_state_is_prop m a v t)
+
+def state_move_equiv (m : Nat) (a : Siteswap m) (v : Valid m a) (t u : Int)
+  (y : StateBeats m a u)
+  : Contr
+      (Fibre (StateBeats m a t) (StateBeats m a u) (state_move m a v t u) y)
+  ≔ contr_fibre_from_inverse (StateBeats m a t) (StateBeats m a u)
+      (state_beats_is_set m a v u) (state_move m a v t u)
+      (state_move m a v u t) (state_move_inverse m a v t u)
+      (state_move_inverse m a v u t) y
+
+def card_state_beats_int (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (t : Int)
+  : Card (StateBeats m a t) (balls m a zero.)
+  ≔ card_bij (StateBeats m a t) (Ball m a) (balls m a zero.)
+      (state_move m a v t (pos. zero.))
+      (state_move_bijective m a v t (pos. zero.)) (card_ball m a v)
+
+def balls_from_state_move (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (t : Nat)
+  : Id Nat (balls m a t) (balls m a zero.)
+  ≔ card_unique (StateBeats m a (pos. t)) (balls m a t) (balls m a zero.)
+      (card_state_beats m a v t) (card_state_beats_int m a v (pos. t))
+
 {` Cycle sums and winding numbers. `}
 def cycle_sum (m : Nat) (a : Siteswap m) (v : Valid m a) (r : Fin (suc. m))
   : Nat
@@ -1407,6 +1518,109 @@ def cycle_sum_same_cycle (m : Nat) (a : Siteswap m) (v : Valid m a)
   = cycle_sum m a v r'
       by ← cycle_sum_winding m a v r' ∎
 
+{` The winding numbers add up to the number of balls. `}
+def cycle_winding (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m)) (d : Dec (IsCycleRep (suc. m) (landing_perm m a v) r))
+  : Nat
+  ≔ match d [ inl. _ ↦ winding m a v r | inr. _ ↦ zero. ]
+
+def winding_total (m : Nat) (a : Siteswap m) (v : Valid m a) : Nat
+  ≔ fin_sum (suc. m)
+      (r ↦
+       cycle_winding m a v r
+         (cycle_rep_dec (suc. m) (landing_perm m a v) r))
+
+def ball_cycle (m : Nat) (a : Siteswap m) (v : Valid m a) (x : Ball m a)
+  : Fin (suc. m)
+  ≔ cycle_of (suc. m) (landing_perm m a v) (zmod_of_int m (x .fst)) .fst
+
+def BallsAt (m : Nat) (a : Siteswap m) (v : Valid m a) (r : Fin (suc. m))
+  : Type
+  ≔ Pair (Ball m a) (x ↦ Id (Fin (suc. m)) (ball_cycle m a v x) r)
+
+def balls_at_id_from_fst (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m)) (x y : BallsAt m a v r)
+  (e : Id (Ball m a) (x .fst) (y .fst))
+  : Id (BallsAt m a v r) x y
+  ≔ pair_id_from_fst (Ball m a)
+      (z ↦ Id (Fin (suc. m)) (ball_cycle m a v z) r)
+      (z ↦ fin_is_set (suc. m) (ball_cycle m a v z) r) x y e
+
+def balls_in_from_at (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m)) (x : BallsAt m a v r)
+  : BallsIn m a v r
+  ≔
+  let s ≔ landing_perm m a v in
+  let i ≔ zmod_of_int m (x .fst .fst) in
+  (x .fst,
+   same_cycle_sym (suc. m) s i r
+     (tr (Fin (suc. m)) (r' ↦ SameCycle (suc. m) s i r')
+        (ball_cycle m a v (x .fst)) r (x .snd)
+        (same_cycle_cycle_of (suc. m) s i)))
+
+def balls_at_from_in (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m)) (e : IsCycleRep (suc. m) (landing_perm m a v) r)
+  (x : BallsIn m a v r)
+  : BallsAt m a v r
+  ≔
+  let s ≔ landing_perm m a v in
+  let i ≔ zmod_of_int m (x .fst .fst) in
+  (x .fst,
+   cat (Fin (suc. m)) (cycle_of (suc. m) s i .fst)
+     (cycle_of (suc. m) s r .fst) r
+     (inv (Fin (suc. m)) (cycle_of (suc. m) s r .fst)
+        (cycle_of (suc. m) s i .fst)
+        (cycle_of_id_from_same_cycle (suc. m) s r i (x .snd) .fst)) e)
+
+def balls_in_from_at_bijective (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m)) (e : IsCycleRep (suc. m) (landing_perm m a v) r)
+  : Bijective (BallsAt m a v r) (BallsIn m a v r)
+      (balls_in_from_at m a v r)
+  ≔ (
+  x y p ↦ balls_at_id_from_fst m a v r x y (p .fst),
+  y ↦ (
+    balls_at_from_in m a v r e y,
+    balls_in_id_from_fst m a v r
+      (balls_in_from_at m a v r (balls_at_from_in m a v r e y)) y
+      (refl (y .fst))))
+
+def no_balls_at (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m))
+  (ne : IsCycleRep (suc. m) (landing_perm m a v) r → Empty)
+  (x : BallsAt m a v r)
+  : Empty
+  ≔
+  let s ≔ landing_perm m a v in
+  ne
+    (tr (Fin (suc. m)) (IsCycleRep (suc. m) s) (ball_cycle m a v (x .fst))
+       r (x .snd)
+       (cycle_rep_cycle_of (suc. m) s (zmod_of_int m (x .fst .fst))))
+
+def card_balls_at (m : Nat) (a : Siteswap m) (v : Valid m a)
+  (r : Fin (suc. m)) (d : Dec (IsCycleRep (suc. m) (landing_perm m a v) r))
+  : Card (BallsAt m a v r) (cycle_winding m a v r d)
+  ≔ match d [
+| inl. e ↦
+    card_bij (BallsAt m a v r) (BallsIn m a v r) (winding m a v r)
+      (balls_in_from_at m a v r) (balls_in_from_at_bijective m a v r e)
+      (card_balls_in m a v r)
+| inr. ne ↦ card_empty (BallsAt m a v r) (no_balls_at m a v r ne)]
+
+def card_ball_winding (m : Nat) (a : Siteswap m) (v : Valid m a)
+  : Card (Ball m a) (winding_total m a v)
+  ≔ card_classified (Ball m a) (suc. m) (ball_cycle m a v)
+      (r ↦
+       cycle_winding m a v r
+         (cycle_rep_dec (suc. m) (landing_perm m a v) r))
+      (r ↦
+       card_balls_at m a v r
+         (cycle_rep_dec (suc. m) (landing_perm m a v) r))
+
+def winding_total_balls (m : Nat) (a : Siteswap m) (v : Valid m a)
+  : Id Nat (winding_total m a v) (balls m a zero.)
+  ≔ card_unique (Ball m a) (winding_total m a v) (balls m a zero.)
+      (card_ball_winding m a v) (card_ball m a v)
+
 {` Examples: 531, 441 and 000. `}
 def cycles_531
   : Prod
@@ -1474,32 +1688,30 @@ def balls_of_cycles_531
             (pos. 1)))
   ≔ (refl (pos. 0 : Int), (refl (pos. 2 : Int), refl (pos. 1 : Int)))
 
+def moves_531
+  : Prod
+      (Id Int
+         (state_move 2 (ss3 5 3 1) valid_531 (pos. 0) (pos. 7)
+            (ball_of 2 (ss3 5 3 1) valid_531 (pos. 5, ())) .fst) (pos. 11))
+      (Id Int
+         (state_move 2 (ss3 5 3 1) valid_531 (pos. 0) (negsuc. 2)
+            (ball_of 2 (ss3 5 3 1) valid_531 (pos. 5, ())) .fst)
+         (negsuc. 0))
+  ≔ (refl (pos. 11 : Int), refl (negsuc. 0 : Int))
+
+def state_531_negative : Card (StateBeats 2 (ss3 5 3 1) (negsuc. 2)) 3
+  ≔ card_state_beats_int 2 (ss3 5 3 1) valid_531 (negsuc. 2)
+
 def windings_441
   : Prod
       (Id Nat (cycle_length 3 (landing_perm 2 (ss3 4 4 1) valid_441) none.)
          3) (Id Nat (winding 2 (ss3 4 4 1) valid_441 none.) 3)
   ≔ (refl (3 : Nat), refl (3 : Nat))
 
+def winding_totals
+  : Prod (Id Nat (winding_total 2 (ss3 5 3 1) valid_531) 3)
+      (Id Nat (winding_total 2 (ss3 4 4 1) valid_441) 3)
+  ≔ (refl (3 : Nat), refl (3 : Nat))
+
 def balls_000 : Card (Ball 2 (ss3 0 0 0)) 0
   ≔ card_ball 2 (ss3 0 0 0) valid_000
-
-{` Counting by enumeration. `}
-def winding_total (m : Nat) (a : Siteswap m) (v : Valid m a) : Nat
-  ≔ fin_sum (suc. m)
-      (r ↦
-       match
-         fin_dec (suc. m) (cycle_of (suc. m) (landing_perm m a v) r .fst) r [
-       | inl. _ ↦ winding m a v r
-       | inr. _ ↦ zero.])
-
-def total_ind (m b : Nat) (a : Siteswap m) (d : Dec (Valid m a)) : Nat
-  ≔ match d [ inl. v ↦ nat_delta (winding_total m a v) b | inr. _ ↦ zero. ]
-
-def total_by_enumeration (m b : Nat) : Nat
-  ≔ sum_compositions (suc. m) (nat_mul (suc. m) b)
-      (a ↦ total_ind m b a (valid_dec m a))
-
-def totals_by_enumeration
-  : Prod (Id Nat (total_by_enumeration 1 1) 3)
-      (Id Nat (total_by_enumeration 2 2) 19)
-  ≔ (refl _, refl _)

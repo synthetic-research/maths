@@ -21,8 +21,13 @@ card_sum_cancel).
 
 The pigeonhole principle: there is no injection from Fin (n + 1) to
 Fin n (pigeonhole), so every map from Fin (n + 1) to Fin n sends two
-elements to one, which search finds (collision_from_pigeonhole). A
-vector of 0s and 1s is 1 at as many indices as its sum (card_ones). `}
+elements to one, which search finds (collision_from_pigeonhole).
+
+Dependent sums: a dependent sum over Fin n has as many elements as its
+fibres together (card_pair_fin), so a vector of 0s and 1s is 1 at as
+many indices as its sum (card_ones), and a type with a map to Fin n has
+as many elements as the fibres of the map together (classify_bijective,
+card_classified). `}
 
 import "prelude"
 import "id"
@@ -480,12 +485,17 @@ def card_sum_cancel (A B : Type) (x y : Nat) (c : Card (Sum A B) x)
             (bij_inv B (Fin y) (cb .fst) (cb .snd)) (bijective_id A)
             (bijective_inv B (Fin y) (cb .fst) (cb .snd))) c)
 
-{` Counting the indices where a vector of 0s and 1s is 1. The elements of
-a family over Option A are those over none. and those over some. a
-(pair_option_split). An identification of a number at most 1 with 1 has
-as many elements as the number (card_id_one), so the indices e below K
-where g e = 1 are as many as the sum of g over them, when no value of g
-exceeds 1 (card_ones). `}
+{` Dependent sums over Fin n, and sorting a type by a map to Fin n. The
+elements of a family over Option A are those over none. and those over
+some. a (pair_option_split). So a dependent sum over Fin n has as many
+elements as its fibres together (card_pair_fin). An identification of a
+number at most 1 with 1 has as many elements as the number
+(card_id_one), so the indices e below K where g e = 1 are as many as the
+sum of g over them, when no value of g exceeds 1 (card_ones). A type
+with a map c to Fin n is in bijection with the dependent sum over i of
+the elements that c sends to i (classify_bijective), so it has as many
+elements as those together (card_classified). A type with no elements
+has 0 (card_empty). `}
 def pair_option_split (A : Type) (P : Option A → Type) (o : Option A)
   (p : P o)
   : Sum (P none.) (Pair A (a ↦ P (some. a)))
@@ -537,23 +547,49 @@ def card_id_one (x : Nat) (h : Le x 1) : Card (Id Nat x 1) x ≔ match x [
        | some. z ↦ match z [ ]]))
   | suc. _ ↦ match h [ ]]]
 
-def card_ones (K : Nat) (g : Nat → Nat) (h : (e : Nat) → Le (g e) 1)
-  : Card (Pair (Fin K) (e ↦ Id Nat (g (fin_val K e)) 1)) (nat_sum K g)
-  ≔ match K [
+def card_pair_fin (n : Nat) (P : Fin n → Type) (k : Fin n → Nat)
+  (c : (i : Fin n) → Card (P i) (k i))
+  : Card (Pair (Fin n) P) (fin_sum n k)
+  ≔ match n [
 | zero. ↦ (
     x ↦ match x .fst [ ],
     (x _ _ ↦ match x .fst [ ], y ↦ match y [ ]))
-| suc. K ↦
-    card_bij (Pair (Fin (suc. K)) (e ↦ Id Nat (g (fin_val (suc. K) e)) 1))
-      (Sum (Id Nat (g zero.) 1)
-         (Pair (Fin K) (e ↦ Id Nat (g (suc. (fin_val K e))) 1)))
-      (nat_sum (suc. K) g)
-      (x ↦
-       pair_option_split (Fin K) (e ↦ Id Nat (g (fin_val (suc. K) e)) 1)
-         (x .fst) (x .snd))
-      (pair_option_bijective (Fin K)
-         (e ↦ Id Nat (g (fin_val (suc. K) e)) 1))
-      (card_sum (Id Nat (g zero.) 1)
-         (Pair (Fin K) (e ↦ Id Nat (g (suc. (fin_val K e))) 1)) (g zero.)
-         (nat_sum K (e ↦ g (suc. e))) (card_id_one (g zero.) (h zero.))
-         (card_ones K (e ↦ g (suc. e)) (e ↦ h (suc. e))))]
+| suc. n ↦
+    card_bij (Pair (Fin (suc. n)) P)
+      (Sum (P none.) (Pair (Fin n) (i ↦ P (some. i)))) (fin_sum (suc. n) k)
+      (x ↦ pair_option_split (Fin n) P (x .fst) (x .snd))
+      (pair_option_bijective (Fin n) P)
+      (card_sum (P none.) (Pair (Fin n) (i ↦ P (some. i))) (k none.)
+         (fin_sum n (i ↦ k (some. i))) (c none.)
+         (card_pair_fin n (i ↦ P (some. i)) (i ↦ k (some. i))
+            (i ↦ c (some. i))))]
+
+def card_ones (K : Nat) (g : Nat → Nat) (h : (e : Nat) → Le (g e) 1)
+  : Card (Pair (Fin K) (e ↦ Id Nat (g (fin_val K e)) 1)) (nat_sum K g)
+  ≔ card_pair_fin K (e ↦ Id Nat (g (fin_val K e)) 1) (e ↦ g (fin_val K e))
+      (e ↦ card_id_one (g (fin_val K e)) (h (fin_val K e)))
+
+def card_empty (A : Type) (f : A → Empty) : Card A zero. ≔ (
+  x ↦ absurd (Fin zero.) (f x),
+  (x x' _ ↦ absurd (Id A x x') (f x), y ↦ match y [ ]))
+
+def classify_bijective (X : Type) (n : Nat) (c : X → Fin n)
+  : Bijective X (Pair (Fin n) (i ↦ Pair X (x ↦ Id (Fin n) (c x) i)))
+      (x ↦ (c x, (x, refl (c x))))
+  ≔ (
+  x y e ↦ e .snd .fst,
+  w ↦
+    let x ≔ w .snd .fst in
+    let p ≔ w .snd .snd in
+    (x,
+     (p,
+      (refl x,
+       is_set_square (Fin n) (fin_is_set n) (c x) (c x) (c x) (w .fst)
+         (refl (c x)) p (refl (c x)) p))))
+
+def card_classified (X : Type) (n : Nat) (c : X → Fin n) (k : Fin n → Nat)
+  (h : (i : Fin n) → Card (Pair X (x ↦ Id (Fin n) (c x) i)) (k i))
+  : Card X (fin_sum n k)
+  ≔ card_bij X (Pair (Fin n) (i ↦ Pair X (x ↦ Id (Fin n) (c x) i)))
+      (fin_sum n k) (x ↦ (c x, (x, refl (c x)))) (classify_bijective X n c)
+      (card_pair_fin n (i ↦ Pair X (x ↦ Id (Fin n) (c x) i)) k h)
