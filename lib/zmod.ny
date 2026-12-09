@@ -2,11 +2,13 @@
 some. i is i + 1. The successor wraps the last element round to 0, and
 addition iterates the successor. The laws hold for every m, by
 induction rather than by tables, and zmod_group packages them as an
-abelian group. `}
+abelian group. The file ends with the predecessor and Euclidean division
+by m + 1. `}
 
 import "prelude"
 import "id"
 import "nat"
+import "arith"
 import "fin"
 import "group"
 
@@ -217,3 +219,217 @@ def zmod_of_nat_add (m a b : Nat)
          (zmod_iter m b (zmod_of_nat m a)) (zmod_of_nat m (nat_add a b))
          (zmod_add_iter m b (zmod_of_nat m a) none.)
          (zmod_iter_iter m b a none.))
+
+{` Reducing t + k applies the successor k times to the reduction of t,
+and reducing the value of x plus k applies it k times to x. m + 1
+successors, and so any multiple of m + 1 of them, are the identity, and
+reduction has period m + 1. The predecessor is m successors. `}
+def zmod_of_nat_add_iter (m t k : Nat)
+  : Id (Fin (suc. m)) (zmod_of_nat m (nat_add t k))
+      (zmod_iter m k (zmod_of_nat m t))
+  ≔ inv (Fin (suc. m)) (zmod_iter m k (zmod_of_nat m t))
+      (zmod_of_nat m (nat_add t k)) (zmod_iter_iter m k t none.)
+
+def zmod_of_nat_shift (m : Nat) (x : Fin (suc. m)) (k : Nat)
+  : Id (Fin (suc. m)) (zmod_of_nat m (nat_add (fin_val (suc. m) x) k))
+      (zmod_iter m k x)
+  ≔ cat (Fin (suc. m)) (zmod_of_nat m (nat_add (fin_val (suc. m) x) k))
+      (zmod_iter m k (zmod_of_nat m (fin_val (suc. m) x)))
+      (zmod_iter m k x) (zmod_of_nat_add_iter m (fin_val (suc. m) x) k)
+      (ap (zmod_iter m k) (zmod_section m x))
+
+def zmod_iter_order (m : Nat) (x : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_iter m (suc. m) x) x
+  ≔ cat (Fin (suc. m)) (zmod_iter m (suc. m) x)
+      (zmod_add m x (zmod_iter m (suc. m) none.)) x
+      (inv (Fin (suc. m)) (zmod_add m x (zmod_iter m (suc. m) none.))
+         (zmod_iter m (suc. m) x) (zmod_add_iter m (suc. m) x none.))
+      (ap (zmod_add m x) (zmod_order m))
+
+def zmod_iter_mul (m k : Nat) (x : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_iter m (nat_mul (suc. m) k) x) x
+  ≔ match k [
+| zero. ↦ refl x
+| suc. k ↦ calc
+    zmod_iter m (nat_add (nat_mul (suc. m) k) (suc. m)) x
+    = zmod_iter m (suc. m) (zmod_iter m (nat_mul (suc. m) k) x)
+        by ← zmod_iter_iter m (suc. m) (nat_mul (suc. m) k) x
+    = zmod_iter m (nat_mul (suc. m) k) x
+        by zmod_iter_order m (zmod_iter m (nat_mul (suc. m) k) x)
+    = x
+        by zmod_iter_mul m k x ∎]
+
+def zmod_of_nat_period (m t : Nat)
+  : Id (Fin (suc. m)) (zmod_of_nat m (nat_add t (suc. m)))
+      (zmod_of_nat m t)
+  ≔ cat (Fin (suc. m)) (zmod_of_nat m (nat_add t (suc. m)))
+      (zmod_iter m (suc. m) (zmod_of_nat m t)) (zmod_of_nat m t)
+      (zmod_of_nat_add_iter m t (suc. m))
+      (zmod_iter_order m (zmod_of_nat m t))
+
+def zmod_pred (m : Nat) (x : Fin (suc. m)) : Fin (suc. m) ≔ zmod_iter m m x
+
+def zmod_succ_pred (m : Nat) (x : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_succ m (zmod_pred m x)) x
+  ≔ zmod_iter_order m x
+
+def zmod_pred_succ (m : Nat) (x : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_pred m (zmod_succ m x)) x
+  ≔ calc
+  zmod_iter m m (zmod_succ m x)
+  = zmod_iter m (nat_add 1 m) x
+      by zmod_iter_iter m m 1 x
+  = zmod_iter m (suc. m) x
+      by ap (k ↦ zmod_iter m k x) (nat_add_comm 1 m)
+  = x
+      by zmod_iter_order m x ∎
+
+{` Euclidean division by m + 1. The successor either wraps the last
+element, whose value is m, round to 0, or adds one to the value
+(zmod_succ_case). The quotient nat_div m t counts the wraps on the way
+to t, and t is the value of its reduction plus m + 1 times its quotient
+(nat_div_mod). Both are unique: the reduction of r + (m + 1) k is r, and
+its quotient is k (zmod_of_nat_euclid, nat_div_euclid). `}
+def ZmodSuccCase (m : Nat) (x : Fin (suc. m)) : Type
+  ≔ Sum
+      (Prod (Id Bool (fin_is_last m x) true.)
+         (Prod (Id Nat (fin_val (suc. m) x) m)
+            (Id (Fin (suc. m)) (zmod_succ m x) none.)))
+      (Prod (Id Bool (fin_is_last m x) false.)
+         (Id Nat (fin_val (suc. m) (zmod_succ m x))
+            (suc. (fin_val (suc. m) x))))
+
+def zmod_succ_case (m : Nat) (x : Fin (suc. m)) : ZmodSuccCase m x
+  ≔ match m [
+| zero. ↦ match x [
+  | none. ↦ inl. (refl true., (refl zero., refl (none. : Fin 1)))
+  | some. e ↦ match e [ ]]
+| suc. m ↦ match x [
+  | none. ↦ inr. (refl false., refl (1 : Nat))
+  | some. j ↦ match zmod_succ_case m j [
+    | inl. c ↦
+        inl.
+          (c .fst,
+           (suc. (c .snd .fst),
+            ap
+              (b ↦
+               bool_case (Fin (suc. (suc. m))) b none.
+                 (some. (zmod_succ m j))) (c .fst)))
+    | inr. c ↦
+        inr.
+          (c .fst,
+           cat Nat
+             (fin_val (suc. (suc. m))
+                (bool_case (Fin (suc. (suc. m))) (fin_is_last m j) none.
+                   (some. (zmod_succ m j))))
+             (suc. (fin_val (suc. m) (zmod_succ m j)))
+             (suc. (suc. (fin_val (suc. m) j)))
+             (ap
+                (b ↦
+                 fin_val (suc. (suc. m))
+                   (bool_case (Fin (suc. (suc. m))) b none.
+                      (some. (zmod_succ m j)))) (c .fst)) (suc. (c .snd)))]]]
+
+def nat_div (m t : Nat) : Nat ≔ match t [
+| zero. ↦ zero.
+| suc. t ↦
+    nat_add (nat_div m t)
+      (bool_case Nat (fin_is_last m (zmod_of_nat m t)) 1 zero.)]
+
+def nat_div_mod_step (m t k : Nat) (x : Fin (suc. m))
+  (ih : Id Nat (nat_add (fin_val (suc. m) x) (nat_mul (suc. m) k)) t)
+  (c : ZmodSuccCase m x)
+  : Id Nat
+      (nat_add (fin_val (suc. m) (zmod_succ m x))
+         (nat_mul (suc. m)
+            (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.))))
+      (suc. t)
+  ≔ match c [
+| inl. c ↦ calc
+    nat_add (fin_val (suc. m) (zmod_succ m x))
+      (nat_mul (suc. m)
+         (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.)))
+    = nat_add (fin_val (suc. m) (none. : Fin (suc. m)))
+        (nat_mul (suc. m)
+           (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.)))
+        by ap
+             (y ↦
+              nat_add (fin_val (suc. m) y)
+                (nat_mul (suc. m)
+                   (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.))))
+             (c .snd .snd)
+    = nat_add zero.
+        (nat_mul (suc. m) (nat_add k (bool_case Nat true. 1 zero.)))
+        by ap
+             (b ↦
+              nat_add zero.
+                (nat_mul (suc. m) (nat_add k (bool_case Nat b 1 zero.))))
+             (c .fst)
+    = nat_add (nat_mul (suc. m) k) (suc. m)
+        by nat_add_zero_left (nat_add (nat_mul (suc. m) k) (suc. m))
+    = suc. (nat_add m (nat_mul (suc. m) k))
+        by suc. (nat_add_comm (nat_mul (suc. m) k) m)
+    = suc. (nat_add (fin_val (suc. m) x) (nat_mul (suc. m) k))
+        by ← suc. (ap (v ↦ nat_add v (nat_mul (suc. m) k)) (c .snd .fst))
+    = suc. t
+        by suc. ih ∎
+| inr. c ↦ calc
+    nat_add (fin_val (suc. m) (zmod_succ m x))
+      (nat_mul (suc. m)
+         (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.)))
+    = nat_add (suc. (fin_val (suc. m) x))
+        (nat_mul (suc. m)
+           (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.)))
+        by ap
+             (v ↦
+              nat_add v
+                (nat_mul (suc. m)
+                   (nat_add k (bool_case Nat (fin_is_last m x) 1 zero.))))
+             (c .snd)
+    = nat_add (suc. (fin_val (suc. m) x))
+        (nat_mul (suc. m) (nat_add k (bool_case Nat false. 1 zero.)))
+        by ap
+             (b ↦
+              nat_add (suc. (fin_val (suc. m) x))
+                (nat_mul (suc. m) (nat_add k (bool_case Nat b 1 zero.))))
+             (c .fst)
+    = suc. (nat_add (fin_val (suc. m) x) (nat_mul (suc. m) k))
+        by nat_add_suc_left (fin_val (suc. m) x) (nat_mul (suc. m) k)
+    = suc. t
+        by suc. ih ∎]
+
+def nat_div_mod (m t : Nat)
+  : Id Nat
+      (nat_add (fin_val (suc. m) (zmod_of_nat m t))
+         (nat_mul (suc. m) (nat_div m t))) t
+  ≔ match t [
+| zero. ↦ refl zero.
+| suc. t ↦
+    nat_div_mod_step m t (nat_div m t) (zmod_of_nat m t) (nat_div_mod m t)
+      (zmod_succ_case m (zmod_of_nat m t))]
+
+def zmod_of_nat_euclid (m : Nat) (r : Fin (suc. m)) (k : Nat)
+  : Id (Fin (suc. m))
+      (zmod_of_nat m (nat_add (fin_val (suc. m) r) (nat_mul (suc. m) k))) r
+  ≔ cat (Fin (suc. m))
+      (zmod_of_nat m (nat_add (fin_val (suc. m) r) (nat_mul (suc. m) k)))
+      (zmod_iter m (nat_mul (suc. m) k) r) r
+      (zmod_of_nat_shift m r (nat_mul (suc. m) k)) (zmod_iter_mul m k r)
+
+def nat_div_euclid (m : Nat) (r : Fin (suc. m)) (k : Nat)
+  : Id Nat (nat_div m (nat_add (fin_val (suc. m) r) (nat_mul (suc. m) k)))
+      k
+  ≔
+  let t ≔ nat_add (fin_val (suc. m) r) (nat_mul (suc. m) k) in
+  nat_mul_cancel_left m (nat_div m t) k
+    (nat_add_cancel_left (fin_val (suc. m) r)
+       (nat_mul (suc. m) (nat_div m t)) (nat_mul (suc. m) k)
+       (cat Nat
+          (nat_add (fin_val (suc. m) r) (nat_mul (suc. m) (nat_div m t)))
+          (nat_add (fin_val (suc. m) (zmod_of_nat m t))
+             (nat_mul (suc. m) (nat_div m t))) t
+          (ap
+             (x ↦
+              nat_add (fin_val (suc. m) x) (nat_mul (suc. m) (nat_div m t)))
+             (inv (Fin (suc. m)) (zmod_of_nat m t) r
+                (zmod_of_nat_euclid m r k))) (nat_div_mod m t)))

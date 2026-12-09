@@ -1,5 +1,6 @@
 {` More arithmetic on natural numbers: rearranging sums, truncated
-subtraction, multiplication and further order lemmas. `}
+subtraction, multiplication, further order lemmas, the Kronecker delta
+and the sign. `}
 
 import "prelude"
 import "id"
@@ -29,6 +30,17 @@ def nat_add_interchange (a b c d : Nat)
       by ap (x ↦ nat_add x d) (nat_add_right_comm a b c)
   = nat_add (nat_add a c) (nat_add b d)
       by nat_add_assoc (nat_add a c) b d ∎
+
+def nat_add_left_comm (a b c : Nat)
+  : Id Nat (nat_add a (nat_add b c)) (nat_add b (nat_add a c))
+  ≔ calc
+  nat_add a (nat_add b c)
+  = nat_add (nat_add a b) c
+      by ← nat_add_assoc a b c
+  = nat_add (nat_add b a) c
+      by ap (x ↦ nat_add x c) (nat_add_comm a b)
+  = nat_add b (nat_add a c)
+      by nat_add_assoc b a c ∎
 
 {` Truncated subtraction: nat_sub m n is m - n when n is at most m. `}
 def nat_sub (m n : Nat) : Nat ≔ match n [
@@ -238,6 +250,115 @@ def le_is_prop_over (m0 m1 : Nat) (m2 : Id Nat m0 m1) (n0 n1 : Nat)
   : refl Le m2 n2 l0 l1
   ≔ is_prop_over (Prod Nat Nat) (p ↦ Le (p .fst) (p .snd))
       (p ↦ le_is_prop (p .fst) (p .snd)) (m0, n0) (m1, n1) (m2, n2) l0 l1
+
+{` Multiplication by a positive number cancels. `}
+def nat_mul_cancel_left (m x y : Nat)
+  (p : Id Nat (nat_mul (suc. m) x) (nat_mul (suc. m) y))
+  : Id Nat x y
+  ≔ match x, y [
+| zero., zero. ↦ refl zero.
+| zero., suc. y ↦
+    absurd (Id Nat zero. (suc. y))
+      (no_zero_eq_suc (nat_add (nat_mul (suc. m) y) m) p)
+| suc. x, zero. ↦
+    absurd (Id Nat (suc. x) zero.)
+      (no_suc_eq_zero (nat_add (nat_mul (suc. m) x) m) p)
+| suc. x, suc. y ↦
+    suc.
+      (nat_mul_cancel_left m x y
+         (nat_add_cancel_right (suc. m) (nat_mul (suc. m) x)
+            (nat_mul (suc. m) y) p))]
+
+{` The Kronecker delta: nat_delta x y is 1 when x = y and 0 otherwise.
+The sign nat_sign x is 0 when x is 0 and 1 otherwise. A number that is
+not positive is 0. `}
+def nat_delta (x y : Nat) : Nat ≔ match x, y [
+| zero., zero. ↦ 1
+| zero., suc. _ ↦ zero.
+| suc. _, zero. ↦ zero.
+| suc. x, suc. y ↦ nat_delta x y]
+
+def nat_sign (x : Nat) : Nat ≔ match x [ zero. ↦ zero. | suc. _ ↦ 1 ]
+
+def nat_delta_le_one (x y : Nat) : Le (nat_delta x y) 1 ≔ match x, y [
+| zero., zero. ↦ ()
+| zero., suc. _ ↦ ()
+| suc. _, zero. ↦ ()
+| suc. x, suc. y ↦ nat_delta_le_one x y]
+
+def id_from_nat_delta (x y : Nat) (h : Le 1 (nat_delta x y)) : Id Nat x y
+  ≔ match x, y [
+| zero., zero. ↦ refl zero.
+| zero., suc. _ ↦ match h [ ]
+| suc. _, zero. ↦ match h [ ]
+| suc. x, suc. y ↦ suc. (id_from_nat_delta x y h)]
+
+def nat_delta_from_neq (x y : Nat) (q : Not (Id Nat x y))
+  : Id Nat (nat_delta x y) zero.
+  ≔ match x, y [
+| zero., zero. ↦ match q (refl zero.) [ ]
+| zero., suc. _ ↦ refl zero.
+| suc. _, zero. ↦ refl zero.
+| suc. x, suc. y ↦ nat_delta_from_neq x y (p ↦ q (suc. p))]
+
+def nat_delta_from_lt (x y : Nat) (h : Le (suc. x) y)
+  : Id Nat (nat_delta x y) zero.
+  ≔ match x, y [
+| zero., zero. ↦ match h [ ]
+| zero., suc. _ ↦ refl zero.
+| suc. _, zero. ↦ refl zero.
+| suc. x, suc. y ↦ nat_delta_from_lt x y h]
+
+def nat_mul_delta (x y : Nat)
+  : Id Nat (nat_mul y (nat_delta x y)) (nat_mul x (nat_delta x y))
+  ≔ match x, y [
+| zero., zero. ↦ refl (nat_mul zero. 1)
+| zero., suc. _ ↦ refl zero.
+| suc. _, zero. ↦ refl zero.
+| suc. x, suc. y ↦ calc
+    nat_mul (suc. y) (nat_delta x y)
+    = nat_add (nat_mul y (nat_delta x y)) (nat_delta x y)
+        by nat_mul_suc_left y (nat_delta x y)
+    = nat_add (nat_mul x (nat_delta x y)) (nat_delta x y)
+        by ap (z ↦ nat_add z (nat_delta x y)) (nat_mul_delta x y)
+    = nat_mul (suc. x) (nat_delta x y)
+        by ← nat_mul_suc_left x (nat_delta x y) ∎]
+
+def nat_mul_sign (x : Nat) : Id Nat (nat_mul x (nat_sign x)) x ≔ match x [
+| zero. ↦ refl zero.
+| suc. x ↦ nat_add_zero_left (suc. x)]
+
+def zero_from_not_pos (x : Nat) (h : Not (Le 1 x)) : Id Nat x zero.
+  ≔ match x [ zero. ↦ refl zero. | suc. _ ↦ match h () [ ] ]
+
+{` A number at most 1 that is 0 whenever x is 0 is at most the sign of x. `}
+def le_sign_from_le_one (s x : Nat) (one : Le s 1)
+  (z : Id Nat x zero. → Id Nat s zero.)
+  : Le s (nat_sign x)
+  ≔ match x [
+| zero. ↦ le_from_id zero. s zero. (inv Nat s zero. (z (refl zero.))) ()
+| suc. _ ↦ one]
+
+{` A sequence of numbers that never decreases and has period m + 1 is
+constant. `}
+def le_shift (g : Nat → Nat) (le : (t : Nat) → Le (g t) (g (suc. t)))
+  (s k : Nat)
+  : Le (g s) (g (nat_add s k))
+  ≔ match k [
+| zero. ↦ le_refl (g s)
+| suc. k ↦
+    le_trans (g s) (g (nat_add s k)) (g (suc. (nat_add s k)))
+      (le_shift g le s k) (le (nat_add s k))]
+
+def const_from_le_period (m : Nat) (g : Nat → Nat)
+  (le : (t : Nat) → Le (g t) (g (suc. t)))
+  (per : (t : Nat) → Id Nat (g (nat_add t (suc. m))) (g t)) (t : Nat)
+  : Id Nat (g (suc. t)) (g t)
+  ≔ le_antisym (g (suc. t)) (g t)
+      (le_from_id_upper (g (suc. t)) (g (nat_add (suc. t) m)) (g t)
+         (cat Nat (g (nat_add (suc. t) m)) (g (nat_add t (suc. m))) (g t)
+            (ap g (nat_add_suc_left t m)) (per t))
+         (le_shift g le (suc. t) m)) (le t)
 
 {` The Fibonacci numbers: fib 0 = 0, fib 1 = 1, and each later one is the
 sum of the two before it. `}

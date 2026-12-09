@@ -121,6 +121,59 @@ def vec_dec (n : Nat) (c d : Fin n → Nat) : Dec (Id (Fin n → Nat) c d)
       (fin_search n (k ↦ Not (Id Nat (c k) (d k)))
          (k ↦ dec_not (Id Nat (c k) (d k)) (nat_dec (c k) (d k))))
 
+{` Injective, surjective and bijective maps, and a decision of
+injectivity for maps between finite types: search for two different
+elements with the same image. `}
+def Injective (A B : Type) (f : A → B) : Type
+  ≔ (x y : A) → Id B (f x) (f y) → Id A x y
+
+def Surjective (A B : Type) (f : A → B) : Type
+  ≔ (y : B) → Pair A (x ↦ Id B (f x) y)
+
+def Bijective (A B : Type) (f : A → B) : Type
+  ≔ Prod (Injective A B f) (Surjective A B f)
+
+def dec_prod (A B : Type) (a : Dec A) (b : Dec B) : Dec (Prod A B)
+  ≔ match a [
+| inl. x ↦ match b [
+  | inl. y ↦ inl. (x, y)
+  | inr. g ↦ inr. (p ↦ g (p .snd))]
+| inr. f ↦ inr. (p ↦ f (p .fst))]
+
+def dec_pair_from_search (n : Nat) (P : Fin n → Type)
+  (s : Sum (Pair (Fin n) P) ((i : Fin n) → Not (P i)))
+  : Dec (Pair (Fin n) P)
+  ≔ match s [ inl. p ↦ inl. p | inr. g ↦ inr. (p ↦ g (p .fst) (p .snd)) ]
+
+def Collision (n k : Nat) (f : Fin n → Fin k) (x : Fin n) : Type
+  ≔ Pair (Fin n) (y ↦ Prod (Id (Fin k) (f x) (f y)) (Not (Id (Fin n) x y)))
+
+def collision_dec (n k : Nat) (f : Fin n → Fin k) (x : Fin n)
+  : Dec (Collision n k f x)
+  ≔ dec_pair_from_search n
+      (y ↦ Prod (Id (Fin k) (f x) (f y)) (Not (Id (Fin n) x y)))
+      (fin_search n
+         (y ↦ Prod (Id (Fin k) (f x) (f y)) (Not (Id (Fin n) x y)))
+         (y ↦
+          dec_prod (Id (Fin k) (f x) (f y)) (Not (Id (Fin n) x y))
+            (fin_dec k (f x) (f y))
+            (dec_not (Id (Fin n) x y) (fin_dec n x y))))
+
+def injective_from_no_collision (n k : Nat) (f : Fin n → Fin k)
+  (g : (x : Fin n) → Not (Collision n k f x))
+  : Injective (Fin n) (Fin k) f
+  ≔ x y e ↦ match fin_dec n x y [
+| inl. p ↦ p
+| inr. q ↦ match g x (y, (e, q)) [ ]]
+
+def fin_injective_dec (n k : Nat) (f : Fin n → Fin k)
+  : Dec (Injective (Fin n) (Fin k) f)
+  ≔ match fin_search n (Collision n k f) (collision_dec n k f) [
+| inl. c ↦
+    inr.
+      (h ↦ c .snd .snd .snd (h (c .fst) (c .snd .fst) (c .snd .snd .fst)))
+| inr. g ↦ inl. (injective_from_no_collision n k f g)]
+
 {` The first value if the boolean is true, the second if it is false. `}
 def bool_case (A : Type) (b : Bool) (t f : A) : A ≔ match b [
 | true. ↦ t
@@ -382,6 +435,180 @@ def fin_is_last_last (m : Nat) : Id Bool (fin_is_last m (fin_last m)) true.
 
 def fin_val_last (m : Nat) : Id Nat (fin_val (suc. m) (fin_last m)) m
   ≔ match m [ zero. ↦ refl zero. | suc. m ↦ suc. (fin_val_last m) ]
+
+{` Sums over the numbers below K: nat_sum K g is g 0 + ⋯ + g (K - 1),
+the sum over Fin K of g at the value of each element. Splitting off the
+first term leaves the sum of g (e + 1), by definition, and splitting off
+the last is nat_sum_snoc. These sums are additive, a constant sum is a
+product, and a factor comes out of a sum. A sum of numbers at most 1, at
+most one of which is positive, is at most 1, a positive sum has a
+positive term, and a sum of Kronecker deltas picks out one term.
+Telescoping: if g (t + 1) + h t = g t + k t for every t, then g K plus
+the sum of h is g 0 plus the sum of k. `}
+def nat_sum (K : Nat) (g : Nat → Nat) : Nat
+  ≔ fin_sum K (j ↦ g (fin_val K j))
+
+def nat_sum_snoc (K : Nat) (g : Nat → Nat)
+  : Id Nat (nat_sum (suc. K) g) (nat_add (nat_sum K g) (g K))
+  ≔ match K [
+| zero. ↦
+    inv Nat (nat_add zero. (g zero.)) (g zero.)
+      (nat_add_zero_left (g zero.))
+| suc. K ↦ calc
+    nat_add (g zero.) (nat_sum (suc. K) (e ↦ g (suc. e)))
+    = nat_add (g zero.) (nat_add (nat_sum K (e ↦ g (suc. e))) (g (suc. K)))
+        by ap (nat_add (g zero.)) (nat_sum_snoc K (e ↦ g (suc. e)))
+    = nat_add (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e)))) (g (suc. K))
+        by ← nat_add_assoc (g zero.) (nat_sum K (e ↦ g (suc. e)))
+               (g (suc. K)) ∎]
+
+def nat_sum_ext (K : Nat) (g h : Nat → Nat)
+  (p : (e : Nat) → Id Nat (g e) (h e))
+  : Id Nat (nat_sum K g) (nat_sum K h)
+  ≔ fin_sum_ext K (j ↦ g (fin_val K j)) (j ↦ h (fin_val K j))
+      (j ↦ p (fin_val K j))
+
+def nat_sum_add (K : Nat) (g h : Nat → Nat)
+  : Id Nat (nat_sum K (e ↦ nat_add (g e) (h e)))
+      (nat_add (nat_sum K g) (nat_sum K h))
+  ≔ fin_sum_add K (j ↦ g (fin_val K j)) (j ↦ h (fin_val K j))
+
+def nat_sum_zero_from (K : Nat) (g : Nat → Nat)
+  (z : (e : Nat) → Id Nat (g e) zero.)
+  : Id Nat (nat_sum K g) zero.
+  ≔ cat Nat (nat_sum K g) (fin_sum K (vzero K)) zero.
+      (nat_sum_ext K g (_ ↦ zero.) z) (fin_sum_zero K)
+
+def nat_sum_const (K c : Nat) : Id Nat (nat_sum K (_ ↦ c)) (nat_mul c K)
+  ≔ match K [
+| zero. ↦ refl zero.
+| suc. K ↦
+    cat Nat (nat_add c (nat_sum K (_ ↦ c))) (nat_add c (nat_mul c K))
+      (nat_add (nat_mul c K) c) (ap (nat_add c) (nat_sum_const K c))
+      (nat_add_comm c (nat_mul c K))]
+
+def nat_sum_mul_left (K x : Nat) (g : Nat → Nat)
+  : Id Nat (nat_sum K (e ↦ nat_mul x (g e))) (nat_mul x (nat_sum K g))
+  ≔ match K [
+| zero. ↦ refl zero.
+| suc. K ↦
+    cat Nat
+      (nat_add (nat_mul x (g zero.))
+         (nat_sum K (e ↦ nat_mul x (g (suc. e)))))
+      (nat_add (nat_mul x (g zero.))
+         (nat_mul x (nat_sum K (e ↦ g (suc. e)))))
+      (nat_mul x (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e)))))
+      (ap (nat_add (nat_mul x (g zero.)))
+         (nat_sum_mul_left K x (e ↦ g (suc. e))))
+      (inv Nat (nat_mul x (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e)))))
+         (nat_add (nat_mul x (g zero.))
+            (nat_mul x (nat_sum K (e ↦ g (suc. e)))))
+         (nat_mul_add_left x (g zero.) (nat_sum K (e ↦ g (suc. e)))))]
+
+def nat_sum_le_one (K : Nat) (g : Nat → Nat)
+  (bound : (e : Nat) → Le (g e) 1)
+  (uniq : (e e' : Nat) → Le 1 (g e) → Le 1 (g e') → Id Nat e e')
+  : Le (nat_sum K g) 1
+  ≔ match K [
+| zero. ↦ ()
+| suc. K ↦ match le_dec 1 (g zero.) [
+  | inl. h ↦
+      le_from_id (g zero.) (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e))))
+        1
+        (ap (nat_add (g zero.))
+           (inv Nat (nat_sum K (e ↦ g (suc. e))) zero.
+              (nat_sum_zero_from K (e ↦ g (suc. e))
+                 (e ↦
+                  zero_from_not_pos (g (suc. e))
+                    (k ↦ no_suc_eq_zero e (uniq (suc. e) zero. k h))))))
+        (bound zero.)
+  | inr. h ↦
+      le_from_id (nat_sum K (e ↦ g (suc. e)))
+        (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e)))) 1
+        (cat Nat (nat_sum K (e ↦ g (suc. e)))
+           (nat_add zero. (nat_sum K (e ↦ g (suc. e))))
+           (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e))))
+           (inv Nat (nat_add zero. (nat_sum K (e ↦ g (suc. e))))
+              (nat_sum K (e ↦ g (suc. e)))
+              (nat_add_zero_left (nat_sum K (e ↦ g (suc. e)))))
+           (ap (x ↦ nat_add x (nat_sum K (e ↦ g (suc. e))))
+              (inv Nat (g zero.) zero. (zero_from_not_pos (g zero.) h))))
+        (nat_sum_le_one K (e ↦ g (suc. e)) (e ↦ bound (suc. e))
+           (e e' k k' ↦ suc_injective e e' (uniq (suc. e) (suc. e') k k')))]]
+
+def nat_sum_pos (K : Nat) (g : Nat → Nat) (h : Le 1 (nat_sum K g))
+  : Pair Nat (e ↦ Le 1 (g e))
+  ≔ match K [
+| zero. ↦ match h [ ]
+| suc. K ↦ match le_dec 1 (g zero.) [
+  | inl. k ↦ (zero., k)
+  | inr. k ↦
+      let p
+        ≔ nat_sum_pos K (e ↦ g (suc. e))
+            (le_from_id_upper 1
+               (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e))))
+               (nat_sum K (e ↦ g (suc. e)))
+               (cat Nat (nat_add (g zero.) (nat_sum K (e ↦ g (suc. e))))
+                  (nat_add zero. (nat_sum K (e ↦ g (suc. e))))
+                  (nat_sum K (e ↦ g (suc. e)))
+                  (ap (x ↦ nat_add x (nat_sum K (e ↦ g (suc. e))))
+                     (zero_from_not_pos (g zero.) k))
+                  (nat_add_zero_left (nat_sum K (e ↦ g (suc. e))))) h) in
+      (suc. (p .fst), p .snd)]]
+
+def nat_sum_delta (K x : Nat) (h : Le (suc. x) K)
+  : Id Nat (nat_sum K (e ↦ nat_delta x e)) 1
+  ≔ match K [
+| zero. ↦ match h [ ]
+| suc. K ↦ match x [
+  | zero. ↦
+      ap (nat_add 1) (nat_sum_zero_from K (e ↦ zero.) (e ↦ refl zero.))
+  | suc. x ↦ ap (nat_add zero.) (nat_sum_delta K x h)]]
+
+def nat_sum_delta_suc (K x : Nat) (h : Le x K)
+  : Id Nat (nat_sum K (e ↦ nat_delta x (suc. e))) (nat_sign x)
+  ≔ match x [
+| zero. ↦ nat_sum_zero_from K (e ↦ zero.) (e ↦ refl zero.)
+| suc. x ↦ nat_sum_delta K x h]
+
+def nat_sum_mul_delta_suc (K x : Nat) (h : Le x K)
+  : Id Nat (nat_sum K (e ↦ nat_mul (suc. e) (nat_delta x (suc. e)))) x
+  ≔ calc
+  nat_sum K (e ↦ nat_mul (suc. e) (nat_delta x (suc. e)))
+  = nat_sum K (e ↦ nat_mul x (nat_delta x (suc. e)))
+      by nat_sum_ext K (e ↦ nat_mul (suc. e) (nat_delta x (suc. e)))
+           (e ↦ nat_mul x (nat_delta x (suc. e)))
+           (e ↦ nat_mul_delta x (suc. e))
+  = nat_mul x (nat_sum K (e ↦ nat_delta x (suc. e)))
+      by nat_sum_mul_left K x (e ↦ nat_delta x (suc. e))
+  = nat_mul x (nat_sign x)
+      by ap (nat_mul x) (nat_sum_delta_suc K x h)
+  = x
+      by nat_mul_sign x ∎
+
+def nat_sum_telescope (K : Nat) (g h k : Nat → Nat)
+  (step : (t : Nat)
+          → Id Nat (nat_add (g (suc. t)) (h t)) (nat_add (g t) (k t)))
+  : Id Nat (nat_add (g K) (nat_sum K h)) (nat_add (g zero.) (nat_sum K k))
+  ≔ match K [
+| zero. ↦ refl (g zero.)
+| suc. K ↦ calc
+    nat_add (g (suc. K)) (nat_add (h zero.) (nat_sum K (t ↦ h (suc. t))))
+    = nat_add (h zero.) (nat_add (g (suc. K)) (nat_sum K (t ↦ h (suc. t))))
+        by nat_add_left_comm (g (suc. K)) (h zero.)
+             (nat_sum K (t ↦ h (suc. t)))
+    = nat_add (h zero.) (nat_add (g 1) (nat_sum K (t ↦ k (suc. t))))
+        by ap (nat_add (h zero.))
+             (nat_sum_telescope K (t ↦ g (suc. t)) (t ↦ h (suc. t))
+                (t ↦ k (suc. t)) (t ↦ step (suc. t)))
+    = nat_add (g 1) (nat_add (h zero.) (nat_sum K (t ↦ k (suc. t))))
+        by nat_add_left_comm (h zero.) (g 1) (nat_sum K (t ↦ k (suc. t)))
+    = nat_add (nat_add (g 1) (h zero.)) (nat_sum K (t ↦ k (suc. t)))
+        by ← nat_add_assoc (g 1) (h zero.) (nat_sum K (t ↦ k (suc. t)))
+    = nat_add (nat_add (g zero.) (k zero.)) (nat_sum K (t ↦ k (suc. t)))
+        by ap (x ↦ nat_add x (nat_sum K (t ↦ k (suc. t)))) (step zero.)
+    = nat_add (g zero.) (nat_add (k zero.) (nat_sum K (t ↦ k (suc. t))))
+        by nat_add_assoc (g zero.) (k zero.) (nat_sum K (t ↦ k (suc. t))) ∎]
 
 {` Fin n is a set, by encode–decode. FinCode n x y is Unit when x and y
 are the same element and Empty otherwise. Decoding after encoding is the
