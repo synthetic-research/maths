@@ -17,7 +17,12 @@ needs no decidable equality, only matching on the two values of f. So
 Fin m and Fin n are in bijection only when m = n (fin_bijective_unique),
 and the number of elements of a type is unique (card_unique). And if
 A + B has x elements and B has y, then A has x − y (card_cancel,
-card_sum_cancel). `}
+card_sum_cancel).
+
+The pigeonhole principle: there is no injection from Fin (n + 1) to
+Fin n (pigeonhole), so every map from Fin (n + 1) to Fin n sends two
+elements to one, which search finds (collision_from_pigeonhole). A
+vector of 0s and 1s is 1 at as many indices as its sum (card_ones). `}
 
 import "prelude"
 import "id"
@@ -350,6 +355,49 @@ def option_cancel_bijective (A B : Type) (f : Option A → Option B)
     option_cancel_onto A B f bf b (bf .snd (some. b) .fst)
       (bf .snd (some. b) .snd))
 
+{` The pigeonhole principle. An injection from Option A to Option B gives
+one from A to B (option_drop), with the same punch as option_cancel.
+So there is no injection from Fin (n + 1) to Fin n (pigeonhole), and
+every map from Fin (n + 1) to Fin n sends two different elements to the
+same element, which search finds (collision_from_pigeonhole). `}
+def option_drop_ne (A B : Type) (f : Option A → Option B)
+  (inj : Injective (Option A) (Option B) f) (a : A)
+  : Not (Id (Option B) (f (some. a)) (f none.))
+  ≔ e ↦ no_some_eq_none A a (inj (some. a) none. e)
+
+def option_drop (A B : Type) (f : Option A → Option B)
+  (inj : Injective (Option A) (Option B) f) (a : A)
+  : B
+  ≔ punch B (f none.) (f (some. a)) (option_drop_ne A B f inj a)
+
+def option_drop_injective (A B : Type) (f : Option A → Option B)
+  (inj : Injective (Option A) (Option B) f)
+  : Injective A B (option_drop A B f inj)
+  ≔ a a' e ↦
+    some_injective A a a'
+      (inj (some. a) (some. a')
+         (punch_injective B (f none.) (f (some. a)) (f (some. a'))
+            (option_drop_ne A B f inj a) (option_drop_ne A B f inj a') e))
+
+def pigeonhole (n : Nat) (f : Fin (suc. n) → Fin n)
+  (inj : Injective (Fin (suc. n)) (Fin n) f)
+  : Empty
+  ≔ match n [
+| zero. ↦ f none.
+| suc. n ↦
+    pigeonhole n (option_drop (Fin (suc. n)) (Fin n) f inj)
+      (option_drop_injective (Fin (suc. n)) (Fin n) f inj)]
+
+def collision_from_pigeonhole (n : Nat) (f : Fin (suc. n) → Fin n)
+  : Pair (Fin (suc. n)) (Collision (suc. n) n f)
+  ≔ match
+      fin_search (suc. n) (Collision (suc. n) n f)
+        (collision_dec (suc. n) n f) [
+| inl. c ↦ c
+| inr. g ↦
+    absurd (Pair (Fin (suc. n)) (Collision (suc. n) n f))
+      (pigeonhole n f (injective_from_no_collision (suc. n) n f g))]
+
 {` Fin m and Fin n are in bijection only when m = n. `}
 def fin_bijective_unique (m n : Nat) (f : Fin m → Fin n)
   (bf : Bijective (Fin m) (Fin n) f)
@@ -431,3 +479,81 @@ def card_sum_cancel (A B : Type) (x y : Nat) (c : Card (Sum A B) x)
          (sum_map_bijective A A (Fin y) B (a ↦ a)
             (bij_inv B (Fin y) (cb .fst) (cb .snd)) (bijective_id A)
             (bijective_inv B (Fin y) (cb .fst) (cb .snd))) c)
+
+{` Counting the indices where a vector of 0s and 1s is 1. The elements of
+a family over Option A are those over none. and those over some. a
+(pair_option_split). An identification of a number at most 1 with 1 has
+as many elements as the number (card_id_one), so the indices e below K
+where g e = 1 are as many as the sum of g over them, when no value of g
+exceeds 1 (card_ones). `}
+def pair_option_split (A : Type) (P : Option A → Type) (o : Option A)
+  (p : P o)
+  : Sum (P none.) (Pair A (a ↦ P (some. a)))
+  ≔ match o [ none. ↦ inl. p | some. a ↦ inr. (a, p) ]
+
+def pair_option_join (A : Type) (P : Option A → Type)
+  (s : Sum (P none.) (Pair A (a ↦ P (some. a))))
+  : Pair (Option A) P
+  ≔ match s [ inl. p ↦ (none., p) | inr. w ↦ (some. (w .fst), w .snd) ]
+
+def pair_option_join_split (A : Type) (P : Option A → Type) (o : Option A)
+  (p : P o)
+  : Id (Pair (Option A) P)
+      (pair_option_join A P (pair_option_split A P o p)) (o, p)
+  ≔ match o [
+| none. ↦ refl ((none., p) : Pair (Option A) P)
+| some. a ↦ refl ((some. a, p) : Pair (Option A) P)]
+
+def pair_option_split_join (A : Type) (P : Option A → Type)
+  (s : Sum (P none.) (Pair A (a ↦ P (some. a))))
+  : Id (Sum (P none.) (Pair A (a ↦ P (some. a))))
+      (pair_option_split A P (pair_option_join A P s .fst)
+         (pair_option_join A P s .snd)) s
+  ≔ match s [
+| inl. p ↦ refl (inl. p : Sum (P none.) (Pair A (a ↦ P (some. a))))
+| inr. w ↦ refl (inr. w : Sum (P none.) (Pair A (a ↦ P (some. a))))]
+
+def pair_option_bijective (A : Type) (P : Option A → Type)
+  : Bijective (Pair (Option A) P)
+      (Sum (P none.) (Pair A (a ↦ P (some. a))))
+      (x ↦ pair_option_split A P (x .fst) (x .snd))
+  ≔ bijective_from_inverse (Pair (Option A) P)
+      (Sum (P none.) (Pair A (a ↦ P (some. a))))
+      (x ↦ pair_option_split A P (x .fst) (x .snd)) (pair_option_join A P)
+      (x ↦ pair_option_join_split A P (x .fst) (x .snd))
+      (pair_option_split_join A P)
+
+def card_id_one (x : Nat) (h : Le x 1) : Card (Id Nat x 1) x ≔ match x [
+| zero. ↦ (
+    p ↦ absurd (Fin zero.) (no_zero_eq_suc zero. p),
+    (p p' _ ↦ absurd (Id (Id Nat zero. 1) p p') (no_zero_eq_suc zero. p),
+     y ↦ match y [ ]))
+| suc. x ↦ match x [
+  | zero. ↦ (
+      _ ↦ none.,
+      (p p' _ ↦ nat_is_set 1 1 p p',
+       y ↦ match y [
+       | none. ↦ (refl 1, refl (none. : Fin 1))
+       | some. z ↦ match z [ ]]))
+  | suc. _ ↦ match h [ ]]]
+
+def card_ones (K : Nat) (g : Nat → Nat) (h : (e : Nat) → Le (g e) 1)
+  : Card (Pair (Fin K) (e ↦ Id Nat (g (fin_val K e)) 1)) (nat_sum K g)
+  ≔ match K [
+| zero. ↦ (
+    x ↦ match x .fst [ ],
+    (x _ _ ↦ match x .fst [ ], y ↦ match y [ ]))
+| suc. K ↦
+    card_bij (Pair (Fin (suc. K)) (e ↦ Id Nat (g (fin_val (suc. K) e)) 1))
+      (Sum (Id Nat (g zero.) 1)
+         (Pair (Fin K) (e ↦ Id Nat (g (suc. (fin_val K e))) 1)))
+      (nat_sum (suc. K) g)
+      (x ↦
+       pair_option_split (Fin K) (e ↦ Id Nat (g (fin_val (suc. K) e)) 1)
+         (x .fst) (x .snd))
+      (pair_option_bijective (Fin K)
+         (e ↦ Id Nat (g (fin_val (suc. K) e)) 1))
+      (card_sum (Id Nat (g zero.) 1)
+         (Pair (Fin K) (e ↦ Id Nat (g (suc. (fin_val K e))) 1)) (g zero.)
+         (nat_sum K (e ↦ g (suc. e))) (card_id_one (g zero.) (h zero.))
+         (card_ones K (e ↦ g (suc. e)) (e ↦ h (suc. e))))]

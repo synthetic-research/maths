@@ -1164,15 +1164,6 @@ def counts
   (count_eq 2 2, (count_eq 3 2, (count_le 2 3, count_eq 2 3))))
 
 {` Counting by enumeration. `}
-def sum_compositions (k s : Nat) (P : (Fin k → Nat) → Nat) : Nat
-  ≔ match k [
-| zero. ↦ match s [ zero. ↦ P (e ↦ absurd Nat e) | suc. _ ↦ zero. ]
-| suc. k ↦
-    nat_sum (suc. s)
-      (x ↦
-       sum_compositions k (nat_sub s x)
-         (f ↦ P (o ↦ match o [ none. ↦ x | some. i ↦ f i ])))]
-
 def exactly_ind (m b : Nat) (a : Siteswap m) (d : Dec (Valid m a)) : Nat
   ≔ match d [ inl. _ ↦ nat_delta (balls m a zero.) b | inr. _ ↦ zero. ]
 

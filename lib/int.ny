@@ -23,7 +23,8 @@ int_mul_assoc, int_mul_comm, int_mul_add and the units). The order IntLt
 is a proposition (int_lt_prop), irreflexive and transitive, preserved by
 adding an integer, with 0 < 1 and products of positive integers positive
 (int_mul_pos); ring.ny packages these laws as the ordered commutative
-ring of integers. `}
+ring of integers. The order is decidable (int_lt_dec), and it combines
+with IntLe as expected (int_le_lt_trans, int_lt_le_trans). `}
 
 import "prelude"
 import "id"
@@ -1124,6 +1125,88 @@ def int_le_antisym (z w : Int) (h : IntLe z w) (k : IntLe w z) : Id Int z w
                (nat_add_eq_zero_left (h .fst) (k .fst) e)
     = w
         by h .snd ∎
+
+{` The two orders together. z < w gives z ≤ w (int_le_from_lt); an
+integer at most a second that is below a third is below the third, and
+one below a second that is at most a third is below the third
+(int_le_lt_trans, int_lt_le_trans). An upper bound can be rewritten
+along an identification, keeping the difference (int_le_from_id_upper),
+and z ≤ w excludes w < z (no_lt_from_le). The order is decidable
+(int_lt_dec), with w ≤ z when z < w fails (int_le_from_not_lt). If
+j + d + 1 ≤ t + d then j < t (int_lt_from_add_le). `}
+def int_le_from_lt (z w : Int) (h : IntLt z w) : IntLe z w ≔ (
+  suc. (h .fst),
+  h .snd)
+
+def int_le_lt_trans (x y z : Int) (h : IntLe x y) (k : IntLt y z)
+  : IntLt x z
+  ≔ (
+  nat_add (h .fst) (k .fst),
+  calc
+    int_add x (int_add (pos. (h .fst)) (pos. (suc. (k .fst))))
+    = int_add (int_add x (pos. (h .fst))) (pos. (suc. (k .fst)))
+        by ← int_add_assoc x (pos. (h .fst)) (pos. (suc. (k .fst)))
+    = int_add y (pos. (suc. (k .fst)))
+        by ap (u ↦ int_add u (pos. (suc. (k .fst)))) (h .snd)
+    = z
+        by k .snd ∎)
+
+def int_lt_le_trans (x y z : Int) (h : IntLt x y) (k : IntLe y z)
+  : IntLt x z
+  ≔ (
+  nat_add (h .fst) (k .fst),
+  calc
+    int_add x (pos. (suc. (nat_add (h .fst) (k .fst))))
+    = int_add x (int_add (pos. (suc. (h .fst))) (pos. (k .fst)))
+        by ← ap (j ↦ int_add x (pos. j))
+               (nat_add_suc_left (h .fst) (k .fst))
+    = int_add (int_add x (pos. (suc. (h .fst)))) (pos. (k .fst))
+        by ← int_add_assoc x (pos. (suc. (h .fst))) (pos. (k .fst))
+    = int_add y (pos. (k .fst))
+        by ap (u ↦ int_add u (pos. (k .fst))) (h .snd)
+    = z
+        by k .snd ∎)
+
+def int_le_from_id_upper (z w w' : Int) (e : Id Int w w') (h : IntLe z w)
+  : IntLe z w'
+  ≔ (h .fst, cat Int (int_add z (pos. (h .fst))) w w' (h .snd) e)
+
+def no_lt_from_le (z w : Int) (h : IntLe z w) (k : IntLt w z) : Empty
+  ≔ int_lt_irrefl z (int_le_lt_trans z w z h k)
+
+def int_lt_dec (z w : Int) : Dec (IntLt z w) ≔ match int_trichotomy z w [
+| inl. h ↦ inl. h
+| inr. c ↦ match c [
+  | inl. e ↦ inr. (h ↦ int_lt_irrefl w (tr Int (x ↦ IntLt x w) z w e h))
+  | inr. h' ↦ inr. (h ↦ int_lt_irrefl z (int_lt_trans z w z h h'))]]
+
+def int_le_from_not_lt (z w : Int) (h : Not (IntLt z w)) : IntLe w z
+  ≔ match int_trichotomy z w [
+| inl. l ↦ absurd (IntLe w z) (h l)
+| inr. c ↦ match c [
+  | inl. e ↦ (
+      zero.,
+      cat Int (int_add w (pos. zero.)) w z (int_add_zero w) (inv Int z w e))
+  | inr. l ↦ int_le_from_lt w z l]]
+
+def int_lt_from_add_le (j t : Int) (d : Nat)
+  (h : IntLe (int_add j (pos. (suc. d))) (int_add t (pos. d)))
+  : IntLt j t
+  ≔ (
+  h .fst,
+  int_add_cancel_left (pos. d) (int_add j (pos. (suc. (h .fst)))) t
+    (calc
+       int_add (pos. d) (int_add j (pos. (suc. (h .fst))))
+       = int_add (int_add j (pos. (suc. d))) (pos. (h .fst))
+           by int_eq 3
+                (iadd. (ix 2 1)
+                   (iadd. (ix 2 0) (iadd. (ix 2 2) (ilit. (pos. 1)))))
+                (iadd. (iadd. (ix 2 0) (iadd. (ix 2 1) (ilit. (pos. 1))))
+                   (ix 2 2)) true. (j, (pos. d, (pos. (h .fst), ())))
+       = int_add t (pos. d)
+           by h .snd
+       = int_add (pos. d) t
+           by int_add_comm t (pos. d) ∎))
 
 {` Differences of equal numbers vanish, and the difference of pos. a and
 pos. b is sub_nat a b. `}

@@ -94,6 +94,79 @@ def fin_search (n : Nat) (P : Fin n → Type) (d : (i : Fin n) → Dec (P i))
     fin_search_step n P (d none.)
       (fin_search n (j ↦ P (some. j)) (j ↦ d (some. j)))]
 
+{` Search on the numbers. A decidable property either holds at a least
+number below N or at no number below N (nat_least_below), so one that
+holds at N holds at a least number (nat_least), and the least number is
+unique (nat_least_unique). One that holds at 0 and fails at N stops
+holding on the way: it holds at some k and fails at k + 1
+(nat_crossing). `}
+def le_lt_or_eq (j N : Nat) (h : Le j N) : Sum (Le (suc. j) N) (Id Nat j N)
+  ≔ match j, N [
+| zero., zero. ↦ inr. (refl zero.)
+| zero., suc. _ ↦ inl. ()
+| suc. _, zero. ↦ match h [ ]
+| suc. j, suc. N ↦ match le_lt_or_eq j N h [
+  | inl. l ↦ inl. l
+  | inr. e ↦ inr. (suc. e)]]
+
+def NatLeast (P : Nat → Type) (k : Nat) : Type
+  ≔ Prod (P k) ((j : Nat) → Le (suc. j) k → Not (P j))
+
+def NatLeastBelow (P : Nat → Type) (N : Nat) : Type
+  ≔ Sum (Pair Nat (k ↦ Prod (Le (suc. k) N) (NatLeast P k)))
+      ((j : Nat) → Le (suc. j) N → Not (P j))
+
+def nat_least_step (P : Nat → Type) (N : Nat) (d : Dec (P N))
+  (s : NatLeastBelow P N)
+  : NatLeastBelow P (suc. N)
+  ≔ match s [
+| inl. w ↦
+    inl.
+      (w .fst,
+       (le_trans (suc. (w .fst)) N (suc. N) (w .snd .fst) (le_suc N),
+        w .snd .snd))
+| inr. g ↦ match d [
+  | inl. p ↦ inl. (N, (le_refl N, (p, g)))
+  | inr. q ↦
+      inr.
+        (j l ↦
+         match le_lt_or_eq j N l [
+         | inl. l' ↦ g j l'
+         | inr. e ↦ p ↦ q (tr Nat P j N e p)])]]
+
+def nat_least_below (P : Nat → Type) (d : (k : Nat) → Dec (P k)) (N : Nat)
+  : NatLeastBelow P N
+  ≔ match N [
+| zero. ↦ inr. (j l ↦ absurd (Not (P j)) l)
+| suc. N ↦ nat_least_step P N (d N) (nat_least_below P d N)]
+
+def nat_least (P : Nat → Type) (d : (k : Nat) → Dec (P k)) (N : Nat)
+  (h : P N)
+  : Pair Nat (NatLeast P)
+  ≔ match nat_least_below P d (suc. N) [
+| inl. w ↦ (w .fst, w .snd .snd)
+| inr. g ↦ absurd (Pair Nat (NatLeast P)) (g N (le_refl N) h)]
+
+def nat_least_unique (P : Nat → Type) (k k' : Nat) (h : NatLeast P k)
+  (h' : NatLeast P k')
+  : Id Nat k k'
+  ≔ match le_dec (suc. k) k' [
+| inl. l ↦ absurd (Id Nat k k') (h' .snd k l (h .fst))
+| inr. nl ↦ match le_dec (suc. k') k [
+  | inl. l' ↦ absurd (Id Nat k k') (h .snd k' l' (h' .fst))
+  | inr. nl' ↦
+      le_antisym k k' (lt_from_not_le (suc. k') k nl')
+        (lt_from_not_le (suc. k) k' nl)]]
+
+def nat_crossing (P : Nat → Type) (d : (k : Nat) → Dec (P k)) (N : Nat)
+  (p0 : P zero.) (pN : Not (P N))
+  : Pair Nat (k ↦ Prod (P k) (Not (P (suc. k))))
+  ≔ match N [
+| zero. ↦ absurd (Pair Nat (k ↦ Prod (P k) (Not (P (suc. k))))) (pN p0)
+| suc. N ↦ match d N [
+  | inl. p ↦ (N, (p, pN))
+  | inr. q ↦ nat_crossing P d N p0 q]]
+
 {` Equality of vectors of numbers is decidable: search for an index at
 which they differ. A decidable proposition follows from its double
 negation. `}
@@ -505,14 +578,97 @@ def fin_is_last_last (m : Nat) : Id Bool (fin_is_last m (fin_last m)) true.
 def fin_val_last (m : Nat) : Id Nat (fin_val (suc. m) (fin_last m)) m
   ≔ match m [ zero. ↦ refl zero. | suc. m ↦ suc. (fin_val_last m) ]
 
+{` Elements are determined by their values (fin_val_injective), which are
+below n (fin_val_lt), and each number below n is the value of an element
+(fin_of_lt, fin_val_of_lt). Elements are ordered by their values: a
+decidable property either holds at a least element or at none
+(fin_least), searching from none. as fin_search does. `}
+def fin_val_injective (n : Nat) (i j : Fin n)
+  (e : Id Nat (fin_val n i) (fin_val n j))
+  : Id (Fin n) i j
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [
+  | none. ↦ match j [
+    | none. ↦ refl (none. : Fin (suc. n))
+    | some. j ↦
+        absurd (Id (Fin (suc. n)) none. (some. j))
+          (no_zero_eq_suc (fin_val n j) e)]
+  | some. i ↦ match j [
+    | none. ↦
+        absurd (Id (Fin (suc. n)) (some. i) none.)
+          (no_suc_eq_zero (fin_val n i) e)
+    | some. j ↦
+        some.
+          (fin_val_injective n i j
+             (suc_injective (fin_val n i) (fin_val n j) e))]]]
+
+def fin_val_lt (n : Nat) (i : Fin n) : Le (suc. (fin_val n i)) n
+  ≔ match n [
+| zero. ↦ match i [ ]
+| suc. n ↦ match i [ none. ↦ () | some. i ↦ fin_val_lt n i ]]
+
+def fin_of_lt (n k : Nat) (h : Le (suc. k) n) : Fin n ≔ match n [
+| zero. ↦ match h [ ]
+| suc. n ↦ match k [ zero. ↦ none. | suc. k ↦ some. (fin_of_lt n k h) ]]
+
+def fin_val_of_lt (n k : Nat) (h : Le (suc. k) n)
+  : Id Nat (fin_val n (fin_of_lt n k h)) k
+  ≔ match n [
+| zero. ↦ match h [ ]
+| suc. n ↦ match k [
+  | zero. ↦ refl zero.
+  | suc. k ↦ suc. (fin_val_of_lt n k h)]]
+
+def FinLeast (n : Nat) (P : Fin n → Type) (i : Fin n) : Type
+  ≔ Prod (P i)
+      ((j : Fin n) → Le (suc. (fin_val n j)) (fin_val n i) → Not (P j))
+
+def fin_least_some (n : Nat) (P : Fin (suc. n) → Type) (q : Not (P none.))
+  (i : Fin n)
+  (h : (j : Fin n) → Le (suc. (fin_val n j)) (fin_val n i)
+       → Not (P (some. j))) (j : Fin (suc. n))
+  (l : Le (suc. (fin_val (suc. n) j)) (fin_val (suc. n) (some. i)))
+  : Not (P j)
+  ≔ match j [ none. ↦ q | some. j ↦ h j l ]
+
+def fin_least_some_none (n : Nat) (P : Fin (suc. n) → Type)
+  (q : Not (P none.)) (g : (j : Fin n) → Not (P (some. j)))
+  (i : Fin (suc. n))
+  : Not (P i)
+  ≔ match i [ none. ↦ q | some. j ↦ g j ]
+
+def fin_least_step (n : Nat) (P : Fin (suc. n) → Type) (d : Dec (P none.))
+  (s : Sum (Pair (Fin n) (FinLeast n (j ↦ P (some. j))))
+         ((j : Fin n) → Not (P (some. j))))
+  : Sum (Pair (Fin (suc. n)) (FinLeast (suc. n) P))
+      ((i : Fin (suc. n)) → Not (P i))
+  ≔ match d [
+| inl. p ↦ inl. (none., (p, j l ↦ absurd (Not (P j)) l))
+| inr. q ↦ match s [
+  | inl. w ↦
+      inl.
+        (some. (w .fst),
+         (w .snd .fst, fin_least_some n P q (w .fst) (w .snd .snd)))
+  | inr. g ↦ inr. (i ↦ fin_least_some_none n P q g i)]]
+
+def fin_least (n : Nat) (P : Fin n → Type) (d : (i : Fin n) → Dec (P i))
+  : Sum (Pair (Fin n) (FinLeast n P)) ((i : Fin n) → Not (P i))
+  ≔ match n [
+| zero. ↦ inr. (i ↦ match i [ ])
+| suc. n ↦
+    fin_least_step n P (d none.)
+      (fin_least n (j ↦ P (some. j)) (j ↦ d (some. j)))]
+
 {` Sums over the numbers below K: nat_sum K g is g 0 + ⋯ + g (K - 1),
 the sum over Fin K of g at the value of each element. Splitting off the
 first term leaves the sum of g (e + 1), by definition, and splitting off
 the last is nat_sum_snoc. These sums are additive, a constant sum is a
 product, and a factor comes out of a sum. They grow with K
 (nat_sum_mono), and not past H when the terms from H on are 0
-(nat_sum_eq_from_zero). A sum of numbers at most 1, at most one of which
-is positive, is at most 1, a positive sum has a positive term, and a sum
+(nat_sum_eq_from_zero). A term is at most the sum (le_nat_sum). A sum of
+numbers at most 1, at most one of which is positive, is at most 1, a
+positive sum has a positive term, and a sum
 of Kronecker deltas picks out one term: the sum of δ(y, e) over e < h is
 1 when y < h and 0 otherwise (nat_sum_delta_ind, and delta_sum_lt for
 the terms δ(x, e + 1)). Telescoping: if g (t + 1) + h t = g t + k t for every t, then g K plus
@@ -596,6 +752,12 @@ def nat_sum_mul_left (K x : Nat) (g : Nat → Nat)
          (nat_add (nat_mul x (g zero.))
             (nat_mul x (nat_sum K (e ↦ g (suc. e)))))
          (nat_mul_add_left x (g zero.) (nat_sum K (e ↦ g (suc. e)))))]
+
+def le_nat_sum (K : Nat) (g : Nat → Nat) (d : Nat) (l : Le (suc. d) K)
+  : Le (g d) (nat_sum K g)
+  ≔ tr Nat (x ↦ Le (g x) (nat_sum K g)) (fin_val K (fin_of_lt K d l)) d
+      (fin_val_of_lt K d l)
+      (le_fin_sum K (j ↦ g (fin_val K j)) (fin_of_lt K d l))
 
 def nat_sum_le_one (K : Nat) (g : Nat → Nat)
   (bound : (e : Nat) → Le (g e) 1)
@@ -725,6 +887,18 @@ def nat_sum_telescope (K : Nat) (g h k : Nat → Nat)
         by ap (x ↦ nat_add x (nat_sum K (t ↦ k (suc. t)))) (step zero.)
     = nat_add (g zero.) (nat_add (k zero.) (nat_sum K (t ↦ k (suc. t))))
         by nat_add_assoc (g zero.) (k zero.) (nat_sum K (t ↦ k (suc. t))) ∎]
+
+{` Sums over compositions: sum_compositions k s P adds P over the vectors
+of k numbers that add up to s, choosing the first entry x ≤ s and then a
+vector of k − 1 numbers that add up to s − x. `}
+def sum_compositions (k s : Nat) (P : (Fin k → Nat) → Nat) : Nat
+  ≔ match k [
+| zero. ↦ match s [ zero. ↦ P (e ↦ absurd Nat e) | suc. _ ↦ zero. ]
+| suc. k ↦
+    nat_sum (suc. s)
+      (x ↦
+       sum_compositions k (nat_sub s x)
+         (f ↦ P (o ↦ match o [ none. ↦ x | some. i ↦ f i ])))]
 
 {` Fin n is a set, by encode–decode. FinCode n x y is Unit when x and y
 are the same element and Empty otherwise. Decoding after encoding is the
