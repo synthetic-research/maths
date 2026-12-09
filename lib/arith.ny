@@ -173,6 +173,36 @@ def add_le_add (a b c d : Nat) (h : Le a b) (k : Le c d)
   ≔ le_trans (nat_add a c) (nat_add b c) (nat_add b d)
       (add_le_add_right a b c h) (add_le_add_left c d b k)
 
+{` A number is not itself plus a positive number. And if e + a = d + d
+with a < d, then e > d: otherwise e + a < d + d. `}
+def nat_neq_add_pos (a b : Nat) (h : Le 1 b) (p : Id Nat a (nat_add a b))
+  : Empty
+  ≔ match b [
+| zero. ↦ h
+| suc. b ↦
+    no_suc_le_self (nat_add a b)
+      (le_trans (suc. (nat_add a b)) a (nat_add a b)
+         (le_from_id a (suc. (nat_add a b)) a p (le_refl a))
+         (le_add_right a a b (le_refl a)))]
+
+def lt_from_add_id_double_dec (a d e : Nat) (lt : Le (suc. a) d)
+  (p : Id Nat (nat_add e a) (nat_add d d))
+  (s : Sum (Le (suc. d) e) (Not (Le (suc. d) e)))
+  : Le (suc. d) e
+  ≔ match s [
+| inl. h ↦ h
+| inr. h ↦
+    absurd (Le (suc. d) e)
+      (no_suc_le_self (nat_add d d)
+         (le_from_id (suc. (nat_add e a)) (suc. (nat_add d d))
+            (nat_add d d) (suc. p)
+            (add_le_add e d (suc. a) d (lt_from_not_le (suc. d) e h) lt)))]
+
+def lt_from_add_id_double (a d e : Nat) (lt : Le (suc. a) d)
+  (p : Id Nat (nat_add e a) (nat_add d d))
+  : Le (suc. d) e
+  ≔ lt_from_add_id_double_dec a d e lt p (le_dec (suc. d) e)
+
 def le_from_add_le_add_right (e m n : Nat)
   (h : Le (nat_add m e) (nat_add n e))
   : Le m n

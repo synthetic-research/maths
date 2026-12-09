@@ -58,7 +58,11 @@ from squares in the domain to squares in the codomain: a square x goes
 to a square whose sides are ap f and ap g of two sides of x and p and q
 of the other two, and every square in a set fills (is_set_square). The
 HoTT book proves this (Example 3.1.6) with function extensionality,
-which is an axiom there; here it is one use of is_set_square. `}
+which is an axiom there; here it is one use of is_set_square.
+
+In a family of propositions, a pair is determined by its first component
+(pair_id_from_fst), so pairs over a proposition form a proposition
+(pair_is_prop), and so do functions into the family (pi_is_prop). `}
 
 import "prelude"
 import "id"
@@ -99,6 +103,27 @@ def is_prop_over (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
   : refl P a2 p0 p1
   ≔ tr (P a1) (y ↦ refl P a2 p0 y) (refl P a2 .trr p0) p1
       (h a1 (refl P a2 .trr p0) p1) (refl P a2 .liftr p0)
+
+{` A pair in a family of propositions is determined by its first
+component: an identification of first components extends to one of the
+pairs (pair_id_from_fst). So the pairs over a proposition form a
+proposition (pair_is_prop). Functions into a family of propositions form
+one too (pi_is_prop): an identification of two such functions sends an
+identification of arguments to an identification over it, which
+is_prop_over provides. `}
+def pair_id_from_fst (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
+  (x y : Pair A P) (e : Id A (x .fst) (y .fst))
+  : Id (Pair A P) x y
+  ≔ (e, is_prop_over A P h (x .fst) (y .fst) e (x .snd) (y .snd))
+
+def pair_is_prop (A : Type) (ha : IsProp A) (P : A → Type)
+  (h : (a : A) → IsProp (P a))
+  : IsProp (Pair A P)
+  ≔ x y ↦ pair_id_from_fst A P h x y (ha (x .fst) (y .fst))
+
+def pi_is_prop (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
+  : IsProp ((a : A) → P a)
+  ≔ f g ↦ a ⤇ is_prop_over A P h a.0 a.1 a.2 (f a.0) (g a.1)
 
 def IdId (Q : Type) (a b : Q) (f g : Id Q a b) : Type ≔ Id (Id Q a b) f g
 

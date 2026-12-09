@@ -1,18 +1,22 @@
 {` The triangle as an instance of the general files.
 
-chip_firing.ny and stabilisation.ny treat any finite graph with a sink
-and import nothing about the triangle; this file compares them with
-triangle.ny and triangle_cokernel.ny. The triangle is the complete graph
-on two vertices and the sink. Under the correspondence below, a move of
-the triangle is blocked exactly when its vertex cannot topple in the
-instance, and is otherwise that toppling; legality and stability agree,
-and so do the endpoints of legal words; and the stabilisation map of
-stabilisation.ny is the closed-form stabiliser of triangle_cokernel.ny.
-The legal sequences that stabilise a configuration need not form a
-proposition, unlike its least stabilising vectors. Two configurations
-lie in the same class of chip_firing.ny exactly when they have the same
-residue in ℤ/3, and for this graph the quotient by the relation is
-constructed: ℤ/3 with the residue has its universal property.
+chip_firing.ny, stabilisation.ny and critical_group.ny treat any finite
+graph with a sink and import nothing about the triangle; this file
+compares them with triangle.ny and triangle_cokernel.ny. The triangle is
+the complete graph on two vertices and the sink. Under the
+correspondence below, a move of the triangle is blocked exactly when its
+vertex cannot topple in the instance, and is otherwise that toppling;
+legality and stability agree, and so do the endpoints of legal words;
+and the stabilisation map of stabilisation.ny is the closed-form
+stabiliser of triangle_cokernel.ny. The legal sequences that stabilise a
+configuration need not form a proposition, unlike its least stabilising
+vectors. Two configurations lie in the same class of chip_firing.ny
+exactly when they have the same residue in ℤ/3, and for this graph the
+quotient by the relation is constructed: ℤ/3 with the residue has its
+universal property. The triangle's recurrence, IsRecurrent of
+triangle_cokernel.ny, and the accessibility of critical_group.ny have
+maps both ways, so IsRecurrent has maps both ways to the proposition
+Recurrent.
 
 Every recursion is structural, on a word. `}
 
@@ -23,6 +27,7 @@ import "../../lib/fin"
 import "../../lib/hlevel"
 import "chip_firing"
 import "stabilisation"
+import "critical_group"
 import "triangle" | renaming . tri
 import "triangle_cokernel" | renaming . tri
 
@@ -606,3 +611,84 @@ def residue_fin_universal
 def residue_fin_factor (t : tri.Z3)
   : Id (Fin 3) (residue_fin_universal .centre .fst t) (tri.z3_fin t)
   ≔ match t [ z0. ↦ refl _ | z1. ↦ refl _ | z2. ↦ refl _ ]
+
+{` Recurrence. The triangle's IsRecurrent of triangle_cokernel.ny is
+Accessible of critical_group.ny on the triangle, under chips_of, both
+ways; so it has maps both ways to the proposition Recurrent. `}
+def chips_of_add (c d : tri.Config)
+  : Id (Config 2) (chips_of (tri.pile_add c d))
+      (vadd 2 (chips_of c) (chips_of d))
+  ≔ match c, d [
+| pile. a b, pile. x y ↦
+    funext (Fin 2) Nat (chips_of (tri.pile_add (pile. a b) (pile. x y)))
+      (vadd 2 (chips_of (pile. a b)) (chips_of (pile. x y)))
+      (k ↦
+       match k [
+       | none. ↦ refl _
+       | some. none. ↦ refl _
+       | some. (some. e) ↦ match e [ ]])]
+
+def accessible_from_tri_recurrent (c : tri.Config) (h : tri.IsRecurrent c)
+  : Accessible 2 triangle_graph triangle_reachable (chips_of c)
+  ≔ d ↦
+  let x : tri.Config ≔ h (pile_of d) .fst in
+  (chips_of x,
+   calc
+     stab 2 triangle_graph triangle_reachable (vadd 2 d (chips_of x))
+     = stab 2 triangle_graph triangle_reachable
+         (vadd 2 (chips_of (pile_of d)) (chips_of x))
+         by ← ap
+                (y ↦
+                 stab 2 triangle_graph triangle_reachable
+                   (vadd 2 y (chips_of x))) (chips_of_pile_of d)
+     = stab 2 triangle_graph triangle_reachable
+         (chips_of (tri.pile_add (pile_of d) x))
+         by ← ap (stab 2 triangle_graph triangle_reachable)
+                (chips_of_add (pile_of d) x)
+     = chips_of (tri.stab (tri.pile_add (pile_of d) x))
+         by stab_triangle (tri.pile_add (pile_of d) x)
+     = chips_of c
+         by ap chips_of (h (pile_of d) .snd) ∎)
+
+def tri_recurrent_from_accessible (c : tri.Config)
+  (a : Accessible 2 triangle_graph triangle_reachable (chips_of c))
+  : tri.IsRecurrent c
+  ≔ d ↦
+  let x : Config 2 ≔ a (chips_of d) .fst in
+  (pile_of x,
+   calc
+     tri.stab (tri.pile_add d (pile_of x))
+     = pile_of (chips_of (tri.stab (tri.pile_add d (pile_of x))))
+         by ← pile_of_chips_of (tri.stab (tri.pile_add d (pile_of x)))
+     = pile_of
+         (stab 2 triangle_graph triangle_reachable
+            (chips_of (tri.pile_add d (pile_of x))))
+         by ← ap pile_of (stab_triangle (tri.pile_add d (pile_of x)))
+     = pile_of
+         (stab 2 triangle_graph triangle_reachable
+            (vadd 2 (chips_of d) (chips_of (pile_of x))))
+         by ap (y ↦ pile_of (stab 2 triangle_graph triangle_reachable y))
+              (chips_of_add d (pile_of x))
+     = pile_of
+         (stab 2 triangle_graph triangle_reachable (vadd 2 (chips_of d) x))
+         by ap
+              (y ↦
+               pile_of
+                 (stab 2 triangle_graph triangle_reachable
+                    (vadd 2 (chips_of d) y))) (chips_of_pile_of x)
+     = pile_of (chips_of c)
+         by ap pile_of (a (chips_of d) .snd)
+     = c
+         by pile_of_chips_of c ∎)
+
+def recurrent_from_tri_recurrent (c : tri.Config) (h : tri.IsRecurrent c)
+  : Recurrent 2 triangle_graph triangle_reachable (chips_of c)
+  ≔ recurrent_from_accessible 2 triangle_graph triangle_reachable
+      (chips_of c) (accessible_from_tri_recurrent c h)
+
+def tri_recurrent_from_recurrent (c : tri.Config)
+  (h : Recurrent 2 triangle_graph triangle_reachable (chips_of c))
+  : tri.IsRecurrent c
+  ≔ tri_recurrent_from_accessible c
+      (accessible_from_recurrent 2 triangle_graph triangle_reachable
+         (chips_of c) h)

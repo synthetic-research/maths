@@ -56,6 +56,19 @@ def fin_dec (n : Nat) (i j : Fin n) : Dec (Id (Fin n) i j) ≔ match n [
   | some. i, none. ↦ inr. (p ↦ no_some_eq_none (Fin n) i p)
   | some. i, some. j ↦ dec_some n i j (fin_dec n i j)]]
 
+{` Equality of numbers is decidable. `}
+def dec_suc (m n : Nat) (d : Dec (Id Nat m n))
+  : Dec (Id Nat (suc. m) (suc. n))
+  ≔ match d [
+| inl. p ↦ inl. (suc. p)
+| inr. q ↦ inr. (p ↦ q (suc_injective m n p))]
+
+def nat_dec (m n : Nat) : Dec (Id Nat m n) ≔ match m, n [
+| zero., zero. ↦ inl. (refl zero.)
+| zero., suc. n ↦ inr. (p ↦ no_zero_eq_suc n p)
+| suc. m, zero. ↦ inr. (p ↦ no_suc_eq_zero m p)
+| suc. m, suc. n ↦ dec_suc m n (nat_dec m n)]
+
 {` The first value if the decision is yes, the second if it is no. `}
 def dec_elim (A B : Type) (d : Dec A) (x y : B) : B ≔ match d [
 | inl. _ ↦ x
@@ -80,6 +93,33 @@ def fin_search (n : Nat) (P : Fin n → Type) (d : (i : Fin n) → Dec (P i))
 | suc. n ↦
     fin_search_step n P (d none.)
       (fin_search n (j ↦ P (some. j)) (j ↦ d (some. j)))]
+
+{` Equality of vectors of numbers is decidable: search for an index at
+which they differ. A decidable proposition follows from its double
+negation. `}
+def dec_not (A : Type) (d : Dec A) : Dec (Not A) ≔ match d [
+| inl. a ↦ inr. (f ↦ f a)
+| inr. f ↦ inl. f]
+
+def dec_not_not_elim (A : Type) (d : Dec A) (h : Not (Not A)) : A
+  ≔ match d [ inl. a ↦ a | inr. f ↦ absurd A (h f) ]
+
+def vec_dec_from_search (n : Nat) (c d : Fin n → Nat)
+  (s : Sum (Pair (Fin n) (k ↦ Not (Id Nat (c k) (d k))))
+         ((k : Fin n) → Not (Not (Id Nat (c k) (d k)))))
+  : Dec (Id (Fin n → Nat) c d)
+  ≔ match s [
+| inl. f ↦ inr. (p ↦ f .snd (happly (Fin n) Nat c d p (f .fst)))
+| inr. g ↦
+    inl.
+      (funext (Fin n) Nat c d
+         (k ↦
+          dec_not_not_elim (Id Nat (c k) (d k)) (nat_dec (c k) (d k)) (g k)))]
+
+def vec_dec (n : Nat) (c d : Fin n → Nat) : Dec (Id (Fin n → Nat) c d)
+  ≔ vec_dec_from_search n c d
+      (fin_search n (k ↦ Not (Id Nat (c k) (d k)))
+         (k ↦ dec_not (Id Nat (c k) (d k)) (nat_dec (c k) (d k))))
 
 {` The first value if the boolean is true, the second if it is false. `}
 def bool_case (A : Type) (b : Bool) (t f : A) : A ≔ match b [
@@ -171,6 +211,17 @@ def vadd_cancel_right (n : Nat) (b c d : Fin n → Nat)
 def vadd_zero_left (n : Nat) (c : Fin n → Nat)
   : Id (Fin n → Nat) (vadd n (vzero n) c) c
   ≔ funext (Fin n) Nat (vadd n (vzero n) c) c (k ↦ nat_add_zero_left (c k))
+
+{` Pointwise truncated subtraction: when d is at most c at every index,
+(c - d) + d = c. `}
+def vsub (n : Nat) (c d : Fin n → Nat) (k : Fin n) : Nat
+  ≔ nat_sub (c k) (d k)
+
+def vsub_add_from_le (n : Nat) (c d : Fin n → Nat)
+  (h : (k : Fin n) → Le (d k) (c k))
+  : Id (Fin n → Nat) (vadd n (vsub n c d) d) c
+  ≔ funext (Fin n) Nat (vadd n (vsub n c d) d) c
+      (k ↦ sub_add_from_le (c k) (d k) (h k))
 
 {` Replacing the entry at i by r and adding x at i gives back c when
 r + x is the old entry. `}
