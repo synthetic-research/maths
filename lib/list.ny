@@ -178,6 +178,11 @@ def map_map (A B C : Type) (f : A → B) (g : B → C) (u : List A)
 | nil. ↦ nil.
 | cons. x u ↦ cons. (refl (g (f x))) (map_map A B C f g u)]
 
+{` The list of k copies of x. `}
+def list_replicate (A : Type) (k : Nat) (x : A) : List A ≔ match k [
+| zero. ↦ nil.
+| suc. k ↦ cons. x (list_replicate A k x)]
+
 def Elem (A : Type) (x : A) (u : List A) : Type ≔ match u [
 | nil. ↦ Empty
 | cons. y u ↦ Sum (Id A x y) (Elem A x u)]

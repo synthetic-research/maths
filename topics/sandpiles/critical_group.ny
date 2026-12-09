@@ -1,5 +1,6 @@
 {` The critical group of a graph whose sink is global: adding and
-stabilising, then recurrence and the group.
+stabilising, recurrence and the group, and the group as the quotient of
+configurations by their classes.
 
 On a graph whose sink is global, every configuration c has a
 stabilisation, and every legal sequence from c that ends in a stable
@@ -35,6 +36,22 @@ on directed graphs (arXiv:0801.3306). None of this depends on the paths
 to the sink that a witness of SinkReachable lists
 (recurrent_config_from_reachable_equiv).
 
+One recurrent configuration in each class, and the quotient. Write
+rec c = stab (c + ε) (recurrent_of): it is recurrent and lies in the
+class of c. Two recurrent configurations in the same class are equal
+(recurrent_unique, the statement of Lemma 2.15 of the paper): adding the
+grains of a witness to both and stabilising gives the same
+configuration, and rec of those grains cancels in the group. So
+SameClass c d, which carries witnesses, has maps both ways to the
+proposition rec c = rec d, and for every family of propositions with
+maps both ways to SameClass, the recurrent configurations related to c
+form a contractible type (recurrent_in_class_contr). rec sends sums to
+stabilised sums (recurrent_of_add), and the recurrent configurations
+with rec have the universal property of the quotient of configurations
+by SameClass (recurrent_universal): this constructs the quotient for
+every graph whose sink is global, without quotient types. rec does not
+depend on the paths to the sink either (recurrent_of_from_reachable).
+
 Examples. On the graph with no vertex besides the sink, the stable and
 the recurrent configurations each form a contractible type
 (empty_stable_contr, empty_recurrent_contr), and accessibility is a
@@ -42,7 +59,12 @@ proposition. On the path of stabilisation.ny, on the triangle, and on a
 directed graph on two vertices that is not symmetric and has a loop
 (loop_graph), stabilised sums, ε and the unit of the group are computed
 and checked by refl. On the triangle, the unit is the idempotent of
-no_triangle_stable_inverse.
+no_triangle_stable_inverse. A single grain at each vertex of the path
+lies in the class of 0, so the group of the path is trivial
+(line_recurrent_contr), as is the group of the graph with no vertex
+besides the sink (empty_recurrent_contr_from_points); on loop_graph,
+(5, 0) and (0, 3) lie in one class, whose recurrent configuration is
+(2, 1). triangle_graph.ny shows that the group of the triangle is ℤ/3.
 
 No definition here is recursive. `}
 
@@ -707,6 +729,420 @@ def recurrent_neg_from_reachable (n : Nat) (G : Graph n)
       (recurrent_config_from_reachable n G r0 r1)
       (recurrent_add_from_reachable n G r0 r1) x
 
+{` One recurrent configuration in each class. Write
+rec c = stab (c + ε); the definition is named recurrent_of, as Narya
+does not accept rec as a name. It is recurrent, as c + ε ≥ ε ≥ m. It
+lies in the class of c, as ε lies in the class of 0: stabilising
+2δ = ε + m gives m, so ε + m and 0 + m lie in the same class, and m
+cancels (epsilon_same_class_zero). `}
+def recurrent_of (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c : Config n)
+  : RecurrentConfig n G r
+  ≔
+  let e : Config n ≔ epsilon n G r in
+  let m : Config n ≔ stab_twice_degrees n G r in
+  (stab n G r (vadd n c e),
+   recurrent_stab_from_le n G r (vadd n c e)
+     (i ↦
+      le_trans (m i) (e i) (nat_add (c i) (e i))
+        (le_epsilon_from_stable n G r m
+           (stable_stab n G r (twice_degrees n G)) i)
+        (le_add_left (c i) (e i))))
+
+def epsilon_same_class_zero (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  : SameClass n G (epsilon n G r) (vzero n)
+  ≔
+  let e : Config n ≔ epsilon n G r in
+  let m : Config n ≔ stab_twice_degrees n G r in
+  same_class_cancel_right n G e (vzero n) m
+    (same_class_trans n G (vadd n e m) (twice_degrees n G)
+       (vadd n (vzero n) m)
+       (same_class_from_id n G (vadd n e m) (twice_degrees n G)
+          (epsilon_add n G r))
+       (same_class_trans n G (twice_degrees n G) m (vadd n (vzero n) m)
+          (same_class_stab n G r (twice_degrees n G))
+          (same_class_from_id n G m (vadd n (vzero n) m)
+             (inv (Config n) (vadd n (vzero n) m) m (vadd_zero_left n m)))))
+
+def same_class_recurrent_of (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c : Config n)
+  : SameClass n G c (recurrent_of n G r c .fst)
+  ≔ same_class_trans n G c (vadd n c (epsilon n G r))
+      (recurrent_of n G r c .fst)
+      (same_class_add n G c c (vzero n) (epsilon n G r)
+         (same_class_refl n G c)
+         (same_class_sym n G (epsilon n G r) (vzero n)
+            (epsilon_same_class_zero n G r)))
+      (same_class_stab n G r (vadd n c (epsilon n G r)))
+
+{` rec fixes recurrent configurations. `}
+def recurrent_of_recurrent (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (x : RecurrentConfig n G r)
+  : Id (RecurrentConfig n G r) (recurrent_of n G r (x .fst)) x
+  ≔ recurrent_config_id n G r (recurrent_of n G r (x .fst)) x (x .snd)
+
+{` Adding grains z to a recurrent σ adds rec z in the group:
+rec z ⊕ σ = stab (stab (z + ε) + σ) = stab ((σ + z) + ε) =
+stab (stab (σ + z) + ε) = stab (σ + z), the last because stab (σ + z)
+is recurrent. `}
+def stab_recurrent_of_add (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (x : RecurrentConfig n G r) (z : Config n)
+  : Id (Config n) (recurrent_add n G r (recurrent_of n G r z) x .fst)
+      (stab n G r (vadd n (x .fst) z))
+  ≔
+  let e : Config n ≔ epsilon n G r in
+  calc
+    stab n G r (vadd n (stab n G r (vadd n z e)) (x .fst))
+    = stab n G r (vadd n (vadd n z e) (x .fst))
+        by stab_stab_add n G r (vadd n z e) (x .fst)
+    = stab n G r (vadd n (vadd n (x .fst) z) e)
+        by ap (stab n G r)
+             (cat (Config n) (vadd n (vadd n z e) (x .fst))
+                (vadd n (vadd n z (x .fst)) e)
+                (vadd n (vadd n (x .fst) z) e)
+                (vadd_right_comm n z e (x .fst))
+                (ap (y ↦ vadd n y e) (vadd_comm n z (x .fst))))
+    = stab n G r (vadd n (stab n G r (vadd n (x .fst) z)) e)
+        by ← stab_stab_add n G r (vadd n (x .fst) z) e
+    = stab n G r (vadd n (x .fst) z)
+        by recurrent_stab_add n G r (x .fst) z (x .snd) ∎
+
+{` Stabilisation forgets the class, up to added grains. If c and d lie
+in the same class, with witness (u, v), add D·u + D·v to both: firing u
+from c + D·v + D·u and v from d + D·u + D·v is legal, and reaches
+c + A·u + D·v = d + A·v + D·u (firing_word in chip_firing.ny). So c and
+d with these grains added have the same stabilisation. `}
+def class_grains (n : Nat) (G : Graph n) (c d : Config n)
+  (s : SameClass n G c d)
+  : Config n
+  ≔ vadd n (deg_apply n G (s .fst)) (deg_apply n G (s .snd .fst))
+
+def stab_same_class (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c d : Config n) (s : SameClass n G c d)
+  : Id (Config n) (stab n G r (vadd n c (class_grains n G c d s)))
+      (stab n G r (vadd n d (class_grains n G c d s)))
+  ≔
+  let u : Fin n → Nat ≔ s .fst in
+  let v : Fin n → Nat ≔ s .snd .fst in
+  let du : Config n ≔ deg_apply n G u in
+  let dv : Config n ≔ deg_apply n G v in
+  let au : Config n ≔ adj_apply n G u in
+  let av : Config n ≔ adj_apply n G v in
+  calc
+    stab n G r (vadd n c (vadd n du dv))
+    = stab n G r (vadd n (vadd n c dv) du)
+        by ap (stab n G r)
+             (cat (Config n) (vadd n c (vadd n du dv))
+                (vadd n c (vadd n dv du)) (vadd n (vadd n c dv) du)
+                (ap (vadd n c) (vadd_comm n du dv))
+                (inv (Config n) (vadd n (vadd n c dv) du)
+                   (vadd n c (vadd n dv du)) (vadd_assoc n c dv du)))
+    = stab n G r (endpoint n G (vadd n (vadd n c dv) du) (firing_word n u))
+        by ← stab_endpoint n G r (vadd n (vadd n c dv) du)
+               (firing_word n u) (legal_firing_word n G (vadd n c dv) u)
+    = stab n G r (vadd n (vadd n c dv) au)
+        by ap (stab n G r) (endpoint_firing_word n G (vadd n c dv) u)
+    = stab n G r (vadd n c (vadd n au dv))
+        by ap (stab n G r)
+             (cat (Config n) (vadd n (vadd n c dv) au)
+                (vadd n (vadd n c au) dv) (vadd n c (vadd n au dv))
+                (vadd_right_comm n c dv au) (vadd_assoc n c au dv))
+    = stab n G r (vadd n d (vadd n av du))
+        by ap (stab n G r) (s .snd .snd)
+    = stab n G r (vadd n (vadd n d du) av)
+        by ← ap (stab n G r)
+               (cat (Config n) (vadd n (vadd n d du) av)
+                  (vadd n (vadd n d av) du) (vadd n d (vadd n av du))
+                  (vadd_right_comm n d du av) (vadd_assoc n d av du))
+    = stab n G r (endpoint n G (vadd n (vadd n d du) dv) (firing_word n v))
+        by ← ap (stab n G r) (endpoint_firing_word n G (vadd n d du) v)
+    = stab n G r (vadd n (vadd n d du) dv)
+        by stab_endpoint n G r (vadd n (vadd n d du) dv) (firing_word n v)
+             (legal_firing_word n G (vadd n d du) v)
+    = stab n G r (vadd n d (vadd n du dv))
+        by ap (stab n G r) (vadd_assoc n d du dv) ∎
+
+{` Uniqueness, the statement of Lemma 2.15 of the paper: two recurrent
+configurations in the same class are equal. Adding the grains e of a
+witness and stabilising gives the same configuration, so
+rec e ⊕ σ = rec e ⊕ τ, and rec e cancels in the group. The paper obtains
+its group from uniqueness (Corollary 2.16); here the group comes first,
+and gives uniqueness. `}
+def recurrent_unique (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (x y : RecurrentConfig n G r) (s : SameClass n G (x .fst) (y .fst))
+  : Id (RecurrentConfig n G r) x y
+  ≔
+  let e : Config n ≔ class_grains n G (x .fst) (y .fst) s in
+  group_add_cancel_left (RecurrentConfig n G r) (recurrent_group n G r)
+    (recurrent_of n G r e) x y
+    (recurrent_config_id n G r
+       (recurrent_add n G r (recurrent_of n G r e) x)
+       (recurrent_add n G r (recurrent_of n G r e) y)
+       (calc
+          recurrent_add n G r (recurrent_of n G r e) x .fst
+          = stab n G r (vadd n (x .fst) e)
+              by stab_recurrent_of_add n G r x e
+          = stab n G r (vadd n (y .fst) e)
+              by stab_same_class n G r (x .fst) (y .fst) s
+          = recurrent_add n G r (recurrent_of n G r e) y .fst
+              by ← stab_recurrent_of_add n G r y e ∎))
+
+{` So SameClass c d, which carries witnesses, has maps both ways to the
+proposition rec c = rec d. `}
+def recurrent_of_from_same_class (n : Nat) (G : Graph n)
+  (r : SinkReachable n G) (c d : Config n) (s : SameClass n G c d)
+  : Id (RecurrentConfig n G r) (recurrent_of n G r c)
+      (recurrent_of n G r d)
+  ≔ recurrent_unique n G r (recurrent_of n G r c) (recurrent_of n G r d)
+      (same_class_trans n G (recurrent_of n G r c .fst) c
+         (recurrent_of n G r d .fst)
+         (same_class_sym n G c (recurrent_of n G r c .fst)
+            (same_class_recurrent_of n G r c))
+         (same_class_trans n G c d (recurrent_of n G r d .fst) s
+            (same_class_recurrent_of n G r d)))
+
+def same_class_from_recurrent_of (n : Nat) (G : Graph n)
+  (r : SinkReachable n G) (c d : Config n)
+  (p : Id (RecurrentConfig n G r) (recurrent_of n G r c)
+         (recurrent_of n G r d))
+  : SameClass n G c d
+  ≔ same_class_trans n G c (recurrent_of n G r c .fst) d
+      (same_class_recurrent_of n G r c)
+      (same_class_trans n G (recurrent_of n G r c .fst)
+         (recurrent_of n G r d .fst) d
+         (same_class_from_id n G (recurrent_of n G r c .fst)
+            (recurrent_of n G r d .fst) (p .fst))
+         (same_class_sym n G d (recurrent_of n G r d .fst)
+            (same_class_recurrent_of n G r d)))
+
+{` Exactly one recurrent configuration in each class, as a contractible
+type, without truncation. For every family of propositions P c d with
+maps both ways to SameClass c d, the recurrent configurations σ with
+P c σ form a contractible type, with centre rec c. For example, P c d
+may be rec c = rec d (recurrent_of_class_contr). `}
+def recurrent_in_class_contr (n : Nat) (G : Graph n)
+  (r : SinkReachable n G) (P : Config n → Config n → Type)
+  (hP : (c d : Config n) → IsProp (P c d))
+  (f : (c d : Config n) → P c d → SameClass n G c d)
+  (g : (c d : Config n) → SameClass n G c d → P c d) (c : Config n)
+  : Contr (Pair (RecurrentConfig n G r) (x ↦ P c (x .fst)))
+  ≔
+  let z : Pair (RecurrentConfig n G r) (x ↦ P c (x .fst)) ≔ (
+    recurrent_of n G r c,
+    g c (recurrent_of n G r c .fst) (same_class_recurrent_of n G r c)) in
+  (centre ≔ z,
+   contract ≔ y ↦
+     pair_id_from_fst (RecurrentConfig n G r) (x ↦ P c (x .fst))
+       (x ↦ hP c (x .fst)) y z
+       (recurrent_unique n G r (y .fst) (recurrent_of n G r c)
+          (same_class_trans n G (y .fst .fst) c (recurrent_of n G r c .fst)
+             (same_class_sym n G c (y .fst .fst)
+                (f c (y .fst .fst) (y .snd)))
+             (same_class_recurrent_of n G r c))))
+
+def recurrent_of_class_contr (n : Nat) (G : Graph n)
+  (r : SinkReachable n G) (c : Config n)
+  : Contr
+      (Pair (RecurrentConfig n G r)
+         (x ↦
+          Id (RecurrentConfig n G r) (recurrent_of n G r c)
+            (recurrent_of n G r (x .fst))))
+  ≔ recurrent_in_class_contr n G r
+      (c d ↦
+       Id (RecurrentConfig n G r) (recurrent_of n G r c)
+         (recurrent_of n G r d))
+      (c d ↦
+       recurrent_config_is_set n G r (recurrent_of n G r c)
+         (recurrent_of n G r d)) (same_class_from_recurrent_of n G r)
+      (recurrent_of_from_same_class n G r) c
+
+{` The quotient. rec sends 0 to the unit and sums to stabilised sums:
+rec c ⊕ rec d = stab (stab (d + ε) + c) = stab ((c + d) + ε), as
+stab_recurrent_of_add shows with σ = rec d. `}
+def recurrent_of_zero (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  : Id (RecurrentConfig n G r) (recurrent_of n G r (vzero n))
+      (recurrent_unit n G r)
+  ≔ recurrent_config_id n G r (recurrent_of n G r (vzero n))
+      (recurrent_unit n G r)
+      (ap (stab n G r) (vadd_zero_left n (epsilon n G r)))
+
+def recurrent_of_add (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (c d : Config n)
+  : Id (RecurrentConfig n G r) (recurrent_of n G r (vadd n c d))
+      (recurrent_add n G r (recurrent_of n G r c) (recurrent_of n G r d))
+  ≔ recurrent_config_id n G r (recurrent_of n G r (vadd n c d))
+      (recurrent_add n G r (recurrent_of n G r c) (recurrent_of n G r d))
+      (inv (Config n)
+         (recurrent_add n G r (recurrent_of n G r c) (recurrent_of n G r d)
+            .fst) (stab n G r (vadd n (vadd n c d) (epsilon n G r)))
+         (calc
+            recurrent_add n G r (recurrent_of n G r c)
+              (recurrent_of n G r d) .fst
+            = stab n G r (vadd n (recurrent_of n G r d .fst) c)
+                by stab_recurrent_of_add n G r (recurrent_of n G r d) c
+            = stab n G r (vadd n (vadd n d (epsilon n G r)) c)
+                by stab_stab_add n G r (vadd n d (epsilon n G r)) c
+            = stab n G r (vadd n (vadd n c d) (epsilon n G r))
+                by ap (stab n G r)
+                     (cat (Config n) (vadd n (vadd n d (epsilon n G r)) c)
+                        (vadd n (vadd n d c) (epsilon n G r))
+                        (vadd n (vadd n c d) (epsilon n G r))
+                        (vadd_right_comm n d (epsilon n G r) c)
+                        (ap (y ↦ vadd n y (epsilon n G r))
+                           (vadd_comm n d c))) ∎))
+
+{` The universal property of the quotient. A map f from configurations
+to a set X that respects the classes factors through rec, as
+f c = f (rec c), and the factor is unique, as rec fixes recurrent
+configurations: the factorisations form a contractible type, as
+quotient_universal shows for the triangle in triangle_graph.ny. The
+factor of an additive map preserves addition (recurrent_lift_add), so
+the factor of a map into an abelian group that preserves sums is a
+homomorphism (recurrent_lift_hom). `}
+def RespectsClasses (n : Nat) (G : Graph n) (X : Type) (f : Config n → X)
+  : Type
+  ≔ (c d : Config n) → SameClass n G c d → Id X (f c) (f d)
+
+def recurrent_lift (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (X : Type) (f : Config n → X) (x : RecurrentConfig n G r)
+  : X
+  ≔ f (x .fst)
+
+def recurrent_lift_factor (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (X : Type) (f : Config n → X) (h : RespectsClasses n G X f)
+  (c : Config n)
+  : Id X (f c) (recurrent_lift n G r X f (recurrent_of n G r c))
+  ≔ h c (recurrent_of n G r c .fst) (same_class_recurrent_of n G r c)
+
+def recurrent_lift_unique (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (X : Type) (f : Config n → X) (g : RecurrentConfig n G r → X)
+  (k : (c : Config n) → Id X (f c) (g (recurrent_of n G r c)))
+  (x : RecurrentConfig n G r)
+  : Id X (g x) (recurrent_lift n G r X f x)
+  ≔ cat X (g x) (g (recurrent_of n G r (x .fst))) (f (x .fst))
+      (ap g
+         (inv (RecurrentConfig n G r) (recurrent_of n G r (x .fst)) x
+            (recurrent_of_recurrent n G r x)))
+      (inv X (f (x .fst)) (g (recurrent_of n G r (x .fst))) (k (x .fst)))
+
+def RecurrentFactorisation (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (X : Type) (f : Config n → X)
+  : Type
+  ≔ Pair (RecurrentConfig n G r → X)
+      (g ↦ (c : Config n) → Id X (f c) (g (recurrent_of n G r c)))
+
+def recurrent_universal (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (X : Type) (s : IsSet X) (f : Config n → X) (h : RespectsClasses n G X f)
+  : Contr (RecurrentFactorisation n G r X f)
+  ≔ (
+  centre ≔ (recurrent_lift n G r X f, recurrent_lift_factor n G r X f h),
+  contract ≔ v ↦
+    let e
+      : Id (RecurrentConfig n G r → X) (v .fst) (recurrent_lift n G r X f)
+      ≔ funext (RecurrentConfig n G r) X (v .fst)
+          (recurrent_lift n G r X f)
+          (recurrent_lift_unique n G r X f (v .fst) (v .snd)) in
+    (e,
+     c ⤇
+       is_set_square X s (f c.0) (f c.1) (v .fst (recurrent_of n G r c.0))
+         (recurrent_lift n G r X f (recurrent_of n G r c.1)) (refl f c.2)
+         (e (refl (recurrent_of n G r) c.2)) (v .snd c.0)
+         (recurrent_lift_factor n G r X f h c.1)))
+
+def recurrent_lift_add (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (X : Type) (add : X → X → X) (f : Config n → X)
+  (h : RespectsClasses n G X f)
+  (m : (c d : Config n) → Id X (f (vadd n c d)) (add (f c) (f d)))
+  (x y : RecurrentConfig n G r)
+  : Id X (recurrent_lift n G r X f (recurrent_add n G r x y))
+      (add (recurrent_lift n G r X f x) (recurrent_lift n G r X f y))
+  ≔
+  let s : Config n ≔ vadd n (x .fst) (y .fst) in
+  cat X (f (stab n G r s)) (f s) (add (f (x .fst)) (f (y .fst)))
+    (inv X (f s) (f (stab n G r s))
+       (h s (stab n G r s) (same_class_stab n G r s)))
+    (m (x .fst) (y .fst))
+
+def recurrent_lift_hom (n : Nat) (G : Graph n) (r : SinkReachable n G)
+  (Y : Type) (H : AbelianGroup Y) (f : Config n → Y)
+  (h : RespectsClasses n G Y f)
+  (m : (c d : Config n) → Id Y (f (vadd n c d)) (H .add (f c) (f d)))
+  : GroupHom (RecurrentConfig n G r) Y (recurrent_group n G r) H
+  ≔ (
+  map ≔ recurrent_lift n G r Y f,
+  map_add ≔ recurrent_lift_add n G r Y (H .add) f h m)
+
+{` rec does not depend on the witness of SinkReachable either: the map
+that keeps the configuration takes rec c for r0 to rec c for r1
+(recurrent_of_from_reachable). These maps are homomorphisms
+(recurrent_hom_from_reachable) with contractible fibres, so
+isomorphisms; from a witness to itself the map is the identity, and the
+maps from r0 to r1 and from r1 to r2 compose to the map from r0 to r2
+(recurrent_config_from_reachable_refl,
+recurrent_config_from_reachable_trans). `}
+def recurrent_of_from_reachable (n : Nat) (G : Graph n)
+  (r0 r1 : SinkReachable n G) (c : Config n)
+  : Id (RecurrentConfig n G r1)
+      (recurrent_config_from_reachable n G r0 r1 (recurrent_of n G r0 c))
+      (recurrent_of n G r1 c)
+  ≔ recurrent_config_id n G r1
+      (recurrent_config_from_reachable n G r0 r1 (recurrent_of n G r0 c))
+      (recurrent_of n G r1 c)
+      (calc
+         stab n G r0 (vadd n c (epsilon n G r0))
+         = stab n G r1 (vadd n c (epsilon n G r0))
+             by stab_eq_from_reachable n G r0 r1
+                  (vadd n c (epsilon n G r0))
+         = stab n G r1 (vadd n c (epsilon n G r1))
+             by ap (y ↦ stab n G r1 (vadd n c y))
+                  (epsilon_eq_from_reachable n G r0 r1) ∎)
+
+def recurrent_hom_from_reachable (n : Nat) (G : Graph n)
+  (r0 r1 : SinkReachable n G)
+  : GroupHom (RecurrentConfig n G r0) (RecurrentConfig n G r1)
+      (recurrent_group n G r0) (recurrent_group n G r1)
+  ≔ (
+  map ≔ recurrent_config_from_reachable n G r0 r1,
+  map_add ≔ recurrent_add_from_reachable n G r0 r1)
+
+def recurrent_config_from_reachable_refl (n : Nat) (G : Graph n)
+  (r : SinkReachable n G) (x : RecurrentConfig n G r)
+  : Id (RecurrentConfig n G r) (recurrent_config_from_reachable n G r r x)
+      x
+  ≔ recurrent_config_id n G r (recurrent_config_from_reachable n G r r x) x
+      (refl (x .fst))
+
+def recurrent_config_from_reachable_trans (n : Nat) (G : Graph n)
+  (r0 r1 r2 : SinkReachable n G) (x : RecurrentConfig n G r0)
+  : Id (RecurrentConfig n G r2)
+      (recurrent_config_from_reachable n G r1 r2
+         (recurrent_config_from_reachable n G r0 r1 x))
+      (recurrent_config_from_reachable n G r0 r2 x)
+  ≔ recurrent_config_id n G r2
+      (recurrent_config_from_reachable n G r1 r2
+         (recurrent_config_from_reachable n G r0 r1 x))
+      (recurrent_config_from_reachable n G r0 r2 x) (refl (x .fst))
+
+{` If a single grain at each vertex lies in the class of 0, the group is
+trivial: then every configuration lies in the class of 0
+(same_class_zero_from_points in chip_firing.ny), so every recurrent σ is
+rec σ = rec 0, the unit. `}
+def recurrent_contr_from_points (n : Nat) (G : Graph n)
+  (r : SinkReachable n G)
+  (h : (i : Fin n) → SameClass n G (point n i 1) (vzero n))
+  : Contr (RecurrentConfig n G r)
+  ≔ (
+  centre ≔ recurrent_unit n G r,
+  contract ≔ x ↦ calc
+    x
+    = recurrent_of n G r (x .fst)
+        by ← recurrent_of_recurrent n G r x
+    = recurrent_of n G r (vzero n)
+        by recurrent_of_from_same_class n G r (x .fst) (vzero n)
+             (same_class_zero_from_points n G h (x .fst))
+    = recurrent_unit n G r
+        by recurrent_of_zero n G r ∎)
+
 {` On the graph with no vertex besides the sink, the group is trivial,
 and accessibility is a proposition. `}
 def empty_recurrent_contr
@@ -872,6 +1308,122 @@ def loop_double_example
   ≔ funext (Fin 2) Nat
       (stab 2 loop_graph loop_reachable
          (vadd 2 (vector2 2 1) (vector2 2 1))) (vector2 3 1)
+      (k ↦
+       match k [
+       | none. ↦ refl _
+       | some. none. ↦ refl _
+       | some. (some. e) ↦ match e [ ]])
+
+{` On the graph with no vertex besides the sink there is no single grain
+to place, so every configuration lies in the class of 0, and the group
+is trivial again (empty_recurrent_contr_from_points). `}
+def empty_recurrent_contr_from_points
+  : Contr (RecurrentConfig 0 empty_graph empty_reachable)
+  ≔ recurrent_contr_from_points 0 empty_graph empty_reachable
+      (i ↦ match i [ ])
+
+{` On the path, a single grain at any vertex has rec equal to the unit
+(1, 1, 0) (line_point_recurrent_of), so it lies in the class of 0
+(line_point_same_class). So the group of the path is trivial
+(line_recurrent_contr). `}
+def line_point_recurrent_of (i : Fin 3)
+  : Id (Config 3)
+      (recurrent_of 3 line_graph line_reachable (point 3 i 1) .fst)
+      (line_vector 1 1 0)
+  ≔ match i [
+| none. ↦
+    funext (Fin 3) Nat
+      (recurrent_of 3 line_graph line_reachable (point 3 none. 1) .fst)
+      (line_vector 1 1 0)
+      (k ↦
+       match k [
+       | none. ↦ refl _
+       | some. none. ↦ refl _
+       | some. (some. none.) ↦ refl _
+       | some. (some. (some. e)) ↦ match e [ ]])
+| some. none. ↦
+    funext (Fin 3) Nat
+      (recurrent_of 3 line_graph line_reachable (point 3 (some. none.) 1)
+         .fst) (line_vector 1 1 0)
+      (k ↦
+       match k [
+       | none. ↦ refl _
+       | some. none. ↦ refl _
+       | some. (some. none.) ↦ refl _
+       | some. (some. (some. e)) ↦ match e [ ]])
+| some. (some. none.) ↦
+    funext (Fin 3) Nat
+      (recurrent_of 3 line_graph line_reachable
+         (point 3 (some. (some. none.)) 1) .fst) (line_vector 1 1 0)
+      (k ↦
+       match k [
+       | none. ↦ refl _
+       | some. none. ↦ refl _
+       | some. (some. none.) ↦ refl _
+       | some. (some. (some. e)) ↦ match e [ ]])
+| some. (some. (some. e)) ↦ match e [ ]]
+
+def line_point_same_class (i : Fin 3)
+  : SameClass 3 line_graph (point 3 i 1) (vzero 3)
+  ≔ same_class_from_recurrent_of 3 line_graph line_reachable (point 3 i 1)
+      (vzero 3)
+      (recurrent_config_id 3 line_graph line_reachable
+         (recurrent_of 3 line_graph line_reachable (point 3 i 1))
+         (recurrent_of 3 line_graph line_reachable (vzero 3))
+         (cat (Config 3)
+            (recurrent_of 3 line_graph line_reachable (point 3 i 1) .fst)
+            (line_vector 1 1 0)
+            (recurrent_of 3 line_graph line_reachable (vzero 3) .fst)
+            (line_point_recurrent_of i)
+            (inv (Config 3)
+               (recurrent_of 3 line_graph line_reachable (vzero 3) .fst)
+               (line_vector 1 1 0)
+               (cat (Config 3)
+                  (recurrent_of 3 line_graph line_reachable (vzero 3) .fst)
+                  (recurrent_unit 3 line_graph line_reachable .fst)
+                  (line_vector 1 1 0)
+                  (recurrent_of_zero 3 line_graph line_reachable .fst)
+                  line_unit_example))))
+
+def line_recurrent_contr
+  : Contr (RecurrentConfig 3 line_graph line_reachable)
+  ≔ recurrent_contr_from_points 3 line_graph line_reachable
+      line_point_same_class
+
+{` On loop_graph, (5, 0) and (0, 3) lie in the same class: toppling a in
+(5, 0) and b in (0, 3) both give (2, 1). So they have the same recurrent
+representative (loop_recurrent_of_example), which is (2, 1)
+(loop_recurrent_of_value_example). `}
+def loop_same_class_example
+  : SameClass 2 loop_graph (vector2 5 0) (vector2 0 3)
+  ≔ (
+  vector2 1 0,
+  (vector2 0 1,
+   funext (Fin 2) Nat
+     (vadd 2 (vector2 5 0)
+        (lattice 2 loop_graph (vector2 1 0) (vector2 0 1)))
+     (vadd 2 (vector2 0 3)
+        (lattice 2 loop_graph (vector2 0 1) (vector2 1 0)))
+     (k ↦
+      match k [
+      | none. ↦ refl _
+      | some. none. ↦ refl _
+      | some. (some. e) ↦ match e [ ]])))
+
+def loop_recurrent_of_example
+  : Id (RecurrentConfig 2 loop_graph loop_reachable)
+      (recurrent_of 2 loop_graph loop_reachable (vector2 5 0))
+      (recurrent_of 2 loop_graph loop_reachable (vector2 0 3))
+  ≔ recurrent_of_from_same_class 2 loop_graph loop_reachable (vector2 5 0)
+      (vector2 0 3) loop_same_class_example
+
+def loop_recurrent_of_value_example
+  : Id (Config 2)
+      (recurrent_of 2 loop_graph loop_reachable (vector2 0 3) .fst)
+      (vector2 2 1)
+  ≔ funext (Fin 2) Nat
+      (recurrent_of 2 loop_graph loop_reachable (vector2 0 3) .fst)
+      (vector2 2 1)
       (k ↦
        match k [
        | none. ↦ refl _

@@ -16,14 +16,17 @@ relation c - d ∈ Δℤⁿ, the cokernel of Δ, is an equivalence relation on
 configurations respected by toppling and by addition; two legal
 sequences from c that end in stable configurations topple each vertex
 equally often and end at the same configuration, while no legal sequence
-from c topples any vertex more often than they do; and a sequence that
-is legal from c stays legal from c + d, ending at its old endpoint plus
-d. Whether a stabilising sequence exists depends on the graph:
-stabilisation.ny proves that it does when every vertex has a path to the
-sink, and proves the least action principle. triangle_graph.ny shows
-that the triangle of triangle.ny and triangle_cokernel.ny is an
-instance, and constructs the quotient by the relation for it: ℤ/3 with
-the residue has its universal property.
+from c topples any vertex more often than they do; a sequence that is
+legal from c stays legal from c + d, ending at its old endpoint plus d;
+toppling each vertex i u i times is legal from y + D·u and ends at
+y + A·u; and grains added to both sides of the relation cancel. Whether
+a stabilising sequence exists depends on the graph: stabilisation.ny
+proves that it does when every vertex has a path to the sink, and proves
+the least action principle. When the sink is global, critical_group.ny
+constructs the quotient by the relation from recurrent configurations.
+triangle_graph.ny shows that the triangle of triangle.ny and
+triangle_cokernel.ny is an instance, and constructs the quotient for it
+as ℤ/3 with the residue, which is isomorphic to the recurrent group.
 
 Configurations are vectors Fin n → Nat, so their identifications are
 identifications at every vertex: function extensionality is part of Id,
@@ -478,13 +481,15 @@ def laplacian_from_legal (n : Nat) (G : Graph n) (c : Config n)
 {` The critical group as the cokernel of the reduced Laplacian. Two
 configurations lie in the same class when c - d = Δ(u - v) for some
 u, v : ℕⁿ, that is c + A·u + D·v = d + D·u + A·v, so c - d lies in the
-image Δℤⁿ. Narya 900e3a0 has no quotient types or higher inductive types,
-so the critical group ℤⁿ/Δℤⁿ is not formed as a type: what is formed is
-this equivalence relation on configurations. It is proof-relevant: a
-witness is a pair (u, v), and (u + w, v + w) witnesses the same pair of
-configurations, so SameClass c d need not be a proposition. With the
-configurations it is a setoid, a presentation of the quotient rather
-than the quotient itself. `}
+image Δℤⁿ. Narya 900e3a0 has no quotient types or higher inductive
+types, so the critical group ℤⁿ/Δℤⁿ is not formed as a type: what is
+formed is this equivalence relation on configurations. It is
+proof-relevant: a witness is a pair (u, v), and (u + w, v + w) witnesses
+the same pair of configurations, so SameClass c d need not be a
+proposition. With the configurations it is a setoid, a presentation of
+the quotient. When the sink is global, critical_group.ny constructs the
+quotient of configurations by the relation from recurrent
+configurations. `}
 def lattice (n : Nat) (G : Graph n) (u v : Fin n → Nat) : Config n
   ≔ vadd n (adj_apply n G u) (deg_apply n G v)
 
@@ -628,6 +633,245 @@ def same_class_from_topple (n : Nat) (G : Graph n) (i : Fin n)
   (c : Config n) (h : CanTopple n G c i)
   : SameClass n G c (topple n G i c)
   ≔ same_class_from_legal n G c (cons. i nil.) (h, ())
+
+{` Firing a vector. The sequence firing_word n u topples each vertex i
+exactly u i times (firing_word_count): u at the first vertex copies of
+that vertex, then the firing word of the other vertices. Any sequence w
+is legal from y + pull w, which holds the grains that w removes, and it
+ends at y + push w: toppling one vertex never lowers the grains at the
+others, so each vertex keeps the grains of its remaining topplings
+(legal_from_pull, endpoint_from_pull). So from y + D·u, toppling each
+vertex i u i times is legal and ends at y + A·u (legal_firing_word,
+endpoint_firing_word). `}
+def count_vector_append (n : Nat) (w0 w1 : List (Fin n))
+  : Id (Fin n → Nat) (count_vector n (append (Fin n) w0 w1))
+      (vadd n (count_vector n w0) (count_vector n w1))
+  ≔ match w0 [
+| nil. ↦
+    inv (Fin n → Nat) (vadd n (vzero n) (count_vector n w1))
+      (count_vector n w1) (vadd_zero_left n (count_vector n w1))
+| cons. i w0 ↦ calc
+    vadd n (point n i 1) (count_vector n (append (Fin n) w0 w1))
+    = vadd n (point n i 1) (vadd n (count_vector n w0) (count_vector n w1))
+        by ap (vadd n (point n i 1)) (count_vector_append n w0 w1)
+    = vadd n (vadd n (point n i 1) (count_vector n w0)) (count_vector n w1)
+        by ← vadd_assoc n (point n i 1) (count_vector n w0)
+               (count_vector n w1) ∎]
+
+def count_replicate_head (n k : Nat)
+  : Id Nat
+      (count_vector (suc. n) (list_replicate (Fin (suc. n)) k none.) none.)
+      k
+  ≔ match k [
+| zero. ↦ refl zero.
+| suc. k ↦
+    cat Nat
+      (nat_add 1
+         (count_vector (suc. n) (list_replicate (Fin (suc. n)) k none.)
+            none.)) (nat_add 1 k) (suc. k)
+      (ap (nat_add 1) (count_replicate_head n k)) (nat_add_comm 1 k)]
+
+def count_replicate_tail (n k : Nat) (j : Fin n)
+  : Id Nat
+      (count_vector (suc. n) (list_replicate (Fin (suc. n)) k none.)
+         (some. j)) zero.
+  ≔ match k [
+| zero. ↦ refl zero.
+| suc. k ↦ ap (nat_add zero.) (count_replicate_tail n k j)]
+
+def count_map_some_head (n : Nat) (w : List (Fin n))
+  : Id Nat
+      (count_vector (suc. n)
+         (list_map (Fin n) (Fin (suc. n)) (k ↦ some. k) w) none.) zero.
+  ≔ match w [
+| nil. ↦ refl zero.
+| cons. _ w ↦ ap (nat_add zero.) (count_map_some_head n w)]
+
+def count_map_some_tail (n : Nat) (w : List (Fin n)) (j : Fin n)
+  : Id Nat
+      (count_vector (suc. n)
+         (list_map (Fin n) (Fin (suc. n)) (k ↦ some. k) w) (some. j))
+      (count_vector n w j)
+  ≔ match w [
+| nil. ↦ refl zero.
+| cons. i w ↦ ap (nat_add (point n i 1 j)) (count_map_some_tail n w j)]
+
+def firing_word (n : Nat) (u : Fin n → Nat) : List (Fin n) ≔ match n [
+| zero. ↦ nil.
+| suc. n ↦
+    append (Fin (suc. n)) (list_replicate (Fin (suc. n)) (u none.) none.)
+      (list_map (Fin n) (Fin (suc. n)) (k ↦ some. k)
+         (firing_word n (k ↦ u (some. k))))]
+
+def firing_word_count (n : Nat) (u : Fin n → Nat)
+  : Id (Fin n → Nat) (count_vector n (firing_word n u)) u
+  ≔ match n [
+| zero. ↦
+    funext (Fin zero.) Nat (count_vector zero. nil.) u (k ↦ match k [ ])
+| suc. n ↦
+    let w : List (Fin n) ≔ firing_word n (k ↦ u (some. k)) in
+    let a : List (Fin (suc. n))
+      ≔ list_replicate (Fin (suc. n)) (u none.) none. in
+    let b : List (Fin (suc. n))
+      ≔ list_map (Fin n) (Fin (suc. n)) (k ↦ some. k) w in
+    cat (Fin (suc. n) → Nat)
+      (count_vector (suc. n) (append (Fin (suc. n)) a b))
+      (vadd (suc. n) (count_vector (suc. n) a) (count_vector (suc. n) b)) u
+      (count_vector_append (suc. n) a b)
+      (funext (Fin (suc. n)) Nat
+         (vadd (suc. n) (count_vector (suc. n) a) (count_vector (suc. n) b))
+         u
+         (k ↦
+          match k [
+          | none. ↦
+              cat Nat
+                (nat_add (count_vector (suc. n) a none.)
+                   (count_vector (suc. n) b none.))
+                (count_vector (suc. n) a none.) (u none.)
+                (ap (nat_add (count_vector (suc. n) a none.))
+                   (count_map_some_head n w))
+                (count_replicate_head n (u none.))
+          | some. j ↦ calc
+              nat_add (count_vector (suc. n) a (some. j))
+                (count_vector (suc. n) b (some. j))
+              = nat_add zero. (count_vector (suc. n) b (some. j))
+                  by ap (x ↦ nat_add x (count_vector (suc. n) b (some. j)))
+                       (count_replicate_tail n (u none.) j)
+              = count_vector (suc. n) b (some. j)
+                  by nat_add_zero_left (count_vector (suc. n) b (some. j))
+              = count_vector n w j
+                  by count_map_some_tail n w j
+              = u (some. j)
+                  by happly (Fin n) Nat (count_vector n w)
+                       (k ↦ u (some. k))
+                       (firing_word_count n (k ↦ u (some. k))) j ∎]))]
+
+def topples_from_pull (n : Nat) (G : Graph n) (y : Config n) (i : Fin n)
+  (w : List (Fin n))
+  : Topples n G i (vadd n y (pull n G (cons. i w)))
+      (vadd n (vadd n y (G .edge i)) (pull n G w))
+  ≔ (
+  vadd n y (pull n G w),
+  (calc
+     vadd n y (vadd n (point n i (degree n G i)) (pull n G w))
+     = vadd n y (vadd n (pull n G w) (point n i (degree n G i)))
+         by ap (vadd n y)
+              (vadd_comm n (point n i (degree n G i)) (pull n G w))
+     = vadd n (vadd n y (pull n G w)) (point n i (degree n G i))
+         by ← vadd_assoc n y (pull n G w) (point n i (degree n G i)) ∎,
+   vadd_right_comm n y (G .edge i) (pull n G w)))
+
+def legal_from_pull (n : Nat) (G : Graph n) (y : Config n)
+  (w : List (Fin n))
+  : Legal n G (vadd n y (pull n G w)) w
+  ≔ match w [
+| nil. ↦ ()
+| cons. i w ↦ (
+    can_topple_from_topples n G i (vadd n y (pull n G (cons. i w)))
+      (vadd n (vadd n y (G .edge i)) (pull n G w))
+      (topples_from_pull n G y i w),
+    legal_from_id n G (vadd n (vadd n y (G .edge i)) (pull n G w))
+      (topple n G i (vadd n y (pull n G (cons. i w)))) w
+      (topple_from_topples n G i (vadd n y (pull n G (cons. i w)))
+         (vadd n (vadd n y (G .edge i)) (pull n G w))
+         (topples_from_pull n G y i w))
+      (legal_from_pull n G (vadd n y (G .edge i)) w))]
+
+def endpoint_from_pull (n : Nat) (G : Graph n) (y : Config n)
+  (w : List (Fin n))
+  : Id (Config n) (endpoint n G (vadd n y (pull n G w)) w)
+      (vadd n y (push n G w))
+  ≔ match w [
+| nil. ↦ refl (vadd n y (vzero n))
+| cons. i w ↦ calc
+    endpoint n G (topple n G i (vadd n y (pull n G (cons. i w)))) w
+    = endpoint n G (vadd n (vadd n y (G .edge i)) (pull n G w)) w
+        by ← ap (x ↦ endpoint n G x w)
+               (topple_from_topples n G i (vadd n y (pull n G (cons. i w)))
+                  (vadd n (vadd n y (G .edge i)) (pull n G w))
+                  (topples_from_pull n G y i w))
+    = vadd n (vadd n y (G .edge i)) (push n G w)
+        by endpoint_from_pull n G (vadd n y (G .edge i)) w
+    = vadd n y (vadd n (G .edge i) (push n G w))
+        by vadd_assoc n y (G .edge i) (push n G w) ∎]
+
+def pull_firing_word (n : Nat) (G : Graph n) (u : Fin n → Nat)
+  : Id (Config n) (pull n G (firing_word n u)) (deg_apply n G u)
+  ≔ cat (Config n) (pull n G (firing_word n u))
+      (deg_apply n G (count_vector n (firing_word n u))) (deg_apply n G u)
+      (pull_eq_deg_apply n G (firing_word n u))
+      (ap (deg_apply n G) (firing_word_count n u))
+
+def push_firing_word (n : Nat) (G : Graph n) (u : Fin n → Nat)
+  : Id (Config n) (push n G (firing_word n u)) (adj_apply n G u)
+  ≔ cat (Config n) (push n G (firing_word n u))
+      (adj_apply n G (count_vector n (firing_word n u))) (adj_apply n G u)
+      (push_eq_adj_apply n G (firing_word n u))
+      (ap (adj_apply n G) (firing_word_count n u))
+
+def legal_firing_word (n : Nat) (G : Graph n) (y : Config n)
+  (u : Fin n → Nat)
+  : Legal n G (vadd n y (deg_apply n G u)) (firing_word n u)
+  ≔ legal_from_id n G (vadd n y (pull n G (firing_word n u)))
+      (vadd n y (deg_apply n G u)) (firing_word n u)
+      (ap (vadd n y) (pull_firing_word n G u))
+      (legal_from_pull n G y (firing_word n u))
+
+def endpoint_firing_word (n : Nat) (G : Graph n) (y : Config n)
+  (u : Fin n → Nat)
+  : Id (Config n)
+      (endpoint n G (vadd n y (deg_apply n G u)) (firing_word n u))
+      (vadd n y (adj_apply n G u))
+  ≔ calc
+  endpoint n G (vadd n y (deg_apply n G u)) (firing_word n u)
+  = endpoint n G (vadd n y (pull n G (firing_word n u))) (firing_word n u)
+      by ← ap (x ↦ endpoint n G (vadd n y x) (firing_word n u))
+             (pull_firing_word n G u)
+  = vadd n y (push n G (firing_word n u))
+      by endpoint_from_pull n G y (firing_word n u)
+  = vadd n y (adj_apply n G u)
+      by ap (vadd n y) (push_firing_word n G u) ∎
+
+{` Grains added to both sides can be cancelled: if c + e and d + e lie
+in the same class, so do c and d. `}
+def same_class_cancel_right (n : Nat) (G : Graph n) (c d e : Config n)
+  (s : SameClass n G (vadd n c e) (vadd n d e))
+  : SameClass n G c d
+  ≔
+  let u : Fin n → Nat ≔ s .fst in
+  let v : Fin n → Nat ≔ s .snd .fst in
+  (u,
+   (v,
+    vadd_cancel_right n (vadd n c (lattice n G u v))
+      (vadd n d (lattice n G v u)) e
+      (calc
+         vadd n (vadd n c (lattice n G u v)) e
+         = vadd n (vadd n c e) (lattice n G u v)
+             by vadd_right_comm n c (lattice n G u v) e
+         = vadd n (vadd n d e) (lattice n G v u)
+             by s .snd .snd
+         = vadd n (vadd n d (lattice n G v u)) e
+             by vadd_right_comm n d e (lattice n G v u) ∎)))
+
+{` Every configuration c is the sum of single grains, one for each
+toppling in firing_word n c. So if a single grain at each vertex lies in
+the class of 0, every configuration does. `}
+def same_class_count_zero (n : Nat) (G : Graph n)
+  (h : (i : Fin n) → SameClass n G (point n i 1) (vzero n))
+  (w : List (Fin n))
+  : SameClass n G (count_vector n w) (vzero n)
+  ≔ match w [
+| nil. ↦ same_class_refl n G (vzero n)
+| cons. i w ↦
+    same_class_add n G (point n i 1) (vzero n) (count_vector n w) (vzero n)
+      (h i) (same_class_count_zero n G h w)]
+
+def same_class_zero_from_points (n : Nat) (G : Graph n)
+  (h : (i : Fin n) → SameClass n G (point n i 1) (vzero n)) (c : Config n)
+  : SameClass n G c (vzero n)
+  ≔ tr (Config n) (x ↦ SameClass n G x (vzero n))
+      (count_vector n (firing_word n c)) c (firing_word_count n c)
+      (same_class_count_zero n G h (firing_word n c))
 
 {` The global abelian property, after Björner, Lovász and Shor. Let i be
 able to topple at c, and let w be legal from c. Toppling other vertices

@@ -16,7 +16,8 @@ three or four elements can be rearranged (group_add_right_comm,
 group_add_interchange, group_add_swap, group_add_sub_interchange), and
 differences cancel (group_add_sub_cancel_right, group_sub_add_cancel). A
 map that preserves sums preserves zero and negatives (group_hom_zero,
-group_hom_neg). `}
+group_hom_neg), and such a map with that proof is a homomorphism
+(GroupHom). `}
 
 import "prelude"
 import "id"
@@ -191,6 +192,14 @@ def group_hom_neg (X Y : Type) (G : AbelianGroup X) (H : AbelianGroup Y)
              by ap f (G .inverse_left x)
          = H .zero
              by group_hom_zero X Y G H f f_add ∎)
+
+{` A homomorphism of abelian groups is a map with the proof that it
+preserves sums; it then preserves zero and negatives (group_hom_zero,
+group_hom_neg). `}
+def GroupHom (X Y : Type) (G : AbelianGroup X) (H : AbelianGroup Y) : Type
+  ≔ sig (
+  map : X → Y,
+  map_add : (x y : X) → Id Y (map (G .add x y)) (H .add (map x) (map y)) )
 
 def group_add_right_comm (X : Type) (G : AbelianGroup X) (a b c : X)
   : Id X (G .add (G .add a b) c) (G .add (G .add a c) b)
