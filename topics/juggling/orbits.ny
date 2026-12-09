@@ -88,9 +88,12 @@ as its inverse (state_move_inverse, state_move_bijective), and, the
 states being sets (state_beats_is_set), its fibres are contractible
 (state_move_equiv). The state at every integer t, negative ones
 included, has balls m a 0 beats (card_state_beats_int). For natural t
-this proves again that balls m a t does not depend on t
+this derives again that balls m a t does not depend on t
 (balls_from_state_move), which siteswap.ny proves from one beat to the
-next (balls_from_valid).
+next (balls_from_valid). This second derivation is not independent of
+the first: the inverse of the landing map on integer beats (int_unland)
+rests on the landing permutation of siteswap.ny, whose proof uses the
+step from one beat to the next (balls_succ_from_valid).
 
 Cycles and winding numbers. Let σ be the landing permutation and L the
 length of the cycle of the residue r (cycles.ny). The cycle sum adds the
