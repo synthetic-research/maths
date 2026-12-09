@@ -17,7 +17,12 @@ group_add_interchange, group_add_swap, group_add_sub_interchange), and
 differences cancel (group_add_sub_cancel_right, group_sub_add_cancel). A
 map that preserves sums preserves zero and negatives (group_hom_zero,
 group_hom_neg), and such a map with that proof is a homomorphism
-(GroupHom). `}
+(GroupHom).
+
+A group that need not be commutative (Group) is written
+multiplicatively, with laws on both sides. An abelian group is one
+(group_from_abelian), and a map between groups that preserves
+multiplication is a MulHom. `}
 
 import "prelude"
 import "id"
@@ -245,3 +250,30 @@ def group_sub_add_cancel (X : Type) (G : AbelianGroup X) (y x : X)
       by ap (G .add y) (G .inverse_left x)
   = y
       by group_unit_right X G y ∎
+
+{` Groups, written multiplicatively, need not be commutative. `}
+def Group (X : Type) : Type ≔ sig (
+  is_set : IsSet X,
+  mul : X → X → X,
+  unit : X,
+  inv : X → X,
+  unit_left : (x : X) → Id X (mul unit x) x,
+  unit_right : (x : X) → Id X (mul x unit) x,
+  inverse_left : (x : X) → Id X (mul (inv x) x) unit,
+  inverse_right : (x : X) → Id X (mul x (inv x)) unit,
+  assoc : (x y z : X) → Id X (mul (mul x y) z) (mul x (mul y z)) )
+
+def group_from_abelian (X : Type) (G : AbelianGroup X) : Group X ≔ (
+  is_set ≔ G .is_set,
+  mul ≔ G .add,
+  unit ≔ G .zero,
+  inv ≔ G .neg,
+  unit_left ≔ G .unit_left,
+  unit_right ≔ group_unit_right X G,
+  inverse_left ≔ G .inverse_left,
+  inverse_right ≔ group_inverse_right X G,
+  assoc ≔ G .assoc)
+
+def MulHom (X Y : Type) (G : Group X) (H : Group Y) : Type ≔ sig (
+  map : X → Y,
+  map_mul : (x y : X) → Id Y (map (G .mul x y)) (H .mul (map x) (map y)) )

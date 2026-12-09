@@ -64,7 +64,8 @@ Examples. 3, 51, 441 and 531 are valid with three balls, and the throws
 of 531 at residues 0, 1 and 2 land at residues 2, 1 and 0. 432 also has
 average 3, but the balls thrown at beats 0 and 1 both land at beat 4, so
 it is not valid: in its state at beat 0, three balls land at beat 1, and
-the number of balls in the air changes from beat to beat. `}
+the number of balls in the air changes from beat to beat. With empty
+beats, 000 is valid with no balls and 02 with one. `}
 
 import "../../lib/prelude"
 import "../../lib/id"
@@ -808,3 +809,17 @@ def balls_432
          (Prod (Id Nat (balls 2 (ss3 4 3 2) 2) 2)
             (Id Nat (nat_sum 3 (t ↦ balls 2 (ss3 4 3 2) (suc. t))) 9)))
   ≔ (refl _, (refl _, (refl _, sum_balls 2 (ss3 4 3 2))))
+
+{` Empty beats: 000 is valid with no balls, and 02 with one. `}
+def valid_000 : Valid 2 (ss3 0 0 0)
+  ≔ decide_sound (Valid 2 (ss3 0 0 0)) (Not (Valid 2 (ss3 0 0 0)))
+      (valid_dec 2 (ss3 0 0 0)) ()
+
+def valid_02 : Valid 1 (ss2 0 2)
+  ≔ decide_sound (Valid 1 (ss2 0 2)) (Not (Valid 1 (ss2 0 2)))
+      (valid_dec 1 (ss2 0 2)) ()
+
+def balls_empty_beats
+  : Prod (Id Nat (balls 2 (ss3 0 0 0) zero.) 0)
+      (Id Nat (balls 1 (ss2 0 2) zero.) 1)
+  ≔ (refl _, refl _)

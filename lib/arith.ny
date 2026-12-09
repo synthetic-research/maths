@@ -1,6 +1,6 @@
 {` More arithmetic on natural numbers: rearranging sums, truncated
-subtraction, multiplication, further order lemmas, the Kronecker delta
-and the sign. `}
+subtraction, multiplication, further order lemmas, the Kronecker delta,
+the sign and the indicator of the order. `}
 
 import "prelude"
 import "id"
@@ -359,6 +359,30 @@ def const_from_le_period (m : Nat) (g : Nat → Nat)
          (cat Nat (g (nat_add (suc. t) m)) (g (nat_add t (suc. m))) (g t)
             (ap g (nat_add_suc_left t m)) (per t))
          (le_shift g le (suc. t) m)) (le t)
+
+{` The indicator of x < y: nat_lt_ind x y is 1 when x < y and 0
+otherwise. `}
+def nat_lt_ind (x y : Nat) : Nat ≔ match x, y [
+| zero., zero. ↦ zero.
+| zero., suc. _ ↦ 1
+| suc. _, zero. ↦ zero.
+| suc. x, suc. y ↦ nat_lt_ind x y]
+
+def nat_lt_ind_from_lt (x y : Nat) (h : Le (suc. x) y)
+  : Id Nat (nat_lt_ind x y) 1
+  ≔ match x, y [
+| zero., zero. ↦ match h [ ]
+| zero., suc. _ ↦ refl (1 : Nat)
+| suc. _, zero. ↦ match h [ ]
+| suc. x, suc. y ↦ nat_lt_ind_from_lt x y h]
+
+def nat_lt_ind_from_le (x y : Nat) (h : Le y x)
+  : Id Nat (nat_lt_ind x y) zero.
+  ≔ match x, y [
+| zero., zero. ↦ refl zero.
+| zero., suc. _ ↦ match h [ ]
+| suc. _, zero. ↦ refl zero.
+| suc. x, suc. y ↦ nat_lt_ind_from_le x y h]
 
 {` The Fibonacci numbers: fib 0 = 0, fib 1 = 1, and each later one is the
 sum of the two before it. `}
