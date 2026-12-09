@@ -16,7 +16,8 @@ quotient by the relation is constructed: ℤ/3 with the residue has its
 universal property. The triangle's recurrence, IsRecurrent of
 triangle_cokernel.ny, and the accessibility of critical_group.ny have
 maps both ways, so IsRecurrent has maps both ways to the proposition
-Recurrent.
+Recurrent. The recurrent configurations of critical_group.ny form a
+group isomorphic to ℤ/3, as both are the quotient by the relation.
 
 Every recursion is structural, on a word. `}
 
@@ -25,6 +26,8 @@ import "../../lib/id"
 import "../../lib/nat"
 import "../../lib/fin"
 import "../../lib/hlevel"
+import "../../lib/group"
+import "../../lib/zmod"
 import "chip_firing"
 import "stabilisation"
 import "critical_group"
@@ -521,11 +524,13 @@ def class_residue_from_same_class (x y : Config 2)
                (inv (Config 2) (chips_of (pile_of y)) y
                   (chips_of_pile_of y)))))
 
-{` The triangle's quotient, constructed. For a general graph the critical
-group is the quotient of configurations by SameClass, which cannot be
-formed here: Narya has no quotient types. For the triangle it can be
-built from representatives. class_residue is a surjection onto ℤ/3 whose
-fibres are exactly the classes, and ℤ/3 with class_residue has the
+{` The triangle's quotient, constructed. The critical group is the
+quotient of configurations by SameClass, which Narya cannot form as a
+quotient type. For the triangle it can be built from the representatives
+that the residue picks; critical_group.ny builds it from recurrent
+configurations for every graph whose sink is global, and the two are
+compared at the end of this file. class_residue is a surjection onto ℤ/3
+whose fibres are exactly the classes, and ℤ/3 with class_residue has the
 universal property of the quotient: every map that respects SameClass
 factors through class_residue, the factor is unique, and it preserves
 addition when the map does. Into a set, the type of factorisations is
@@ -692,3 +697,85 @@ def tri_recurrent_from_recurrent (c : tri.Config)
   ≔ tri_recurrent_from_accessible c
       (accessible_from_recurrent 2 triangle_graph triangle_reachable
          (chips_of c) h)
+
+{` The recurrent group of the triangle is ℤ/3. The recurrent
+configurations with recurrent_of, and ℤ/3 with class_residue, are both
+quotients of the configurations by SameClass (recurrent_universal in
+critical_group.ny, quotient_universal above). The residue factors
+through recurrent_of, as a homomorphism to the library's ℤ/3 since the
+residue is additive (triangle_recurrent_hom); recurrent_of factors
+through class_residue (triangle_recurrent_of); and the two factors are
+inverse to each other, so the homomorphism has contractible fibres: it
+is an isomorphism (triangle_recurrent_equiv). `}
+def triangle_residue_add (x y : Config 2)
+  : Id (Fin 3) (tri.z3_fin (class_residue (vadd 2 x y)))
+      (zmod_add 2 (tri.z3_fin (class_residue x))
+         (tri.z3_fin (class_residue y)))
+  ≔ cat (Fin 3) (tri.z3_fin (class_residue (vadd 2 x y)))
+      (tri.z3_fin (tri.z3_add (class_residue x) (class_residue y)))
+      (zmod_add 2 (tri.z3_fin (class_residue x))
+         (tri.z3_fin (class_residue y)))
+      (ap tri.z3_fin (class_residue_add x y))
+      (tri.z3_fin_add (class_residue x) (class_residue y))
+
+def triangle_recurrent_hom
+  : GroupHom (RecurrentConfig 2 triangle_graph triangle_reachable) (Fin 3)
+      (recurrent_group 2 triangle_graph triangle_reachable) (zmod_group 2)
+  ≔ recurrent_lift_hom 2 triangle_graph triangle_reachable (Fin 3)
+      (zmod_group 2) (x ↦ tri.z3_fin (class_residue x))
+      residue_fin_respects triangle_residue_add
+
+def triangle_recurrent_of (t : Fin 3)
+  : RecurrentConfig 2 triangle_graph triangle_reachable
+  ≔ quotient_lift (RecurrentConfig 2 triangle_graph triangle_reachable)
+      (recurrent_of 2 triangle_graph triangle_reachable) (tri.fin_z3 t)
+
+def triangle_hom_of (t : Fin 3)
+  : Id (Fin 3) (triangle_recurrent_hom .map (triangle_recurrent_of t)) t
+  ≔
+  let c : Config 2 ≔ rep_of (tri.fin_z3 t) in
+  calc
+    tri.z3_fin
+      (class_residue
+         (recurrent_of 2 triangle_graph triangle_reachable c .fst))
+    = tri.z3_fin (class_residue c)
+        by ← ap tri.z3_fin
+               (class_residue_from_same_class c
+                  (recurrent_of 2 triangle_graph triangle_reachable c .fst)
+                  (same_class_recurrent_of 2 triangle_graph
+                     triangle_reachable c))
+    = tri.z3_fin (tri.fin_z3 t)
+        by ap tri.z3_fin (class_residue_rep (tri.fin_z3 t))
+    = t
+        by tri.z3_fin_z3 t ∎
+
+def triangle_of_hom
+  (x : RecurrentConfig 2 triangle_graph triangle_reachable)
+  : Id (RecurrentConfig 2 triangle_graph triangle_reachable)
+      (triangle_recurrent_of (triangle_recurrent_hom .map x)) x
+  ≔
+  let t : tri.Z3 ≔ class_residue (x .fst) in
+  calc
+    recurrent_of 2 triangle_graph triangle_reachable
+      (rep_of (tri.fin_z3 (tri.z3_fin t)))
+    = recurrent_of 2 triangle_graph triangle_reachable (rep_of t)
+        by ap
+             (z ↦
+              recurrent_of 2 triangle_graph triangle_reachable (rep_of z))
+             (tri.fin_z3_fin t)
+    = recurrent_of 2 triangle_graph triangle_reachable (x .fst)
+        by recurrent_of_from_same_class 2 triangle_graph triangle_reachable
+             (rep_of t) (x .fst)
+             (same_class_from_class_residue (rep_of t) (x .fst)
+                (class_residue_rep t))
+    = x
+        by recurrent_of_recurrent 2 triangle_graph triangle_reachable x ∎
+
+def triangle_recurrent_equiv (t : Fin 3)
+  : Contr
+      (Fibre (RecurrentConfig 2 triangle_graph triangle_reachable) (Fin 3)
+         (triangle_recurrent_hom .map) t)
+  ≔ contr_fibre_from_inverse
+      (RecurrentConfig 2 triangle_graph triangle_reachable) (Fin 3)
+      (fin_is_set 3) (triangle_recurrent_hom .map) triangle_recurrent_of
+      triangle_of_hom triangle_hom_of t
