@@ -1072,3 +1072,144 @@ def unit_of_pow (z : Int) (m : Nat) (h : Id Int (ipow z (suc. m)) (pos. 1))
          (cat Nat (npow (iabs z) (suc. m)) (iabs (ipow z (suc. m))) 1
             (inv Nat (iabs (ipow z (suc. m))) (npow (iabs z) (suc. m))
                (abs_pow z (suc. m))) (ap iabs h)))
+
+{` The order z ≤ w when w = z + k for some natural number k. It is a
+proposition, reflexive, transitive and antisymmetric. `}
+def IntLe (z w : Int) : Type ≔ Pair Nat (k ↦ Id Int (int_add z (pos. k)) w)
+
+def int_le_prop (z w : Int) : IsProp (IntLe z w) ≔ h h' ↦
+  let e : Id Nat (h .fst) (h' .fst)
+    ≔ ap plus_part
+        (int_add_cancel_left z (pos. (h .fst)) (pos. (h' .fst))
+           (cat Int (int_add z (pos. (h .fst))) w
+              (int_add z (pos. (h' .fst))) (h .snd)
+              (inv Int (int_add z (pos. (h' .fst))) w (h' .snd)))) in
+  (e,
+   is_prop_over Nat (k ↦ Id Int (int_add z (pos. k)) w)
+     (k ↦ int_is_set (int_add z (pos. k)) w) (h .fst) (h' .fst) e (h .snd)
+     (h' .snd))
+
+def int_le_refl (z : Int) : IntLe z z ≔ (zero., int_add_zero z)
+
+def int_le_trans (x y z : Int) (h : IntLe x y) (k : IntLe y z) : IntLe x z
+  ≔ (
+  nat_add (h .fst) (k .fst),
+  calc
+    int_add x (int_add (pos. (h .fst)) (pos. (k .fst)))
+    = int_add (int_add x (pos. (h .fst))) (pos. (k .fst))
+        by ← int_add_assoc x (pos. (h .fst)) (pos. (k .fst))
+    = int_add y (pos. (k .fst))
+        by ap (u ↦ int_add u (pos. (k .fst))) (h .snd)
+    = z
+        by k .snd ∎)
+
+def int_le_antisym (z w : Int) (h : IntLe z w) (k : IntLe w z) : Id Int z w
+  ≔
+  let e : Id Nat (nat_add (h .fst) (k .fst)) zero.
+    ≔ ap plus_part
+        (int_add_cancel_left z (pos. (nat_add (h .fst) (k .fst)))
+           (pos. zero.)
+           (calc
+              int_add z (int_add (pos. (h .fst)) (pos. (k .fst)))
+              = int_add (int_add z (pos. (h .fst))) (pos. (k .fst))
+                  by ← int_add_assoc z (pos. (h .fst)) (pos. (k .fst))
+              = int_add w (pos. (k .fst))
+                  by ap (u ↦ int_add u (pos. (k .fst))) (h .snd)
+              = z
+                  by k .snd
+              = int_add z (pos. zero.)
+                  by ← int_add_zero z ∎)) in
+  calc
+    z
+    = int_add z (pos. zero.)
+        by ← int_add_zero z
+    = int_add z (pos. (h .fst))
+        by ← ap (j ↦ int_add z (pos. j))
+               (nat_add_eq_zero_left (h .fst) (k .fst) e)
+    = w
+        by h .snd ∎
+
+{` Differences of equal numbers vanish, and the difference of pos. a and
+pos. b is sub_nat a b. `}
+def sub_nat_self (x : Nat) : Id Int (sub_nat x x) (pos. zero.) ≔ match x [
+| zero. ↦ refl (pos. zero.)
+| suc. x ↦ sub_nat_self x]
+
+def int_sub_pos (a b : Nat)
+  : Id Int (int_sub (pos. a) (pos. b)) (sub_nat a b)
+  ≔ cat Int (int_add (sub_nat a zero.) (sub_nat zero. b))
+      (sub_nat (nat_add a zero.) (nat_add zero. b)) (sub_nat a b)
+      (add_sub_nat a zero. zero. b) (ap (sub_nat a) (nat_add_zero_left b))
+
+{` Sums of integer vectors. Sums add, a sum of natural numbers is the
+natural sum, a sum of differences of natural numbers is the difference
+of the sums, and a constant factor comes out. `}
+def int_sum (n : Nat) (f : Fin n → Int) : Int ≔ match n [
+| zero. ↦ pos. zero.
+| suc. n ↦ int_add (f none.) (int_sum n (j ↦ f (some. j)))]
+
+def int_sum_ext (n : Nat) (f g : Fin n → Int)
+  (h : (k : Fin n) → Id Int (f k) (g k))
+  : Id Int (int_sum n f) (int_sum n g)
+  ≔ ap (int_sum n) (funext (Fin n) Int f g h)
+
+def int_sum_add (n : Nat) (f g : Fin n → Int)
+  : Id Int (int_sum n (k ↦ int_add (f k) (g k)))
+      (int_add (int_sum n f) (int_sum n g))
+  ≔ match n [
+| zero. ↦ refl (pos. zero.)
+| suc. n ↦ calc
+    int_add (int_add (f none.) (g none.))
+      (int_sum n (k ↦ int_add (f (some. k)) (g (some. k))))
+    = int_add (int_add (f none.) (g none.))
+        (int_add (int_sum n (k ↦ f (some. k)))
+           (int_sum n (k ↦ g (some. k))))
+        by ap (int_add (int_add (f none.) (g none.)))
+             (int_sum_add n (k ↦ f (some. k)) (k ↦ g (some. k)))
+    = int_add (int_add (f none.) (int_sum n (k ↦ f (some. k))))
+        (int_add (g none.) (int_sum n (k ↦ g (some. k))))
+        by int_eq 4
+             (iadd. (iadd. (ix 3 0) (ix 3 1)) (iadd. (ix 3 2) (ix 3 3)))
+             (iadd. (iadd. (ix 3 0) (ix 3 2)) (iadd. (ix 3 1) (ix 3 3)))
+             true.
+             (f none.,
+              (g none.,
+               (int_sum n (k ↦ f (some. k)),
+                (int_sum n (k ↦ g (some. k)), ())))) ∎]
+
+def int_sum_pos (n : Nat) (f : Fin n → Nat)
+  : Id Int (int_sum n (k ↦ pos. (f k))) (pos. (fin_sum n f))
+  ≔ match n [
+| zero. ↦ refl (pos. zero.)
+| suc. n ↦ ap (int_add (pos. (f none.))) (int_sum_pos n (k ↦ f (some. k)))]
+
+def int_sum_sub_nat (n : Nat) (a b : Fin n → Nat)
+  : Id Int (int_sum n (k ↦ sub_nat (a k) (b k)))
+      (sub_nat (fin_sum n a) (fin_sum n b))
+  ≔ match n [
+| zero. ↦ refl (pos. zero.)
+| suc. n ↦ calc
+    int_add (sub_nat (a none.) (b none.))
+      (int_sum n (k ↦ sub_nat (a (some. k)) (b (some. k))))
+    = int_add (sub_nat (a none.) (b none.))
+        (sub_nat (fin_sum n (k ↦ a (some. k)))
+           (fin_sum n (k ↦ b (some. k))))
+        by ap (int_add (sub_nat (a none.) (b none.)))
+             (int_sum_sub_nat n (k ↦ a (some. k)) (k ↦ b (some. k)))
+    = sub_nat (nat_add (a none.) (fin_sum n (k ↦ a (some. k))))
+        (nat_add (b none.) (fin_sum n (k ↦ b (some. k))))
+        by add_sub_nat (a none.) (b none.) (fin_sum n (k ↦ a (some. k)))
+             (fin_sum n (k ↦ b (some. k))) ∎]
+
+def int_sum_mul_left (n : Nat) (c : Int) (f : Fin n → Int)
+  : Id Int (int_sum n (k ↦ int_mul c (f k))) (int_mul c (int_sum n f))
+  ≔ match n [
+| zero. ↦ refl (pos. zero.)
+| suc. n ↦ calc
+    int_add (int_mul c (f none.)) (int_sum n (k ↦ int_mul c (f (some. k))))
+    = int_add (int_mul c (f none.))
+        (int_mul c (int_sum n (k ↦ f (some. k))))
+        by ap (int_add (int_mul c (f none.)))
+             (int_sum_mul_left n c (k ↦ f (some. k)))
+    = int_mul c (int_add (f none.) (int_sum n (k ↦ f (some. k))))
+        by ← int_mul_add c (f none.) (int_sum n (k ↦ f (some. k))) ∎]

@@ -123,7 +123,15 @@ def vec_dec (n : Nat) (c d : Fin n → Nat) : Dec (Id (Fin n → Nat) c d)
 
 {` Injective, surjective and bijective maps, and a decision of
 injectivity for maps between finite types: search for two different
-elements with the same image. `}
+elements with the same image. These are the notions for sets. Surjective
+gives a preimage of each element as data, rather than the propositional
+truncation of one: it is split surjectivity. Injective asks that equal
+images come from equal elements; between types that are not sets, an
+embedding asks more. Injective is a proposition when A is a set
+(injective_is_prop). An injective map into a set has at most one
+preimage of each element (fibre_is_prop_from_injective), so for such a
+map Surjective is a proposition too (surjective_is_prop), and Bijective
+is one when A and B are sets (bijective_is_prop). `}
 def Injective (A B : Type) (f : A → B) : Type
   ≔ (x y : A) → Id B (f x) (f y) → Id A x y
 
@@ -132,6 +140,35 @@ def Surjective (A B : Type) (f : A → B) : Type
 
 def Bijective (A B : Type) (f : A → B) : Type
   ≔ Prod (Injective A B f) (Surjective A B f)
+
+def injective_is_prop (A B : Type) (sa : IsSet A) (f : A → B)
+  : IsProp (Injective A B f)
+  ≔ pi_is_prop A (x ↦ (y : A) → Id B (f x) (f y) → Id A x y)
+      (x ↦
+       pi_is_prop A (y ↦ Id B (f x) (f y) → Id A x y)
+         (y ↦ pi_is_prop (Id B (f x) (f y)) (_ ↦ Id A x y) (_ ↦ sa x y)))
+
+def fibre_is_prop_from_injective (A B : Type) (sb : IsSet B) (f : A → B)
+  (i : Injective A B f) (y : B)
+  : IsProp (Pair A (x ↦ Id B (f x) y))
+  ≔ u v ↦
+    pair_id_from_fst A (x ↦ Id B (f x) y) (x ↦ sb (f x) y) u v
+      (i (u .fst) (v .fst)
+         (cat B (f (u .fst)) y (f (v .fst)) (u .snd)
+            (inv B (f (v .fst)) y (v .snd))))
+
+def surjective_is_prop (A B : Type) (sb : IsSet B) (f : A → B)
+  (i : Injective A B f)
+  : IsProp (Surjective A B f)
+  ≔ pi_is_prop B (y ↦ Pair A (x ↦ Id B (f x) y))
+      (y ↦ fibre_is_prop_from_injective A B sb f i y)
+
+def bijective_is_prop (A B : Type) (sa : IsSet A) (sb : IsSet B)
+  (f : A → B)
+  : IsProp (Bijective A B f)
+  ≔ u v ↦ (
+  injective_is_prop A B sa f (u .fst) (v .fst),
+  surjective_is_prop A B sb f (u .fst) (u .snd) (v .snd))
 
 def dec_prod (A B : Type) (a : Dec A) (b : Dec B) : Dec (Prod A B)
   ≔ match a [

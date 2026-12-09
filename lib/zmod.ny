@@ -433,3 +433,48 @@ def nat_div_euclid (m : Nat) (r : Fin (suc. m)) (k : Nat)
               nat_add (fin_val (suc. m) x) (nat_mul (suc. m) (nat_div m t)))
              (inv (Fin (suc. m)) (zmod_of_nat m t) r
                 (zmod_of_nat_euclid m r k))) (nat_div_mod m t)))
+
+{` A number below the modulus is its own value mod (m + 1). `}
+def zmod_of_nat_val (m k : Nat) (h : Le k m)
+  : Id Nat (fin_val (suc. m) (zmod_of_nat m k)) k
+  ≔ match k [
+| zero. ↦ refl zero.
+| suc. k ↦
+    let ih ≔ zmod_of_nat_val m k (le_trans k (suc. k) m (le_suc k) h) in
+    match zmod_succ_case m (zmod_of_nat m k) [
+    | inl. c ↦
+      match
+        no_suc_le_self k
+          (le_from_id_upper (suc. k) m k
+             (cat Nat m (fin_val (suc. m) (zmod_of_nat m k)) k
+                (inv Nat (fin_val (suc. m) (zmod_of_nat m k)) m
+                   (c .snd .fst)) ih) h) [ ]
+    | inr. c ↦
+        cat Nat (fin_val (suc. m) (zmod_succ m (zmod_of_nat m k)))
+          (suc. (fin_val (suc. m) (zmod_of_nat m k))) (suc. k) (c .snd)
+          (ap (x ↦ suc. x) ih)]]
+
+{` Subtracting and adding back. `}
+def zmod_add_sub_cancel (m : Nat) (z r : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_add m (zmod_add m z r) (zmod_neg m r)) z
+  ≔ calc
+  zmod_add m (zmod_add m z r) (zmod_neg m r)
+  = zmod_add m z (zmod_add m r (zmod_neg m r))
+      by zmod_add_assoc m z r (zmod_neg m r)
+  = zmod_add m z none.
+      by ap (zmod_add m z) (zmod_add_neg m r)
+  = z
+      by zmod_add_zero_right m z ∎
+
+def zmod_add_sub (m : Nat) (r x : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_add m r (zmod_add m x (zmod_neg m r))) x
+  ≔ calc
+  zmod_add m r (zmod_add m x (zmod_neg m r))
+  = zmod_add m (zmod_add m x (zmod_neg m r)) r
+      by zmod_add_comm m r (zmod_add m x (zmod_neg m r))
+  = zmod_add m x (zmod_add m (zmod_neg m r) r)
+      by zmod_add_assoc m x (zmod_neg m r) r
+  = zmod_add m x none.
+      by ap (zmod_add m x) (zmod_neg_add m r)
+  = x
+      by zmod_add_zero_right m x ∎
