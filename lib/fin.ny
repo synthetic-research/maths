@@ -448,6 +448,38 @@ def point_le (n : Nat) (i k : Fin n) (x : Nat) (f : Fin n → Nat)
   | some. _, none. ↦ ()
   | some. i, some. k ↦ point_le n i k x (j ↦ f (some. j)) h]]
 
+{` Every vector of numbers on Fin (n + 1) has an entry that no entry
+exceeds (fin_argmax). argmax_step compares the first entry with the
+largest of the others. `}
+def argmax_step (n : Nat) (f : Fin (suc. (suc. n)) → Nat)
+  (i : Fin (suc. n))
+  (hi : (j : Fin (suc. n)) → Le (f (some. j)) (f (some. i)))
+  (d : Sum (Le (f none.) (f (some. i))) (Not (Le (f none.) (f (some. i)))))
+  : Pair (Fin (suc. (suc. n)))
+      (k ↦ (j : Fin (suc. (suc. n))) → Le (f j) (f k))
+  ≔ match d [
+| inl. le ↦ (some. i, j ↦ match j [ none. ↦ le | some. j ↦ hi j ])
+| inr. nle ↦ (
+    none.,
+    j ↦ match j [
+    | none. ↦ le_refl (f none.)
+    | some. j ↦
+        le_trans (f (some. j)) (f (some. i)) (f none.) (hi j)
+          (le_trans (f (some. i)) (suc. (f (some. i))) (f none.)
+             (le_suc (f (some. i)))
+             (lt_from_not_le (f none.) (f (some. i)) nle))])]
+
+def fin_argmax (n : Nat) (f : Fin (suc. n) → Nat)
+  : Pair (Fin (suc. n)) (i ↦ (j : Fin (suc. n)) → Le (f j) (f i))
+  ≔ match n [
+| zero. ↦ (
+    none.,
+    j ↦ match j [ none. ↦ le_refl (f none.) | some. e ↦ match e [ ] ])
+| suc. n ↦
+    let w ≔ fin_argmax n (j ↦ f (some. j)) in
+    argmax_step n f (w .fst) (w .snd)
+      (le_dec (f none.) (f (some. (w .fst))))]
+
 {` The value of an element as a natural number, which is below n, and the
 last element of Fin (suc. m), whose value is m. `}
 def fin_val (n : Nat) (i : Fin n) : Nat ≔ match n [
@@ -477,10 +509,13 @@ def fin_val_last (m : Nat) : Id Nat (fin_val (suc. m) (fin_last m)) m
 the sum over Fin K of g at the value of each element. Splitting off the
 first term leaves the sum of g (e + 1), by definition, and splitting off
 the last is nat_sum_snoc. These sums are additive, a constant sum is a
-product, and a factor comes out of a sum. A sum of numbers at most 1, at
-most one of which is positive, is at most 1, a positive sum has a
-positive term, and a sum of Kronecker deltas picks out one term.
-Telescoping: if g (t + 1) + h t = g t + k t for every t, then g K plus
+product, and a factor comes out of a sum. They grow with K
+(nat_sum_mono), and not past H when the terms from H on are 0
+(nat_sum_eq_from_zero). A sum of numbers at most 1, at most one of which
+is positive, is at most 1, a positive sum has a positive term, and a sum
+of Kronecker deltas picks out one term: the sum of δ(y, e) over e < h is
+1 when y < h and 0 otherwise (nat_sum_delta_ind, and delta_sum_lt for
+the terms δ(x, e + 1)). Telescoping: if g (t + 1) + h t = g t + k t for every t, then g K plus
 the sum of h is g 0 plus the sum of k. `}
 def nat_sum (K : Nat) (g : Nat → Nat) : Nat
   ≔ fin_sum K (j ↦ g (fin_val K j))
@@ -515,6 +550,26 @@ def nat_sum_zero_from (K : Nat) (g : Nat → Nat)
   : Id Nat (nat_sum K g) zero.
   ≔ cat Nat (nat_sum K g) (fin_sum K (vzero K)) zero.
       (nat_sum_ext K g (_ ↦ zero.) z) (fin_sum_zero K)
+
+def nat_sum_mono (K L : Nat) (g : Nat → Nat) (h : Le K L)
+  : Le (nat_sum K g) (nat_sum L g)
+  ≔ match K, L [
+| zero., _ ↦ ()
+| suc. _, zero. ↦ match h [ ]
+| suc. K, suc. L ↦
+    add_le_add_left (nat_sum K (e ↦ g (suc. e)))
+      (nat_sum L (e ↦ g (suc. e))) (g zero.)
+      (nat_sum_mono K L (e ↦ g (suc. e)) h)]
+
+def nat_sum_eq_from_zero (H W : Nat) (g : Nat → Nat) (hw : Le H W)
+  (z : (e : Nat) → Le H e → Id Nat (g e) zero.)
+  : Id Nat (nat_sum W g) (nat_sum H g)
+  ≔ match H, W [
+| zero., _ ↦ nat_sum_zero_from W g (e ↦ z e ())
+| suc. _, zero. ↦ match hw [ ]
+| suc. H, suc. W ↦
+    ap (nat_add (g zero.))
+      (nat_sum_eq_from_zero H W (e ↦ g (suc. e)) hw (e le ↦ z (suc. e) le))]
 
 def nat_sum_const (K c : Nat) : Id Nat (nat_sum K (_ ↦ c)) (nat_mul c K)
   ≔ match K [
@@ -622,6 +677,30 @@ def nat_sum_mul_delta_suc (K x : Nat) (h : Le x K)
       by ap (nat_mul x) (nat_sum_delta_suc K x h)
   = x
       by nat_mul_sign x ∎
+
+def nat_sum_delta_ind (h y : Nat)
+  : Id Nat (nat_sum h (e ↦ nat_delta y e)) (nat_lt_ind y h)
+  ≔ match h [
+| zero. ↦ match y [ zero. ↦ refl zero. | suc. _ ↦ refl zero. ]
+| suc. h ↦ match y [
+  | zero. ↦
+      ap (nat_add 1)
+        (nat_sum_zero_from h (e ↦ nat_delta zero. (suc. e))
+           (e ↦ refl zero.))
+  | suc. y ↦
+      cat Nat (nat_add zero. (nat_sum h (e ↦ nat_delta y e)))
+        (nat_sum h (e ↦ nat_delta y e)) (nat_lt_ind y h)
+        (nat_add_zero_left (nat_sum h (e ↦ nat_delta y e)))
+        (nat_sum_delta_ind h y)]]
+
+def delta_sum_lt (h x : Nat)
+  : Id Nat (suc. (nat_sum h (e ↦ nat_delta x (suc. e))))
+      (nat_add (nat_lt_ind x (suc. h)) (nat_sign x))
+  ≔ match x [
+| zero. ↦
+    ap (y ↦ suc. y)
+      (nat_sum_zero_from h (e ↦ nat_delta zero. (suc. e)) (e ↦ refl zero.))
+| suc. y ↦ ap (z ↦ suc. z) (nat_sum_delta_ind h y)]
 
 def nat_sum_telescope (K : Nat) (g h k : Nat → Nat)
   (step : (t : Nat)

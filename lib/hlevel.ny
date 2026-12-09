@@ -107,8 +107,9 @@ def is_prop_over (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
 {` A pair in a family of propositions is determined by its first
 component: an identification of first components extends to one of the
 pairs (pair_id_from_fst). So the pairs over a proposition form a
-proposition (pair_is_prop). Functions into a family of propositions form
-one too (pi_is_prop): an identification of two such functions sends an
+proposition (pair_is_prop), and so do the pairs of two propositions
+(prod_is_prop). Functions into a family of propositions form one too
+(pi_is_prop): an identification of two such functions sends an
 identification of arguments to an identification over it, which
 is_prop_over provides. `}
 def pair_id_from_fst (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
@@ -120,6 +121,10 @@ def pair_is_prop (A : Type) (ha : IsProp A) (P : A → Type)
   (h : (a : A) → IsProp (P a))
   : IsProp (Pair A P)
   ≔ x y ↦ pair_id_from_fst A P h x y (ha (x .fst) (y .fst))
+
+def prod_is_prop (A B : Type) (pa : IsProp A) (pb : IsProp B)
+  : IsProp (Prod A B)
+  ≔ x y ↦ (pa (x .fst) (y .fst), pb (x .snd) (y .snd))
 
 def pi_is_prop (A : Type) (P : A → Type) (h : (a : A) → IsProp (P a))
   : IsProp ((a : A) → P a)

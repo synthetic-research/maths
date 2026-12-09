@@ -1,6 +1,6 @@
 {` More arithmetic on natural numbers: rearranging sums, truncated
-subtraction, multiplication, further order lemmas, the Kronecker delta,
-the sign and the indicator of the order. `}
+subtraction, multiplication, powers, further order lemmas, the Kronecker
+delta, the sign and the indicator of the order. `}
 
 import "prelude"
 import "id"
@@ -153,6 +153,11 @@ def nat_mul_assoc (a b c : Nat)
          (nat_add (nat_mul a (nat_mul b c)) (nat_mul a b))
          (nat_mul_add_left a (nat_mul b c) b))]
 
+{` Powers: npow m k is m to the power k. `}
+def npow (m : Nat) (k : Nat) : Nat ≔ match k [
+| zero. ↦ 1
+| suc. k ↦ nat_mul (npow m k) m]
+
 {` Le is decidable and total, addition and multiplication are monotone,
 and addition cancels on the right. `}
 def le_dec (m n : Nat) : Sum (Le m n) (Not (Le m n)) ≔ match m [
@@ -184,6 +189,33 @@ def add_le_add (a b c d : Nat) (h : Le a b) (k : Le c d)
   : Le (nat_add a c) (nat_add b d)
   ≔ le_trans (nat_add a c) (nat_add b c) (nat_add b d)
       (add_le_add_right a b c h) (add_le_add_left c d b k)
+
+{` A strict bound through the predecessor: if x < k then x ≤ k - 1
+(le_pred) and k is (k - 1) + 1 (suc_pred). If s < t then t is s plus a
+successor (lt_split). `}
+def le_pred (x k : Nat) (h : Le (suc. x) k) : Le x (nat_pred k) ≔ match k [
+| zero. ↦ match h [ ]
+| suc. _ ↦ h]
+
+def suc_pred (k : Nat) (h : Le 1 k) : Id Nat (suc. (nat_pred k)) k
+  ≔ match k [ zero. ↦ match h [ ] | suc. k ↦ refl (suc. k) ]
+
+def lt_split (s t : Nat) (h : Le (suc. s) t)
+  : Pair Nat (d ↦ Id Nat t (nat_add s (suc. d)))
+  ≔ match s, t [
+| zero., zero. ↦ match h [ ]
+| zero., suc. t ↦ (
+    t,
+    suc. (inv Nat (nat_add zero. t) t (nat_add_zero_left t)))
+| suc. _, zero. ↦ match h [ ]
+| suc. s, suc. t ↦
+    let w ≔ lt_split s t h in
+    (w .fst,
+     suc.
+       (cat Nat t (nat_add s (suc. (w .fst))) (nat_add (suc. s) (w .fst))
+          (w .snd)
+          (inv Nat (nat_add (suc. s) (w .fst)) (suc. (nat_add s (w .fst)))
+             (nat_add_suc_left s (w .fst)))))]
 
 {` A number is not itself plus a positive number. And if e + a = d + d
 with a < d, then e > d: otherwise e + a < d + d. `}
@@ -269,9 +301,9 @@ def nat_mul_cancel_left (m x y : Nat)
          (nat_add_cancel_right (suc. m) (nat_mul (suc. m) x)
             (nat_mul (suc. m) y) p))]
 
-{` The Kronecker delta: nat_delta x y is 1 when x = y and 0 otherwise.
-The sign nat_sign x is 0 when x is 0 and 1 otherwise. A number that is
-not positive is 0. `}
+{` The Kronecker delta: nat_delta x y is 1 when x = y and 0 otherwise,
+so nat_delta x x is 1 (nat_delta_self). The sign nat_sign x is 0 when x
+is 0 and 1 otherwise. A number that is not positive is 0. `}
 def nat_delta (x y : Nat) : Nat ≔ match x, y [
 | zero., zero. ↦ 1
 | zero., suc. _ ↦ zero.
@@ -308,6 +340,10 @@ def nat_delta_from_lt (x y : Nat) (h : Le (suc. x) y)
 | zero., suc. _ ↦ refl zero.
 | suc. _, zero. ↦ refl zero.
 | suc. x, suc. y ↦ nat_delta_from_lt x y h]
+
+def nat_delta_self (x : Nat) : Id Nat (nat_delta x x) 1 ≔ match x [
+| zero. ↦ refl (1 : Nat)
+| suc. x ↦ nat_delta_self x]
 
 def nat_mul_delta (x y : Nat)
   : Id Nat (nat_mul y (nat_delta x y)) (nat_mul x (nat_delta x y))
@@ -361,7 +397,7 @@ def const_from_le_period (m : Nat) (g : Nat → Nat)
          (le_shift g le (suc. t) m)) (le t)
 
 {` The indicator of x < y: nat_lt_ind x y is 1 when x < y and 0
-otherwise. `}
+otherwise, so 0 when y is 0. `}
 def nat_lt_ind (x y : Nat) : Nat ≔ match x, y [
 | zero., zero. ↦ zero.
 | zero., suc. _ ↦ 1
@@ -383,6 +419,9 @@ def nat_lt_ind_from_le (x y : Nat) (h : Le y x)
 | zero., suc. _ ↦ match h [ ]
 | suc. _, zero. ↦ refl zero.
 | suc. x, suc. y ↦ nat_lt_ind_from_le x y h]
+
+def nat_lt_ind_zero (x : Nat) : Id Nat (nat_lt_ind x zero.) zero.
+  ≔ match x [ zero. ↦ refl zero. | suc. _ ↦ refl zero. ]
 
 {` The Fibonacci numbers: fib 0 = 0, fib 1 = 1, and each later one is the
 sum of the two before it. `}
