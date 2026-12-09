@@ -13,16 +13,17 @@ For every graph: toppling is deterministic; two different vertices that
 can both topple can topple in either order, with the same result; along
 every legal sequence from c to d with toppling counts u, c - d = Δu; the
 relation c - d ∈ Δℤⁿ, the cokernel of Δ, is an equivalence relation on
-configurations respected by toppling and by addition; and two legal
+configurations respected by toppling and by addition; two legal
 sequences from c that end in stable configurations topple each vertex
 equally often and end at the same configuration, while no legal sequence
-from c topples any vertex more often than they do. Whether a stabilising
-sequence exists depends on the graph: stabilisation.ny proves that it
-does when every vertex has a path to the sink, and proves the least
-action principle. triangle_graph.ny shows that the triangle of
-triangle.ny and triangle_cokernel.ny is an instance, and constructs the
-quotient by the relation for it: ℤ/3 with the residue has its universal
-property.
+from c topples any vertex more often than they do; and a sequence that
+is legal from c stays legal from c + d, ending at its old endpoint plus
+d. Whether a stabilising sequence exists depends on the graph:
+stabilisation.ny proves that it does when every vertex has a path to the
+sink, and proves the least action principle. triangle_graph.ny shows
+that the triangle of triangle.ny and triangle_cokernel.ny is an
+instance, and constructs the quotient by the relation for it: ℤ/3 with
+the residue has its universal property.
 
 Configurations are vectors Fin n → Nat, so their identifications are
 identifications at every vertex: function extensionality is part of Id,
@@ -34,6 +35,8 @@ import "../../lib/id"
 import "../../lib/nat"
 import "../../lib/arith"
 import "../../lib/fin"
+import "../../lib/hlevel"
+import "../../lib/list"
 
 {` A loop at i returns its grain to i. `}
 def Graph (n : Nat) : Type ≔ sig (
@@ -44,6 +47,10 @@ def degree (n : Nat) (G : Graph n) (i : Fin n) : Nat
   ≔ nat_add (fin_sum n (G .edge i)) (G .sink i)
 
 def Config (n : Nat) : Type ≔ Fin n → Nat
+
+{` Configurations form a set, as functions into the set Nat. `}
+def config_is_set (n : Nat) : IsSet (Config n)
+  ≔ fun_is_set (Fin n) Nat nat_is_set
 
 {` Toppling, computed with truncated subtraction so that closed instances
 compute. It is legal when the vertex holds at least its degree. `}
@@ -68,6 +75,11 @@ def endpoint (n : Nat) (G : Graph n) (c : Config n) (w : List (Fin n))
 
 def Stable (n : Nat) (G : Graph n) (c : Config n) : Type
   ≔ (i : Fin n) → CanTopple n G c i → Empty
+
+{` Stability is a proposition: its proofs are functions into Empty. `}
+def stable_is_prop (n : Nat) (G : Graph n) (c : Config n)
+  : IsProp (Stable n G c)
+  ≔ h h' ↦ i x ⤇ match h i.0 x.0 [ ]
 
 def legal_from_id (n : Nat) (G : Graph n) (c d : Config n)
   (w : List (Fin n)) (p : Id (Config n) c d) (l : Legal n G c w)
@@ -240,6 +252,79 @@ def topple_comm (n : Nat) (G : Graph n) (i j : Fin n) (c : Config n)
              by ap (vadd n (topple n G i (topple n G j c)))
                   (vadd_comm n (point n i (degree n G i))
                      (point n j (degree n G j))) ∎)
+
+{` Adding grains. A vertex that can topple still can after grains d are
+added, and toppling it then gives the old result plus d: if c = b + D eᵢ
+then c + d = (b + d) + D eᵢ. So a sequence that is legal from c is legal
+from c + d, and it ends at its endpoint from c plus d. `}
+def can_topple_add (n : Nat) (G : Graph n) (c d : Config n) (i : Fin n)
+  (h : CanTopple n G c i)
+  : CanTopple n G (vadd n c d) i
+  ≔ le_add_right (degree n G i) (c i) (d i) h
+
+def topple_add (n : Nat) (G : Graph n) (i : Fin n) (c d : Config n)
+  (h : CanTopple n G c i)
+  : Id (Config n) (vadd n (topple n G i c) d) (topple n G i (vadd n c d))
+  ≔
+  let t : Topples n G i c (topple n G i c)
+    ≔ topples_from_can_topple n G i c h in
+  topple_from_topples n G i (vadd n c d) (vadd n (topple n G i c) d)
+    (vadd n (t .fst) d,
+     (calc
+        vadd n c d
+        = vadd n (vadd n (t .fst) (point n i (degree n G i))) d
+            by ap (x ↦ vadd n x d) (t .snd .fst)
+        = vadd n (vadd n (t .fst) d) (point n i (degree n G i))
+            by vadd_right_comm n (t .fst) (point n i (degree n G i)) d ∎,
+      calc
+        vadd n (topple n G i c) d
+        = vadd n (vadd n (t .fst) (G .edge i)) d
+            by ap (x ↦ vadd n x d) (t .snd .snd)
+        = vadd n (vadd n (t .fst) d) (G .edge i)
+            by vadd_right_comm n (t .fst) (G .edge i) d ∎))
+
+def legal_add (n : Nat) (G : Graph n) (c d : Config n) (w : List (Fin n))
+  (l : Legal n G c w)
+  : Legal n G (vadd n c d) w
+  ≔ match w [
+| nil. ↦ ()
+| cons. i w ↦ (
+    can_topple_add n G c d i (l .fst),
+    legal_from_id n G (vadd n (topple n G i c) d)
+      (topple n G i (vadd n c d)) w (topple_add n G i c d (l .fst))
+      (legal_add n G (topple n G i c) d w (l .snd)))]
+
+def endpoint_add (n : Nat) (G : Graph n) (c d : Config n)
+  (w : List (Fin n)) (l : Legal n G c w)
+  : Id (Config n) (vadd n (endpoint n G c w) d)
+      (endpoint n G (vadd n c d) w)
+  ≔ match w [
+| nil. ↦ refl (vadd n c d)
+| cons. i w ↦ calc
+    vadd n (endpoint n G (topple n G i c) w) d
+    = endpoint n G (vadd n (topple n G i c) d) w
+        by endpoint_add n G (topple n G i c) d w (l .snd)
+    = endpoint n G (topple n G i (vadd n c d)) w
+        by ap (x ↦ endpoint n G x w) (topple_add n G i c d (l .fst)) ∎]
+
+{` Joining sequences: u followed by v is legal from c when u is legal from
+c and v is legal from the endpoint of u, and it ends where v ends from
+there. `}
+def legal_append (n : Nat) (G : Graph n) (c : Config n)
+  (u v : List (Fin n)) (lu : Legal n G c u)
+  (lv : Legal n G (endpoint n G c u) v)
+  : Legal n G c (append (Fin n) u v)
+  ≔ match u [
+| nil. ↦ lv
+| cons. i u ↦ (lu .fst, legal_append n G (topple n G i c) u v (lu .snd) lv)]
+
+def endpoint_append (n : Nat) (G : Graph n) (c : Config n)
+  (u v : List (Fin n))
+  : Id (Config n) (endpoint n G c (append (Fin n) u v))
+      (endpoint n G (endpoint n G c u) v)
+  ≔ match u [
+| nil. ↦ refl (endpoint n G c v)
+| cons. i u ↦ endpoint_append n G (topple n G i c) u v]
 
 {` The Laplacian conservation law. Along a sequence, push adds up the
 grains sent along edges and pull the grains removed at the toppled
