@@ -905,10 +905,6 @@ def ipow (z : Int) (k : Nat) : Int ≔ match k [
 | zero. ↦ pos. 1
 | suc. k ↦ int_mul (ipow z k) z]
 
-def npow (m : Nat) (k : Nat) : Nat ≔ match k [
-| zero. ↦ 1
-| suc. k ↦ nat_mul (npow m k) m]
-
 def abs_pow (z : Int) (k : Nat)
   : Id Nat (iabs (ipow z k)) (npow (iabs z) k)
   ≔ match k [

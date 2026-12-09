@@ -32,6 +32,13 @@ def zmod_iter_iter (m a b : Nat) (x : Fin (suc. m))
 | zero. ↦ refl (zmod_iter m b x)
 | suc. a ↦ ap (zmod_succ m) (zmod_iter_iter m a b x)]
 
+def zmod_iter_succ (m k : Nat) (r : Fin (suc. m))
+  : Id (Fin (suc. m)) (zmod_iter m k (zmod_succ m r))
+      (zmod_iter m (suc. k) r)
+  ≔ match k [
+| zero. ↦ refl (zmod_succ m r)
+| suc. k ↦ ap (zmod_succ m) (zmod_iter_succ m k r)]
+
 def zmod_of_nat (m k : Nat) : Fin (suc. m) ≔ zmod_iter m k none.
 
 {` Reduction below the modulus. For k ≤ m, k + 1 mod (m + 2) is some. of
