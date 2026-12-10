@@ -1,6 +1,6 @@
 # Necklace splitting
 
-This exploration studies fair division. A string of beads in k colours can be cut in at most k places, and the pieces shared between two recipients, so that each recipient gets half of the beads of every colour, rounded up or down, and the bound k is sharp. The proofs of the bound rest on topology: it follows from the Borsuk–Ulam theorem, or combinatorially from the octahedral Tucker lemma, a discrete form of it. The topology enters through one symmetry, exchanging the two recipients, and here that symmetry is to be an identification of types: the swap of `Bool`, built with Narya's `glue` in `lib/swap.ny`. So every notion is written for an abstract pair of recipients, on which the identification can act. The files so far are the combinatorial part: allocations and fairness, the maximum number of cuts of a partial allocation, and the optimality of the bound k. The bound itself is not proved here.
+This exploration studies fair division. A string of beads in k colours can be cut in at most k places, and the pieces shared between two recipients, so that each recipient gets half of the beads of every colour, rounded up or down, and the bound k is sharp. The proofs of the bound rest on topology: it follows from the Borsuk–Ulam theorem, or combinatorially from the octahedral Tucker lemma, a discrete form of it. The topology enters through one symmetry, exchanging the two recipients, and here that symmetry is to be an identification of types: the swap of `Bool`, built with Narya's `glue` in `lib/swap.ny`. So every notion is written for an abstract pair of recipients, on which the identification can act. The files so far cover allocations and fairness, the maximum number of cuts of a partial allocation, Pálvölgyi's labels, and the optimality of the bound k. They also obtain the symmetry under the swap from that identification, and compare it with two proofs that do without it. The bound itself is not proved here.
 
 ## Model
 
@@ -8,7 +8,7 @@ A string of N beads in k colours is a colouring c : `Fin N → Fin k` (`BeadStri
 
 An allocation gives each bead a recipient, x : `Fin N → T` (`Allocation`). Recipient t gets share(j, t) beads of colour j (`share`), and the allocation is fair when every recipient gets ⌊a_j/2⌋ or ⌈a_j/2⌉ beads of each colour j (`Fair`). Its cuts are the pairs of adjacent beads with different recipients (`cuts`). A fair split with at most b cuts is an allocation together with proofs that it is fair and that it has at most b cuts (`FairSplit`). A partial allocation gives some beads a recipient, x : `Fin N → Option T` (`PartialAllocation`). y extends x when y gives every bead that x assigns the same recipient (`Extends`), and an allocation completes x when it extends it (`Completes`).
 
-These notions, the alternating allocation, and the maximum number of cuts M and the sign σ below are written for an arbitrary recipient structure. The proofs are at `Bool`, and so are the allocations built for them: the completion that attains M and the allocations of the block string.
+These notions, the alternating allocation, the maximum number of cuts M and the sign σ below, and Pálvölgyi's labels are written for an arbitrary recipient structure. The proofs are at `Bool`, and so are the allocations built for them: the completion that attains M and the allocations of the block string.
 
 ## Results in `allocations.ny`
 
@@ -27,6 +27,44 @@ Let the beads that a partial allocation x assigns be i_1 < … < i_r, counted fr
 - **Checks by computation.** M and σ on closed partial allocations (`max_cuts_examples`). For every partial allocation of four beads, M agrees with the largest number of cuts over its completions, found by brute force (`best`), and every completion with M(x) cuts gives bead 0 the recipient σ(x) when x assigns a bead (`best_examples`).
 - **Pálvölgyi's m(A, B).** By these results, the signed maximum number of alternations of his Definition 2.1 is M with the sign of σ, counting beads from 1, with A the beads given to `true` and B those given to `false`. His examples m({2}, ∅) = −(n − 1), m({3}, {5, 6}) = n − 3 and m([n], ∅) = 0 hold for every n at which they are stated (`palvolgyi_first_example`, `palvolgyi_second_example`, `palvolgyi_third_example`), and for n = 5 the completion that attains M is his A′ = {2, 4}, B′ = {1, 3, 5} (`palvolgyi_completion`).
 
+## Results in `pairs.ny`
+
+- **The closed form as written.** The count over pairs of consecutive assigned beads, which compares s^(i_{j+1} − i_j)(t_j) with t_{j+1} (`max_cuts_pairs`), agrees with the scan of `max_cuts.ny` for every recipient structure, with no law on the swap or the equality test (`max_cuts_pairs_agrees`). The induction carries the position of the last assigned bead, which stays at most the current one (`pairs_after_agree`).
+
+## Results in `labels.ny`
+
+- **The colour label.** For the first colour j of which some recipient holds more than half the beads, 2·share > a_j, the label is j with that recipient (`colour_label`). The shares are those of a partial allocation (`partial_share`).
+- **Pálvölgyi's labelling.** A colour label j with recipient t gives the value j + 1 with t. Otherwise, M(x) ≥ k + 1 gives M(x) with σ(x), and the other partial allocations get no label (`palvolgyi_label`). The colours give the values 1 to k, and the cuts the values k + 1 to N − 1. Pálvölgyi checks M first; both orders leave the same partial allocations unlabelled. On the string 0 0 1 1, a colour label, a cut label and no label are computed (`label_examples`).
+
+## Results in `equivariance.ny`
+
+- **Symmetry from identity.** At `Bool`, M is invariant under the swap of partial allocations (`max_cuts_invariant`), and σ, the colour labels and Pálvölgyi's labelling are equivariant (`first_sign_equivariant`, `colour_label_equivariant`, `palvolgyi_label_equivariant`). So is the second algorithm for M (`max_cuts_pairs_invariant`). Each is `refl` of the function along `bool_swap`, through `invariant_from_swap` or `equivariant_from_swap` of `lib/swap.ny`, with no lemma about the function.
+- **What it needs.** The recipient structure of `Bool` over `bool_swap` (`recipients_over`), each partial allocation over its swap (`swap_partial_over`), and the reading of identifications over `bool_swap` in the output types as statements at `Bool` (`option_map_from_over`, `option_label_from_over`).
+- **Computation.** On closed partial allocations, the identifications for σ, M and Pálvölgyi's labelling compute to `refl` (`sign_closed_is_refl`, `max_cuts_closed_is_refl`, `label_closed_is_refl`).
+
+## Results in `controls.ny`
+
+- **Version 1: definitions on `Bool`, with direct proofs.** M and σ are written again for `Bool` alone (`bool_max_cuts`, `bool_first_sign`), and their symmetry is proved by induction on the beads (`bool_max_cuts_invariant`, `bool_first_sign_equivariant`). On every partial allocation of four beads, they agree with `max_cuts.ny` (`versions_agree`).
+- **Version 2: abstract recipients, with explicit proofs.** A symmetry of a recipient structure commutes with the swap and keeps the equality test (`Symmetry`). M is invariant under every symmetry, and σ is equivariant (`max_cuts_map`, `first_sign_map`). Negation is a symmetry of `Bool` (`bnot_symmetry`), which gives the statements of `equivariance.ny` (`max_cuts_invariant_explicit`, `first_sign_equivariant_explicit`). The second algorithm for M follows through its agreement with M (`max_cuts_pairs_invariant_explicit`).
+
+## The cost of symmetry
+
+The three versions, measured in lines of code as formatted by Narya, without docstrings or blank lines, with the number of definitions in parentheses.
+
+| | Version 1: `Bool`, direct proofs | Version 2: abstract recipients, explicit proofs | Version 3: `glue` and `refl` |
+|---|---|---|---|
+| Fixed cost | 2 (1): the swap of partial allocations at `Bool` | 24 (4): `Symmetry`, and negation as one | 71 (9): p, in `lib/swap.ny`, with the lemmas that Part 0 added to `lib/hlevel.ny` and `lib/bool.ny`; 42 (12): the interface over p and the bridge, 25 of them in `lib/swap.ny` |
+| M | 51 (8): 17 (4) defining it again, 34 (4) of proof | 68 (6) | 7 (1) |
+| σ | 25 (4): 10 (2) defining it again, 15 (2) of proof | 41 (3) | 11 (1) |
+| Total for M and σ | 78 (13) | 133 (13) | 131 (23) |
+| Second algorithm for M | not written | 23 (1), through the agreement of `pairs.ny`, 65 (8) | 7 (1) |
+| Colour labels | not written | not written | 15 (1), after 22 (6) to read labels in the output |
+| Pálvölgyi's labelling | not written | not written | 14 (1) |
+
+- **For M and σ alone, symmetry from identity saves nothing.** Version 3 costs as much as version 2, and more than version 1, because p, its interface and the bridge are a fixed cost of 113 lines. 96 of them are in `lib/` and serve every use of the swap of `Bool`; this topic adds 17.
+- **Each further function costs version 3 its statement and one use of the bridge**, 7 to 15 lines, with no lemma about the function. Version 2 needs a proof for each. For the second algorithm, that proof goes through the agreement with M, which version 3 does not need for symmetry. Version 1 also has to define each function a second time, for `Bool`.
+- **Version 2's proofs are longer than version 1's** because they hold for every symmetry of every recipient structure: at each bead, the symmetry has to commute with the swap (`option_map_swap`). Version 1's proofs compute at `Bool`.
+
 ## Results in `optimality.ny`
 
 - **The block string.** Two beads of each colour, placed together: 0 0 1 1 … (k − 1) (k − 1) (`block`). At `Bool` every fair allocation of it has at least k cuts (`block_needs_k_cuts`). So it has no fair split with fewer than k cuts (`no_fair_split_below`), and no bound below k holds for every string in k colours. It has a fair split with exactly k cuts, t ¬t ¬t t t ¬t … (`block_split_fair`, `block_split_cuts`, `block_fair_split`).
@@ -34,18 +72,26 @@ Let the beads that a partial allocation x assigns be i_1 < … < i_r, counted fr
 
 ## What this shows about homotopy type theory
 
-- **Symmetry prepared, not yet used.** The notions here take an abstract recipient structure, with no distinguished recipient. That is the form on which the identification `bool_swap` of `lib/swap.ny` acts: there, for a function written this way, `refl` of the function along `bool_swap` gives its invariance or its equivariance under the swap, with no lemma about the function (`invariant_from_swap`, `equivariant_from_swap`). These files do not apply it yet: nothing here is proved by transport along `bool_swap`.
-- **Where HoTT adds nothing.** Everything proved in `allocations.ny`, `max_cuts.ny` and `optimality.ny` is finite combinatorics of Booleans and natural numbers, proved by hand at `Bool`. It uses neither univalence nor function extensionality.
+- **Symmetry from identity.** The notions here take an abstract recipient structure, with no distinguished recipient. For a function written this way, `refl` of the function along `bool_swap` gives its invariance or its equivariance under the swap, with no lemma about the function (`equivariance.ny`). Measured against two controls (`controls.ny`), this has a fixed cost and almost no cost per function, so it pays once there are several functions: for M and σ alone it saves nothing, and each further function, such as a second algorithm for M or Pálvölgyi's labelling, costs only its statement.
+- **Three kinds of gain.**
+  - From univalence: the symmetry of every function written for abstract recipients follows from one identification of `Bool` with itself, built from negation. Book HoTT gives the same through transport along ua(¬) and lemmas that compute that transport, which hold there only up to identification.
+  - Specific to Narya's higher observational type theory: an identification of functions is a map from related inputs to related outputs, so the bridge is `refl` of the function applied to the related structure and input, with no transport lemma; transport along `glue` computes, so the identifications compute to `refl` at closed inputs; and there is no interval.
+  - Ordinary constructive mathematics: M, σ, the labels, the agreement of the two algorithms for M, and the two controls.
+- **Where HoTT adds nothing.** Everything proved in `allocations.ny`, `max_cuts.ny`, `pairs.ny`, `labels.ny`, `controls.ny` and `optimality.ny` is finite combinatorics of Booleans and natural numbers, proved by hand, at `Bool` or for every recipient structure. It uses neither univalence nor function extensionality.
 
-The part of the exploration that uses homotopy type theory so far is `lib/swap.ny`, which `lib/README.md` describes: the swap of `Bool` as an identification of types, along which transport computes to negation, and which is not `refl Bool`, so that the universe is not a set.
+The parts of the exploration that use homotopy type theory so far are `lib/swap.ny`, which `lib/README.md` describes, and `equivariance.ny`. In `lib/swap.ny` the swap of `Bool` is an identification of types, along which transport computes to negation, and which is not `refl Bool`, so that the universe is not a set. `equivariance.ny` applies it.
 
 ## Scope and verification
 
-`allocations.ny` covers bead strings, recipient structures, allocations, fairness in both forms, cuts, fair splits, and the cases N = 0 and k ≥ N − 1. `max_cuts.ny` covers partial allocations, extension, completions and the swap acting on partial allocations, the closed form of the maximum number of cuts and of the sign of the first bead, and, at `Bool`, the maximum, the first bead of a completion that attains it, monotonicity and sign stability. `optimality.ny` covers the block string. The closed form is computed by the scan, not written as a count over pairs of assigned beads; the scan is that count, read bead by bead, and no statement here identifies the two. Not covered: the bound k for every string (Pálvölgyi's Theorem 2.2), the octahedral Tucker lemma, the symmetry of M and σ obtained from `bool_swap`, a type of all recipient structures, more than two recipients, and continuous necklaces.
+`allocations.ny` covers bead strings, recipient structures, allocations, fairness in both forms, cuts, fair splits, and the cases N = 0 and k ≥ N − 1. `max_cuts.ny` covers partial allocations, extension, completions and the swap acting on partial allocations, the closed form of the maximum number of cuts and of the sign of the first bead, and, at `Bool`, the maximum, the first bead of a completion that attains it, monotonicity and sign stability. `pairs.ny` covers the closed form written as a count over pairs of assigned beads, and its agreement with the scan. `labels.ny` covers the shares of partial allocations, the colour labels and Pálvölgyi's labelling. `equivariance.ny` covers the symmetry of M, σ, the second algorithm for M, the colour labels and Pálvölgyi's labelling, obtained from `bool_swap`, and `controls.ny` the two controls for M and σ. `optimality.ny` covers the block string. Not covered: the bound k for every string (Pálvölgyi's Theorem 2.2), the octahedral Tucker lemma, controls for the labels, a type of all recipient structures, more than two recipients, and continuous necklaces.
 
 None of the files uses axioms or holes. CI checks every source under `lib/` and `topics/` with the pinned Narya 900e3a0 and rejects axiom and hole syntax. To run the same check locally, use `bash scripts/check-narya.sh`; set `NARYA` to reuse a downloaded binary. Narya checks neither termination nor strict positivity, so a passing check shows that the sources type-check; `lib/README.md` lists what was checked by reading instead. `python3 scripts/recursion-audit.py`, a reading aid, accepts every recursive definition here.
 
-- **Recursion**: every recursive definition but those below calls itself only on a smaller value of one parameter, bound by a match on it: a number or a list. `half` and `half_up` call each other on the predecessor of their argument. In `max_cuts.ny`, eight pairs of definitions call each other, the first passing the first bead of a string to the second and the second calling the first on the rest, so every cycle of calls drops a bead: `mismatches` and `mismatches_step`, `first_sign` and `first_sign_step`, `suffix_bound` and `suffix_bound_step`, `prefix_bound` and `prefix_step`, `greedy_suffix` and `greedy_suffix_step`, `greedy_prefix` and `greedy_prefix_step`, `sign_is_some_from_extends` and `sign_is_some_step`, and `best_after` and `best_after_step`.
+- **Recursion**: every recursive definition but those below calls itself only on a smaller value of one parameter, bound by a match on it: a number or a list. `half` and `half_up` call each other on the predecessor of their argument. Eighteen groups of definitions call each other, the first passing the first bead of a string to the second, which calls the first on the rest, directly or through a third, so every cycle of calls drops a bead:
+  - in `max_cuts.ny`: `mismatches` and `mismatches_step`, `first_sign` and `first_sign_step`, `suffix_bound` and `suffix_bound_step`, `prefix_bound` and `prefix_step`, `greedy_suffix` and `greedy_suffix_step`, `greedy_prefix` and `greedy_prefix_step`, `sign_is_some_from_extends` and `sign_is_some_step`, and `best_after` and `best_after_step`;
+  - in `pairs.ny`: `assigned` and `assigned_step`, `pairs_agree` and `pairs_agree_step`, and `pairs_after_agree`, `pairs_after_agree_step` and `pairs_after_first`;
+  - in `labels.ny`: `first_some` and `first_some_step`;
+  - in `controls.ny`: `bool_mismatches` and `bool_mismatches_step`, `bool_first_sign` and `bool_first_sign_step`, `bool_mismatches_negate` and `bool_mismatches_negate_step`, `bool_first_sign_equivariant` and `bool_first_sign_equivariant_step`, `mismatches_map` and `mismatches_map_step`, and `first_sign_map` and `first_sign_map_step`.
 - **Corecursion and positivity**: no definition here is corecursive, and no datatype is defined here.
 
 ## Reading
