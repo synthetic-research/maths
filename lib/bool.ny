@@ -107,8 +107,9 @@ def not_and_bnot (b : Bool) (h : Id Bool b true.)
   ≔ match b [ true. ↦ no_false_eq_true k | false. ↦ no_false_eq_true h ]
 
 {` Negation is an involution (bnot_bnot), so it cancels from both sides
-of an identification (bnot_cancel). The equality test beq a b is true
-exactly when a and b are identified (id_from_beq, beq_from_id). `}
+of an identification (bnot_cancel), and it fixes no boolean
+(no_bnot_eq_self). The equality test beq a b is true exactly when a and
+b are identified (id_from_beq, beq_from_id). `}
 def bnot_bnot (b : Bool) : Id Bool (bnot (bnot b)) b ≔ match b [
 | true. ↦ true.
 | false. ↦ false.]
@@ -119,6 +120,10 @@ def bnot_cancel (a b : Bool) (e : Id Bool (bnot a) (bnot b)) : Id Bool a b
 | true., false. ↦ absurd (Id Bool true. false.) (no_false_eq_true e)
 | false., true. ↦ absurd (Id Bool false. true.) (no_true_eq_false e)
 | false., false. ↦ false.]
+
+def no_bnot_eq_self (b : Bool) (e : Id Bool (bnot b) b) : Empty ≔ match b [
+| true. ↦ no_false_eq_true e
+| false. ↦ no_true_eq_false e]
 
 def beq (a b : Bool) : Bool ≔ match a [ true. ↦ b | false. ↦ bnot b ]
 

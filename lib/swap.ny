@@ -33,9 +33,9 @@ is the identity (bool_swap_trr_trr).
 The swap is not reflexivity (no_bool_swap_eq_refl): an identification
 between them would identify their transports at true., which are false.
 and, through the lift of refl Bool, true.. So the universe is not a set
-(no_type_is_set). In the HoTT book an identification of Bool with itself
-that swaps true and false comes from the univalence axiom. Here it is
-constructed, and transport along it computes.
+(no_type_is_set). The HoTT book proves this (Example 3.1.9) with an
+identification that comes from the univalence axiom; here it is built
+with glue, and transport along it computes.
 
 Symmetry from identity. Booleans b and b' are related over bool_swap
 when bnot b = b', and an identification over bool_swap in Bool, in
@@ -53,6 +53,22 @@ value of F unchanged when the type of the value does not mention T
 (equivariant_from_swap). No lemma about F itself is needed: the symmetry
 follows from the way F is written. A function defined only on Bool does
 not have this form, so its symmetry needs a proof of its own.
+
+No uniform choice. A function c that chooses an element of every type T
+from an interface S T is related to itself over bool_swap by refl. So,
+given an element s of S Bool related to itself over bool_swap, the
+boolean c Bool s is related to itself over bool_swap, which says that
+negation fixes it, and negation fixes no boolean. So there is no such c
+(no_choice_from_swap). This says something only when S has no element
+at the empty type, since otherwise c itself gives an element of Empty.
+Double negation has none, and for it the result is that no function
+chooses an element of every type from its double negation
+(no_choice_from_double_negation). The HoTT book proves this
+(Theorem 3.2.2) from the univalence axiom and function extensionality,
+and remarks that no choice operator selects an element of every
+nonempty type (Remark 3.2.5). Here the double negation k ↦ k true. of
+Bool is related to itself over bool_swap by absurd, since its values are
+in the empty type.
 
 Examples. Whether two positions go to different booleans is invariant
 under the swap (pair_differs_invariant). The swap of the first position
@@ -215,6 +231,18 @@ def equivariant_from_swap (S D E : Type → Type) (s : S Bool)
   (x0 x1 : D Bool) (x2 : refl D bool_swap x0 x1)
   : refl E bool_swap (F Bool s x0) (F Bool s x1)
   ≔ refl F bool_swap s2 x2
+
+{` No uniform choice. `}
+def no_choice_from_swap (S : Type → Type) (s : S Bool)
+  (s2 : refl S bool_swap s s) (c : (T : Type) → S T → T)
+  : Empty
+  ≔ no_bnot_eq_self (c Bool s)
+      (bool_from_over (c Bool s) (c Bool s) (refl c bool_swap s2))
+
+def no_choice_from_double_negation (c : (T : Type) → Not (Not T) → T)
+  : Empty
+  ≔ no_choice_from_swap (T ↦ Not (Not T)) (k ↦ k true.)
+      (k ⤇ absurd (Id Empty (k.0 true.) (k.1 true.)) (k.0 true.)) c
 
 {` Examples. `}
 def pair_differs (T : Type) (r : EqTest T) (x : Fin 2 → T) : Bool
