@@ -229,6 +229,21 @@ def sum_is_prop (A B : Type) (pa : IsProp A) (pb : IsProp B)
 | inr. b, inl. a ↦ absurd (Id (Sum A B) (inr. b) (inl. a)) (d a b)
 | inr. b, inr. b' ↦ inr. (pb b b')]
 
+{` Being a proposition, being a set and being empty are propositions
+(is_prop_is_prop, is_set_is_prop, not_is_prop). `}
+def is_prop_is_prop (X : Type) : IsProp (IsProp X)
+  ≔ f g ↦ x ⤇ y ⤇
+    is_set_square X (prop_is_set X f) x.0 x.1 y.0 y.1 x.2 y.2 (f x.0 y.0)
+      (g x.1 y.1)
+
+def is_set_is_prop (X : Type) : IsProp (IsSet X)
+  ≔ pi_is_prop X (x ↦ (y : X) → IsProp (Id X x y))
+      (x ↦
+       pi_is_prop X (y ↦ IsProp (Id X x y))
+         (y ↦ is_prop_is_prop (Id X x y)))
+
+def not_is_prop (X : Type) : IsProp (Not X) ≔ h h' ↦ x ⤇ match h x.0 [ ]
+
 {` Quotients by a section. Let q : A → B have a section i, so that
 q (i b) = b for every b. A map f from A to a set X that agrees at each a
 with its value at i (q a) factors through q in one way only: the
