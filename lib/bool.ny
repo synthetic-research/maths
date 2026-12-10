@@ -1,5 +1,6 @@
 {` Booleans: negation, conjunction and exclusive or, with the laws that
-parity arguments use. Equality of booleans is decided by computation:
+parity arguments use, and the equality test beq. Equality of booleans is
+decided by computation:
 false. and true. are distinct (no_false_eq_true), and an identification
 of booleans is proved by the constructor itself, as in true. : Id Bool
 true. true.. Bool is a set (bool_is_set). `}
@@ -104,6 +105,37 @@ def not_and_bnot (b : Bool) (h : Id Bool b true.)
   (k : Id Bool (bnot b) true.)
   : Empty
   ≔ match b [ true. ↦ no_false_eq_true k | false. ↦ no_false_eq_true h ]
+
+{` Negation is an involution (bnot_bnot), so it cancels from both sides
+of an identification (bnot_cancel), and it fixes no boolean
+(no_bnot_eq_self). The equality test beq a b is true exactly when a and
+b are identified (id_from_beq, beq_from_id). `}
+def bnot_bnot (b : Bool) : Id Bool (bnot (bnot b)) b ≔ match b [
+| true. ↦ true.
+| false. ↦ false.]
+
+def bnot_cancel (a b : Bool) (e : Id Bool (bnot a) (bnot b)) : Id Bool a b
+  ≔ match a, b [
+| true., true. ↦ true.
+| true., false. ↦ absurd (Id Bool true. false.) (no_false_eq_true e)
+| false., true. ↦ absurd (Id Bool false. true.) (no_true_eq_false e)
+| false., false. ↦ false.]
+
+def no_bnot_eq_self (b : Bool) (e : Id Bool (bnot b) b) : Empty ≔ match b [
+| true. ↦ no_false_eq_true e
+| false. ↦ no_true_eq_false e]
+
+def beq (a b : Bool) : Bool ≔ match a [ true. ↦ b | false. ↦ bnot b ]
+
+def id_from_beq (a b : Bool) (h : IsTrue (beq a b)) : Id Bool a b
+  ≔ match a, b [
+| true., true. ↦ true.
+| true., false. ↦ match h [ ]
+| false., true. ↦ match h [ ]
+| false., false. ↦ false.]
+
+def beq_from_id (a b : Bool) (e : Id Bool a b) : IsTrue (beq a b)
+  ≔ match e [ true. ⤇ () | false. ⤇ () ]
 
 {` Laws of exclusive or and conjunction. `}
 def bxor_false_right (a : Bool) : Id Bool (bxor a false.) a ≔ match a [

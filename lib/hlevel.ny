@@ -41,6 +41,13 @@ identifications over e are a type of their own, and is_set_over relates
 them to the fibre. Both proofs use only transport and sym, no path
 induction.
 
+The same two facts hold over an identification of types A2 from A0 to
+A1, in place of refl P e: an element over A2 from a0 to a1 exists when
+A1 is a proposition (is_prop_over_type), and it is unique when A1 is a
+set (is_set_over_type), with the same proofs. swap.ny uses them to build
+bisimulations, the relations that the built-in glue turns into
+identifications of types.
+
 Pairs of elements of two sets form a set (prod_is_set), and so do pairs
 (a, r) with a in a set A and r in a family Q of propositions
 (pair_is_set): an identification of such pairs is one of their first
@@ -154,6 +161,23 @@ def is_set_over (A : Type) (P : A → Type) (s : (a : A) → IsSet (P a))
   let w : D (refl p0) (refl p1)
     ≔ tr (Id (P a1) p1 p1) (y ↦ D (refl p0) y) (D .trr (refl p0)) (refl p1)
         (s a1 p1 p1 (D .trr (refl p0)) (refl p1)) (D .liftr (refl p0)) in
+  sym w
+
+def is_prop_over_type (A0 A1 : Type) (A2 : Id Type A0 A1) (h : IsProp A1)
+  (a0 : A0) (a1 : A1)
+  : A2 a0 a1
+  ≔ tr A1 (y ↦ A2 a0 y) (A2 .trr a0) a1 (h (A2 .trr a0) a1) (A2 .liftr a0)
+
+def IdOf (X : Type) (x y : X) : Type ≔ Id X x y
+
+def is_set_over_type (A0 A1 : Type) (A2 : Id Type A0 A1) (s : IsSet A1)
+  (a0 : A0) (a1 : A1)
+  : IsProp (A2 a0 a1)
+  ≔ t t' ↦
+  let D ≔ refl IdOf A2 t t' in
+  let w : D (refl a0) (refl a1)
+    ≔ tr (Id A1 a1 a1) (y ↦ D (refl a0) y) (D .trr (refl a0)) (refl a1)
+        (s a1 a1 (D .trr (refl a0)) (refl a1)) (D .liftr (refl a0)) in
   sym w
 
 def prod_is_set (A B : Type) (sa : IsSet A) (sb : IsSet B)
