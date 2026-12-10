@@ -50,7 +50,16 @@ Examples. M and σ compute on closed partial allocations
 is also found by brute force, trying both recipients at each unassigned
 bead (best). For every partial allocation of four beads, M agrees with
 it, and every completion with M(x) cuts gives bead 0 the recipient σ(x)
-when x assigns a bead (best_examples). `}
+when x assigns a bead (best_examples).
+
+Pálvölgyi's m(A, B) (Definition 2.1 of his paper) is, by the results
+above, M with the sign of σ: with the beads counted from 1, A the beads
+given to true and B those given to false, it is positive when σ is true.
+His examples m({2}, ∅) = −(n − 1), for n ≥ 2, m({3}, {5, 6}) = n − 3,
+for n ≥ 6, and m([n], ∅) = 0 hold for every such n
+(palvolgyi_first_example, palvolgyi_second_example,
+palvolgyi_third_example), and for n = 5 the completion that attains M
+is his A′ = {2, 4}, B′ = {1, 3, 5} (palvolgyi_completion). `}
 
 import "../../lib/prelude"
 import "../../lib/id"
@@ -748,3 +757,74 @@ def sign_check (n : Nat) : Bool
 def best_examples
   : Prod (Id Bool (best_check 4) true.) (Id Bool (sign_check 3) true.)
   ≔ (true., true.)
+
+{` Pálvölgyi's examples of m(A, B). `}
+def mismatches_unassigned (n : Nat) (e : Option Bool)
+  : Id Nat (mismatches Bool bool_recipients n e (unassigned n)) zero.
+  ≔ match n [
+| zero. ↦ zero.
+| suc. n ↦ mismatches_unassigned n (option_map Bool Bool bnot e)]
+
+def all_true (n : Nat) : PartialAllocation n Bool ≔ _ ↦ some. true.
+
+def mismatches_all_true (n : Nat)
+  : Id Nat (mismatches Bool bool_recipients n (some. false.) (all_true n))
+      n
+  ≔ match n [ zero. ↦ zero. | suc. n ↦ suc. (mismatches_all_true n) ]
+
+def nat_sub_self (n : Nat) : Id Nat (nat_sub n n) zero. ≔ match n [
+| zero. ↦ zero.
+| suc. n ↦ nat_sub_self n]
+
+def palvolgyi_first (m : Nat) : PartialAllocation (nat_add m 2) Bool
+  ≔ vcons (Option Bool) (nat_add m 1) none.
+      (vcons (Option Bool) m (some. true.) (unassigned m))
+
+def palvolgyi_first_example (m : Nat)
+  : Prod
+      (Id Nat
+         (max_cuts Bool bool_recipients (nat_add m 2) (palvolgyi_first m))
+         (nat_add m 1))
+      (Id (Option Bool)
+         (first_sign Bool bool_recipients (nat_add m 2) (palvolgyi_first m))
+         (some. false.))
+  ≔ (
+  ap (nat_sub (nat_add m 1)) (mismatches_unassigned m (some. false.)),
+  refl _)
+
+def palvolgyi_completion
+  : Id (List Bool) (to_list Bool 5 (max_completion 5 (palvolgyi_first 3)))
+      (cons. false.
+         (cons. true. (cons. false. (cons. true. (cons. false. nil.)))))
+  ≔ refl _
+
+def palvolgyi_second (m : Nat) : PartialAllocation (nat_add m 6) Bool
+  ≔ vcons (Option Bool) (nat_add m 5) none.
+      (vcons (Option Bool) (nat_add m 4) none.
+         (vcons (Option Bool) (nat_add m 3) (some. true.)
+            (vcons (Option Bool) (nat_add m 2) none.
+               (vcons (Option Bool) (nat_add m 1) (some. false.)
+                  (vcons (Option Bool) m (some. false.) (unassigned m))))))
+
+def palvolgyi_second_example (m : Nat)
+  : Prod
+      (Id Nat
+         (max_cuts Bool bool_recipients (nat_add m 6) (palvolgyi_second m))
+         (nat_add m 3))
+      (Id (Option Bool)
+         (first_sign Bool bool_recipients (nat_add m 6)
+            (palvolgyi_second m)) (some. true.))
+  ≔ (
+  ap (nat_sub (nat_add m 3)) (mismatches_unassigned m (some. true.)),
+  refl _)
+
+def palvolgyi_third_example (n : Nat)
+  : Id Nat (max_cuts Bool bool_recipients n (all_true n)) zero.
+  ≔ match n [
+| zero. ↦ zero.
+| suc. m ↦
+    cat Nat
+      (nat_sub m
+         (mismatches Bool bool_recipients m (some. false.) (all_true m)))
+      (nat_sub m m) zero. (ap (nat_sub m) (mismatches_all_true m))
+      (nat_sub_self m)]
